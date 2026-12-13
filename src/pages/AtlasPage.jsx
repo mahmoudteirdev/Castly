@@ -19,7 +19,7 @@ export default function AtlasPage() {
   const { lang, t, pods, decoPod, country, setCountry, openPod, runSearch } = useCastly();
   const [liveCountryPods, setLiveCountryPods] = useState([]);
   const [loadingLive, setLoadingLive] = useState(false);
-  const [viewMode, setViewMode] = useState('2d');
+  const [viewMode, setViewMode] = useState('3d');
 
   const cStat = country ? COUNTRY_STATS[country] : null;
   const cPods = country ? pods.filter((p) => p.geo === country).map(decoPod) : [];
