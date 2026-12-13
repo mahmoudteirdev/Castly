@@ -1,20 +1,23 @@
 import React from 'react';
-import { Menu, Search, X } from 'lucide-react';
+import { Globe, Menu, Search, X } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
 
 const NAV_ITEMS = [
-  { id: 'home', label: 'Discover' },
-  { id: 'map', label: 'Atlas' },
-  { id: 'topics', label: 'Topics' },
-  { id: 'learning', label: 'Learn' },
-  { id: 'daily', label: 'Daily' },
-  { id: 'features', label: 'Intelligence' },
-  { id: 'creator', label: 'Creator' },
-  { id: 'pricing', label: 'Pricing' },
+  { id: 'home', key: 'nav.discover' },
+  { id: 'map', key: 'nav.atlas' },
+  { id: 'topics', key: 'nav.topics' },
+  { id: 'learning', key: 'nav.learn' },
+  { id: 'daily', key: 'nav.daily' },
+  { id: 'features', key: 'nav.intelligence' },
+  { id: 'creator', key: 'nav.creator' },
+  { id: 'pricing', key: 'nav.pricing' },
 ];
 
 export default function Navbar() {
   const {
+    lang,
+    toggleLang,
+    t,
     screen,
     go,
     query,
@@ -73,7 +76,7 @@ export default function Navbar() {
               aria-current={screen === item.id ? 'page' : undefined}
               onClick={() => go(item.id)}
             >
-              {item.label}
+              {t(item.key)}
             </button>
           ))}
         </div>
@@ -81,8 +84,8 @@ export default function Navbar() {
         <div className="pa-nav-search">
           <input
             className="input"
-            aria-label="Search podcasts"
-            placeholder="Describe what you want to hear…"
+            aria-label={t('nav.searchAria')}
+            placeholder={t('nav.searchPlaceholder')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -94,7 +97,7 @@ export default function Navbar() {
             aria-hidden="true"
             style={{
               position: 'absolute',
-              left: 10,
+              insetInlineStart: 10,
               top: '50%',
               transform: 'translateY(-50%)',
               color: 'var(--color-neutral-500)',
@@ -103,8 +106,20 @@ export default function Navbar() {
           />
         </div>
 
+        <button
+          type="button"
+          className="btn btn-secondary"
+          style={{ gap: 5, padding: '6px 10px', fontSize: 12 }}
+          aria-label={t('langSwitchAria')}
+          data-testid="lang-toggle"
+          onClick={toggleLang}
+        >
+          <Globe size={13} aria-hidden="true" />
+          <span>{t('langSwitch')}</span>
+        </button>
+
         <button type="button" className="btn btn-secondary" style={{ gap: 6 }} onClick={() => go('library')}>
-          <span>Library</span>
+          <span>{t('nav.library')}</span>
           <span
             style={{
               display: 'inline-grid',
@@ -130,12 +145,12 @@ export default function Navbar() {
               go('auth');
             }}
           >
-            Sign in
+            {t('nav.signIn')}
           </button>
         ) : (
           <button
             type="button"
-            aria-label="Open profile"
+            aria-label={t('nav.openProfile')}
             className="pa-btn-reset"
             style={{
               width: 34,
@@ -158,7 +173,7 @@ export default function Navbar() {
         <button
           type="button"
           className="btn btn-secondary btn-icon pa-mobile-toggle"
-          aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-label={mobileMenuOpen ? t('nav.closeMenu') : t('nav.openMenu')}
           aria-expanded={mobileMenuOpen}
           onClick={() => setMobileMenuOpen((v) => !v)}
         >
@@ -171,9 +186,9 @@ export default function Navbar() {
           <div style={{ position: 'relative' }}>
             <input
               className="input"
-              aria-label="Mobile search podcasts"
-              style={{ paddingLeft: 32 }}
-              placeholder="Describe what you want to hear…"
+              aria-label={t('nav.searchAria')}
+              style={{ paddingInlineStart: 32 }}
+              placeholder={t('nav.searchPlaceholder')}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -185,14 +200,14 @@ export default function Navbar() {
               aria-hidden="true"
               style={{
                 position: 'absolute',
-                left: 10,
+                insetInlineStart: 10,
                 top: '50%',
                 transform: 'translateY(-50%)',
                 color: 'var(--color-neutral-500)',
               }}
             />
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center' }}>
             {NAV_ITEMS.map((item) => (
               <button
                 key={item.id}
@@ -201,9 +216,12 @@ export default function Navbar() {
                 data-on={String(screen === item.id)}
                 onClick={() => go(item.id)}
               >
-                {item.label}
+                {t(item.key)}
               </button>
             ))}
+            <button type="button" className="btn btn-secondary" style={{ fontSize: 12, padding: '4px 10px' }} onClick={toggleLang}>
+              {lang === 'ar' ? 'English (EN)' : 'العربية'}
+            </button>
           </div>
         </div>
       )}

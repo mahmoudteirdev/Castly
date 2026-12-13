@@ -1,9 +1,10 @@
 import React from 'react';
 import { useCastly } from '../context/CastlyContext';
 import { TOPIC_TREE, topicNorm } from '../data/topics';
+import { translateCategory } from '../i18n/translations';
 
 export default function TopicsPage() {
-  const { pods, decoPod, topicL1, setTopicL1, topicL2, setTopicL2, openPod, runSearch } = useCastly();
+  const { lang, t, pods, decoPod, topicL1, setTopicL1, topicL2, setTopicL2, openPod, runSearch } = useCastly();
 
   const l1Keys = Object.keys(TOPIC_TREE);
   const l2Obj = TOPIC_TREE[topicL1] || {};
@@ -27,15 +28,15 @@ export default function TopicsPage() {
 
   return (
     <div className="pa-screen pa-page">
-      <h2 style={{ margin: '0 0 4px' }}>The Topic Universe</h2>
+      <h2 style={{ margin: '0 0 4px' }}>{t('topics.title')}</h2>
       <p className="text-muted" style={{ fontSize: 15, marginBottom: 24, maxWidth: 620 }}>
-        Categories aren&apos;t enough. Drill from broad fields into precise subjects — Castly connects them into a knowledge graph.
+        {t('topics.sub')}
       </p>
 
       <div className="pa-topics-3col">
         <div style={{ background: 'var(--color-bg)', padding: '6px 0' }}>
           <div className="card-kicker" style={{ padding: '10px 16px' }}>
-            Field
+            {t('topics.field')}
           </div>
           {l1Keys.map((k) => {
             const on = k === topicL1;
@@ -52,7 +53,7 @@ export default function TopicsPage() {
                   fontSize: 15,
                   background: on ? 'var(--color-accent)' : 'transparent',
                   color: on ? 'var(--color-bg)' : 'var(--color-text)',
-                  textAlign: 'left',
+                  textAlign: 'start',
                 }}
                 onClick={() => {
                   const firstL2 = Object.keys(TOPIC_TREE[k])[0];
@@ -60,7 +61,7 @@ export default function TopicsPage() {
                   setTopicL2(firstL2);
                 }}
               >
-                {k}
+                {translateCategory(lang, k)}
               </button>
             );
           })}
@@ -68,7 +69,7 @@ export default function TopicsPage() {
 
         <div style={{ background: 'var(--color-bg)', padding: '6px 0' }}>
           <div className="card-kicker" style={{ padding: '10px 16px' }}>
-            Area
+            {t('topics.area')}
           </div>
           {l2Keys.map((k) => {
             const on = k === topicL2;
@@ -85,11 +86,11 @@ export default function TopicsPage() {
                   fontWeight: 800,
                   background: on ? 'var(--color-accent-100)' : 'transparent',
                   color: on ? 'var(--color-accent-700)' : 'var(--color-text)',
-                  textAlign: 'left',
+                  textAlign: 'start',
                 }}
                 onClick={() => setTopicL2(k)}
               >
-                {k}
+                {translateCategory(lang, k)}
               </button>
             );
           })}
@@ -97,7 +98,7 @@ export default function TopicsPage() {
 
         <div style={{ background: 'var(--color-bg)', padding: '6px 0' }}>
           <div className="card-kicker" style={{ padding: '10px 16px' }}>
-            Subject
+            {t('topics.subject')}
           </div>
           {leaves.map((leaf) => (
             <button

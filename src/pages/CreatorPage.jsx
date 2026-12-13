@@ -6,6 +6,7 @@ const SUBMIT_CATS = ['Technology', 'Business', 'Science', 'Society', 'Language',
 
 export default function CreatorPage() {
   const {
+    lang,
     pods,
     podById,
     episodes,
@@ -92,15 +93,15 @@ export default function CreatorPage() {
     <div className="pa-screen pa-page">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h2 style={{ margin: '0 0 4px' }}>Creator Studio</h2>
+          <h2 style={{ margin: '0 0 4px' }}>{lang === 'ar' ? 'استوديو صنّاع المحتوى' : 'Creator Studio'}</h2>
           <p className="text-muted" style={{ fontSize: 15, marginBottom: 20 }}>
-            Analytics, your public profile, and everything you need to grow on Castly.
+            {lang === 'ar' ? 'تحليلات البودكاست، ملفك العام، وإضافة تغذية RSS مباشرة إلى Castly.' : 'Analytics, your public profile, and everything you need to grow on Castly.'}
           </p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <label htmlFor="creator-show-select" className="card-kicker" style={{ margin: 0 }}>
-            Active show
+            {lang === 'ar' ? 'البرنامج النشط' : 'Active show'}
           </label>
           <select
             id="creator-show-select"
@@ -120,9 +121,9 @@ export default function CreatorPage() {
 
       <div style={{ display: 'flex', gap: 0, borderBottom: '2px solid var(--color-divider)', marginBottom: 28, overflowX: 'auto' }}>
         {[
-          ['dashboard', 'Dashboard'],
-          ['profile', 'Public profile'],
-          ['submit', 'Submit a podcast'],
+          ['dashboard', lang === 'ar' ? 'لوحة التحليلات' : 'Dashboard'],
+          ['profile', lang === 'ar' ? 'الملف العام' : 'Public profile'],
+          ['submit', lang === 'ar' ? 'أضف بودكاست' : 'Submit a podcast'],
         ].map(([id, label]) => {
           const on = creatorTab === id;
           return (
@@ -201,7 +202,7 @@ export default function CreatorPage() {
                 key={e.id}
                 type="button"
                 className="pa-btn-reset"
-                style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid var(--color-divider)', textAlign: 'left' }}
+                style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid var(--color-divider)', textAlign: 'start' }}
                 onClick={() => openEp(e.id)}
               >
                 <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15 }}>{e.title}</span>
@@ -401,8 +402,8 @@ export default function CreatorPage() {
                 ← Back
               </button>
             )}
-            <button type="button" className="btn btn-primary" style={{ marginLeft: 'auto' }} onClick={handleSubmitNext}>
-              {submitStep >= 3 ? 'Publish to Castly →' : 'Continue →'}
+            <button type="button" className="btn btn-primary" style={{ marginInlineStart: 'auto' }} onClick={handleSubmitNext}>
+              {submitStep >= 3 ? (lang === 'ar' ? 'نشر على Castly ←' : 'Publish to Castly →') : lang === 'ar' ? 'متابعة ←' : 'Continue →'}
             </button>
           </div>
         </div>

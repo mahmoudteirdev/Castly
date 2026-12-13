@@ -3,7 +3,7 @@ import { Play } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
 
 export default function LandingPage() {
-  const { go, setAuthMode, setSelectedPlan, openStory } = useCastly();
+  const { lang, t, go, setAuthMode, setSelectedPlan, openStory } = useCastly();
 
   const startSignup = () => {
     setSelectedPlan('Free');
@@ -16,17 +16,17 @@ export default function LandingPage() {
       <section style={{ background: 'var(--color-text)', color: 'var(--color-bg)' }}>
         <div className="pa-container" style={{ paddingTop: 80, paddingBottom: 80 }}>
           <div className="tag" style={{ background: 'var(--color-accent)', color: 'var(--color-bg)', marginBottom: 22 }}>
-            Now in preview
+            {t('landing.kicker')}
           </div>
-          <h1 className="pa-landing-title" style={{ color: 'var(--color-bg)', fontSize: 72, lineHeight: 0.98, letterSpacing: '-0.02em', maxWidth: 900, margin: '0 0 20px' }}>
-            The Intelligence Layer for Podcasts.
+          <h1 className="pa-landing-title" style={{ color: 'var(--color-bg)', fontSize: 72, lineHeight: 1.02, letterSpacing: '-0.02em', maxWidth: 900, margin: '0 0 20px' }}>
+            {lang === 'ar' ? t('home.kicker') : 'The Intelligence Layer for Podcasts.'}
           </h1>
           <p style={{ opacity: 0.78, fontSize: 20, maxWidth: 600, margin: '0 0 28px' }}>
-            Discover by what you want to know. Understand any episode in seconds. Learn along structured paths. Castly turns 18,400 shows into knowledge you can actually use.
+            {lang === 'ar' ? t('landing.title') : 'Discover by what you want to know. Understand any episode in seconds. Learn along structured paths. Castly turns 18,400 shows into knowledge you can actually use.'}
           </p>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <button type="button" className="btn btn-primary" style={{ fontSize: 16, padding: '14px 28px' }} onClick={startSignup}>
-              Get started free →
+              {t('landing.ctaDiscover')}
             </button>
             <button
               type="button"
@@ -35,7 +35,7 @@ export default function LandingPage() {
               onClick={openStory}
             >
               <Play size={15} aria-hidden="true" />
-              <span>Watch the 60-second tour</span>
+              <span>{t('footer.tour')}</span>
             </button>
           </div>
         </div>
@@ -70,7 +70,7 @@ export default function LandingPage() {
               key={card.tag}
               type="button"
               className="pa-btn-reset"
-              style={{ background: 'var(--color-bg)', padding: 28, textAlign: 'left' }}
+              style={{ background: 'var(--color-bg)', padding: 28, textAlign: 'start' }}
               onClick={() => go(card.screen)}
             >
               <div className="tag tag-accent" style={{ marginBottom: 12 }}>

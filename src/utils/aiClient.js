@@ -1,7 +1,16 @@
-export function explainText(ep, level) {
+export function explainText(ep, level, lang = 'en') {
   if (!ep) return '';
   const mainTakeaway = ep.takeaways?.[0] || ep.summary;
   const secondTakeaway = ep.takeaways?.[1] || '';
+  if (lang === 'ar') {
+    if (level === 'Beginner') {
+      return `بأسلوب مبسّط: ${mainTakeaway}. الفكرة الأساسية في "${ep.title}": ${ep.summary}`;
+    }
+    if (level === 'Expert') {
+      return `قراءة تقنية متعمقة لـ "${ep.title}": ${ep.summary}. أبرز النقاط التحليلية: ${ep.takeaways.join(' · ')} بمشاركة ${ep.guests.map((g) => g.name).join(' و ')}.`;
+    }
+    return `${ep.summary} — الخلاصة العملية: ${mainTakeaway}${secondTakeaway ? ' ' + secondTakeaway : ''}`;
+  }
   if (level === 'Beginner') {
     return `In simple terms: ${mainTakeaway} Think of "${ep.title}" as an approachable guide — no jargon required. Core idea: ${ep.summary}`;
   }
@@ -11,26 +20,32 @@ export function explainText(ep, level) {
   return `${ep.summary} Practical focus: ${mainTakeaway}${secondTakeaway ? ' ' + secondTakeaway : ''}`;
 }
 
-export function episodeReply(question, ep, pod) {
+export function episodeReply(question, ep, pod, lang = 'en') {
   const q = String(question || '').toLowerCase();
-  if (/guest|who|speaker|host/.test(q)) {
-    return `Speakers on "${ep.title}": ${ep.guests.map((g) => `${g.name} (${g.role})`).join(', ')}, hosted on ${pod.name}.`;
+  if (/guest|who|speaker|host|ضيف|متحدث|مقدم|مضيف/.test(q)) {
+    return lang === 'ar'
+      ? `المتحدثون في "${ep.title}": ${ep.guests.map((g) => `${g.name} (${g.role})`).join('، ')} — من بودكاست ${pod.name}.`
+      : `Speakers on "${ep.title}": ${ep.guests.map((g) => `${g.name} (${g.role})`).join(', ')}, hosted on ${pod.name}.`;
   }
-  if (/time|when|chapter|timestamp|jump|best part|section/.test(q)) {
-    return `Chapters in this episode: ${ep.chapters.map((c) => `${c.t} ${c.label}`).join(' · ')}.`;
+  if (/time|when|chapter|timestamp|jump|best part|section|فصل|توقيت|متى|جزء/.test(q)) {
+    return lang === 'ar'
+      ? `فصول هذه الحلقة: ${ep.chapters.map((c) => `${c.t} ${c.label}`).join(' · ')}.`
+      : `Chapters in this episode: ${ep.chapters.map((c) => `${c.t} ${c.label}`).join(' · ')}.`;
   }
-  if (/simpl|explain|beginner|eli5|plain/.test(q)) {
-    return explainText(ep, 'Beginner');
+  if (/simpl|explain|beginner|eli5|plain|بسط|اشرح|مبتدئ/.test(q)) {
+    return explainText(ep, 'Beginner', lang);
   }
-  if (/takeaway|key|summary|about|main|idea|point|learn/.test(q)) {
-    return `${ep.summary} Key takeaway: ${ep.takeaways[0]}`;
+  if (/takeaway|key|summary|about|main|idea|point|learn|ملخص|فكرة|أهم|عن/.test(q)) {
+    return lang === 'ar'
+      ? `${ep.summary} — أهم فكرة: ${ep.takeaways[0]}`
+      : `${ep.summary} Key takeaway: ${ep.takeaways[0]}`;
   }
 
   // Grounded transcript + takeaway keyword match
   const tokens = q.split(/[^a-z0-9\u0600-\u06FF]+/).filter((w) => w.length > 2);
   const candidates = [
-    ...ep.takeaways.map((t) => ({ text: t, source: 'takeaway' })),
-    ...ep.transcript.map((l) => ({ text: `${l.who}: "${l.text}"`, source: 'transcript' })),
+    ...ep.takeaways.map((t) => ({ text: t, source: lang === 'ar' ? 'الخلاصة' : 'takeaway' })),
+    ...ep.transcript.map((l) => ({ text: `${l.who}: "${l.text}"`, source: lang === 'ar' ? 'النص' : 'transcript' })),
   ];
   let best = null;
   let bestScore = 0;
@@ -43,59 +58,75 @@ export function episodeReply(question, ep, pod) {
     }
   }
   if (best && bestScore > 0) {
-    return `From the ${best.source}: ${best.text}`;
+    return lang === 'ar' ? `من ${best.source}: ${best.text}` : `From the ${best.source}: ${best.text}`;
   }
-  return `In "${ep.title}", ${ep.takeaways[0]} Ask about guests, chapters, or specific topics from the transcript.`;
+  return lang === 'ar'
+    ? `في حلقة "${ep.title}": ${ep.takeaways[0]}. اسأل عن الضيوف أو الفصول أو أي نقطة من النص.`
+    : `In "${ep.title}", ${ep.takeaways[0]} Ask about guests, chapters, or specific topics from the transcript.`;
 }
 
-export function assistantReply(question, pods) {
+export function assistantReply(question, pods, lang = 'en') {
   const q = String(question || '').toLowerCase();
-  if (/learning path|learn|30|beginner to advanced|curriculum|course/.test(q)) {
+  if (/learning path|learn|30|beginner to advanced|curriculum|course|مسار|تعلم/.test(q)) {
     return {
-      text: 'Here is a nine-episode AI learning path from beginner to advanced. It tracks your completion step by step.',
-      actionLabel: 'Open the AI learning path →',
+      text: lang === 'ar'
+        ? 'إليك مسار تعلّم من 9 حلقات للذكاء الاصطناعي من المبتدئ إلى المتقدم مع تتبع إنجازك خطوة بخطوة.'
+        : 'Here is a nine-episode AI learning path from beginner to advanced. It tracks your completion step by step.',
+      actionLabel: lang === 'ar' ? 'افتح مسار تعلّم الذكاء الاصطناعي ←' : 'Open the AI learning path →',
       nav: { screen: 'learning' },
     };
   }
-  if (/german|deutsch/.test(q)) {
+  if (/german|deutsch|ألماني/.test(q)) {
     return {
-      text: "For German, start with Langsam Deutsch — slow, clear episodes with interactive transcripts and key phrases.",
-      actionLabel: 'Open Langsam Deutsch →',
+      text: lang === 'ar'
+        ? 'لتعلّم الألمانية، ابدأ بـ Langsam Deutsch — حلقات واضحة وبطيئة مع نص تفاعلي ومفردات أساسية.'
+        : 'For German, start with Langsam Deutsch — slow, clear episodes with interactive transcripts and key phrases.',
+      actionLabel: lang === 'ar' ? 'افتح Langsam Deutsch ←' : 'Open Langsam Deutsch →',
       nav: { screen: 'podcast', podId: 'langsam' },
     };
   }
-  if (/spanish|español/.test(q)) {
+  if (/spanish|español|إسباني/.test(q)) {
     return {
-      text: 'Try Café Madrid for slow, natural Spanish conversations plus interactive beginner-to-advanced lessons.',
-      actionLabel: 'Open Café Madrid →',
+      text: lang === 'ar'
+        ? 'جرّب Café Madrid لمحادثات إسبانية طبيعية ودروس تفاعلية متدرجة.'
+        : 'Try Café Madrid for slow, natural Spanish conversations plus interactive beginner-to-advanced lessons.',
+      actionLabel: lang === 'ar' ? 'افتح Café Madrid ←' : 'Open Café Madrid →',
       nav: { screen: 'podcast', podId: 'cafemadrid' },
     };
   }
-  if (/trend|popular|hot|this week/.test(q)) {
+  if (/trend|popular|hot|this week|رائج|مشهور/.test(q)) {
     return {
-      text: 'Trending this week: Signal & Noise (AI, +34%), Ramallah Voices (+42%), and AI, Simply (+40%).',
-      actionLabel: 'Back to Discover →',
+      text: lang === 'ar'
+        ? 'الأكثر رواجاً: Signal & Noise (الذكاء الاصطناعي)، Ramallah Voices (عربي)، و AI, Simply.'
+        : 'Trending this week: Signal & Noise (AI, +34%), Ramallah Voices (+42%), and AI, Simply (+40%).',
+      actionLabel: lang === 'ar' ? 'العودة للاستكشاف ←' : 'Back to Discover →',
       nav: { screen: 'home' },
     };
   }
-  if (/map|country|atlas|where|world|region|palestine|japan|brazil/.test(q)) {
+  if (/map|country|atlas|where|world|region|palestine|japan|brazil|أطلس|خريطة|دول|عربي/.test(q)) {
     return {
-      text: "Explore the world's podcast scenes on the Global Atlas — 18,400 shows mapped across 92 countries.",
-      actionLabel: 'Open the Atlas →',
+      text: lang === 'ar'
+        ? 'استكشف مشاهد البودكاست العالمية على الأطلس — 18,400 برنامج عبر 92 دولة بما فيها الدول العربية.'
+        : "Explore the world's podcast scenes on the Global Atlas — 18,400 shows mapped across 92 countries.",
+      actionLabel: lang === 'ar' ? 'افتح الأطلس ←' : 'Open the Atlas →',
       nav: { screen: 'map' },
     };
   }
-  if (/compare/.test(q)) {
+  if (/compare|مقارن/.test(q)) {
     return {
-      text: 'You can compare two episodes or two podcasts head to head before committing an hour.',
-      actionLabel: 'Open Episode Comparison →',
+      text: lang === 'ar'
+        ? 'يمكنك مقارنة حلقتين أو برنامجين وجهاً لوجه قبل قضاء ساعة في الاستماع.'
+        : 'You can compare two episodes or two podcasts head to head before committing an hour.',
+      actionLabel: lang === 'ar' ? 'افتح مقارنة الحلقات ←' : 'Open Episode Comparison →',
       nav: { screen: 'features', feature: 'compare' },
     };
   }
-  if (/mood|feel/.test(q)) {
+  if (/mood|feel|مزاج/.test(q)) {
     return {
-      text: 'Pick how you want to feel — focused, inspired, curious, relaxed, informed or reflective — and Castly matches the show.',
-      actionLabel: 'Open Mood Discovery →',
+      text: lang === 'ar'
+        ? 'اختر حالتك المزاجية — تركيز، إلهام، فضول، هدوء أو تأمل — وسيطابق Castly لك البرنامج الأنسب.'
+        : 'Pick how you want to feel — focused, inspired, curious, relaxed, informed or reflective — and Castly matches the show.',
+      actionLabel: lang === 'ar' ? 'افتح الاكتشاف حسب المزاج ←' : 'Open Mood Discovery →',
       nav: { screen: 'features', feature: 'mood' },
     };
   }
@@ -109,19 +140,23 @@ export function assistantReply(question, pods) {
     });
     if (hit) {
       return {
-        text: `Check out "${hit.name}" (${hit.category}, ${hit.countryLabel}) — ${hit.desc}`,
-        actionLabel: `Open ${hit.name} →`,
+        text: lang === 'ar'
+          ? `جرّب بودكاست "${hit.name}" (${hit.category} · ${hit.countryLabel}) — ${hit.desc}`
+          : `Check out "${hit.name}" (${hit.category}, ${hit.countryLabel}) — ${hit.desc}`,
+        actionLabel: lang === 'ar' ? `افتح ${hit.name} ←` : `Open ${hit.name} →`,
         nav: { screen: 'podcast', podId: hit.id },
       };
     }
   }
 
   return {
-    text: 'I can find shows by topic, country, language or mood, build learning paths, compare episodes, and answer questions grounded in transcripts. What are you looking for?',
+    text: lang === 'ar'
+      ? 'يمكنني اقتراح برامج حسب الموضوع أو الدولة أو اللغة أو المزاج، وبناء مسارات تعلّم، ومقارنة الحلقات. عمّ تبحث؟'
+      : 'I can find shows by topic, country, language or mood, build learning paths, compare episodes, and answer questions grounded in transcripts. What are you looking for?',
   };
 }
 
-export function synthesizeCrossShow(question, episodes, podById) {
+export function synthesizeCrossShow(question, episodes, podById, lang = 'en') {
   const qt = String(question || '')
     .toLowerCase()
     .split(/[^a-z0-9\u0600-\u06FF]+/)
@@ -157,7 +192,9 @@ export function synthesizeCrossShow(question, episodes, podById) {
     .map((r) => `${r.pod.name} ("${r.e.title}") notes that ${r.e.takeaways[0].charAt(0).toLowerCase() + r.e.takeaways[0].slice(1)}`)
     .join(' ');
 
-  const answer = `Across ${top.length} shows in the atlas: ${summary}`;
+  const answer = lang === 'ar'
+    ? `عبر ${top.length} برامج في الأطلس: ${summary}`
+    : `Across ${top.length} shows in the atlas: ${summary}`;
   return { answer, cites };
 }
 

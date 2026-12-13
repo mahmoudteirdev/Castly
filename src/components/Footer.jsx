@@ -3,7 +3,7 @@ import { Play } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
 
 export default function Footer() {
-  const { go, openStory } = useCastly();
+  const { go, openStory, t } = useCastly();
 
   return (
     <footer
@@ -23,21 +23,21 @@ export default function Footer() {
         style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13 }}
         onClick={() => go('landing')}
       >
-        CASTLY — The Intelligence Layer for Podcasts.
+        {t('footer.tagline')}
       </button>
       <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
         <button type="button" className="pa-navlink" style={{ fontSize: 12 }} onClick={() => go('landing')}>
-          Landing
+          {t('footer.landing')}
         </button>
         <button type="button" className="pa-navlink" style={{ fontSize: 12 }} onClick={() => go('pricing')}>
-          Pricing
+          {t('footer.pricing')}
         </button>
         <button type="button" className="pa-navlink" style={{ fontSize: 12 }} onClick={() => go('gems')}>
-          Hidden Gems
+          {t('footer.gems')}
         </button>
         <button type="button" className="btn btn-secondary" style={{ fontSize: 12 }} onClick={openStory}>
           <Play size={13} aria-hidden="true" />
-          <span>Investor tour</span>
+          <span>{t('footer.tour')}</span>
         </button>
       </div>
     </footer>

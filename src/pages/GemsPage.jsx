@@ -2,7 +2,7 @@ import React from 'react';
 import { useCastly } from '../context/CastlyContext';
 
 export default function GemsPage() {
-  const { pods, decoPod, gemsSort, setGemsSort, openPod } = useCastly();
+  const { lang, t, pods, decoPod, gemsSort, setGemsSort, openPod } = useCastly();
 
   const gemsSorted = pods
     .filter((p) => p.gem)
@@ -16,9 +16,9 @@ export default function GemsPage() {
       return {
         ...d,
         gemBars: [
-          { label: 'Quality', v: Math.min(100, p.gem + 6) },
-          { label: 'Freshness', v: Math.min(100, parseInt(p.growth, 10) || 40) },
-          { label: 'Under-the-radar', v: Math.max(40, 100 - Math.round(p.episodes / 10)) },
+          { label: lang === 'ar' ? 'الجودة' : 'Quality', v: Math.min(100, p.gem + 6) },
+          { label: lang === 'ar' ? 'التجدد' : 'Freshness', v: Math.min(100, parseInt(p.growth, 10) || 40) },
+          { label: lang === 'ar' ? 'نادر الشهرة' : 'Under-the-radar', v: Math.max(40, 100 - Math.round(p.episodes / 10)) },
         ],
       };
     });
@@ -26,11 +26,11 @@ export default function GemsPage() {
   return (
     <div className="pa-screen pa-page">
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginBottom: 6, flexWrap: 'wrap' }}>
-        <h2 style={{ margin: 0 }}>Hidden Gems</h2>
-        <span className="tag tag-accent">Ranked by quality, not popularity</span>
+        <h2 style={{ margin: 0 }}>{t('home.gemsTitle')}</h2>
+        <span className="tag tag-accent">{t('home.gemsTag')}</span>
       </div>
       <p className="text-muted" style={{ fontSize: 15, marginBottom: 20, maxWidth: 640 }}>
-        High-signal shows with small audiences. The gem score weighs listener quality, freshness and how under-the-radar a show still is.
+        {t('gems.sub')}
       </p>
 
       <div style={{ display: 'inline-flex', border: '2px solid var(--color-divider)', marginBottom: 24 }}>
@@ -47,7 +47,7 @@ export default function GemsPage() {
           }}
           onClick={() => setGemsSort('gem')}
         >
-          Top gem score
+          {t('gems.sortGem')}
         </button>
         <button
           type="button"
@@ -62,7 +62,7 @@ export default function GemsPage() {
           }}
           onClick={() => setGemsSort('growth')}
         >
-          Fastest growing
+          {lang === 'ar' ? 'الأسرع نمواً' : 'Fastest growing'}
         </button>
       </div>
 
@@ -79,7 +79,7 @@ export default function GemsPage() {
               borderBottom: '1px solid var(--color-divider)',
               alignItems: 'center',
               flexWrap: 'wrap',
-              textAlign: 'left',
+              textAlign: 'start',
             }}
             onClick={() => openPod(item.id)}
           >

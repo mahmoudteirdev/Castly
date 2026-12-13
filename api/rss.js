@@ -1,3 +1,5 @@
+import { classifyEpisodeAccess, parseItunesDuration } from '../src/utils/rssHelpers.js';
+
 export default async function handler(req, res) {
   const feedUrl = String(req.query?.url || '').trim();
   if (!feedUrl || !/^https?:\/\//i.test(feedUrl)) {
@@ -22,23 +24,38 @@ export default async function handler(req, res) {
     const title = pickTag(channelSection, 'title');
     const websiteUrl = pickTag(channelSection, 'link');
     const desc = pickTag(channelSection, 'description').replace(/<[^>]+>/g, ' ').trim();
+    const channelLocked = /<podcast:locked[^>]*>\s*yes\s*<\/podcast:locked>/i.test(channelSection);
 
-    const itemBlocks = [...xml.matchAll(/<item[\s>]([\s\S]*?)<\/item>/gi)].slice(0, 8);
+    const itemBlocks = [...xml.matchAll(/<item[\s>]([\s\S]*?)<\/item>/gi)].slice(0, 15);
     const episodes = itemBlocks.map((b, idx) => {
       const body = b[1];
+      const epTitle = pickTag(body, 'title') || `Episode ${idx + 1}`;
       const epLink = pickTag(body, 'link');
       const enclosureMatch = body.match(/<enclosure[^>]+url=["']([^"']+)["']/i);
+      const previewAudioUrl = enclosureMatch ? enclosureMatch[1] : '';
+      const durationSec = parseItunesDuration(pickTag(body, 'itunes:duration')) || 1800;
+      const summary = pickTag(body, 'description').replace(/<[^>]+>/g, ' ').trim().slice(0, 420);
+      const accessType = classifyEpisodeAccess({
+        previewAudioUrl,
+        locked: channelLocked,
+        isLive: true,
+        title: epTitle,
+        summary,
+      });
+
       return {
         id: `rss_ep_${idx}`,
-        title: pickTag(body, 'title') || `Episode ${idx + 1}`,
+        title: epTitle,
         originalEpisodeUrl: epLink || websiteUrl || feedUrl,
-        previewAudioUrl: enclosureMatch ? enclosureMatch[1] : '',
+        previewAudioUrl,
+        durationSec,
+        accessType,
         date: pickTag(body, 'pubDate') || 'Recent',
-        summary: pickTag(body, 'description').replace(/<[^>]+>/g, ' ').trim().slice(0, 320),
+        summary,
       };
     });
 
-    return res.status(200).json({ title, websiteUrl, desc, episodes });
+    return res.status(200).json({ title, websiteUrl, desc, locked: channelLocked, episodes });
   } catch (err) {
     return res.status(502).json({ error: err.message });
   }

@@ -3,9 +3,12 @@ import { ExternalLink, Share2, Star, Trash2 } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
 import { buildOriginalLinks } from '../utils/podcastApi';
 import CoverArt from '../components/CoverArt';
+import { translateCategory } from '../i18n/translations';
 
 export default function PodcastPage() {
   const {
+    lang,
+    t,
     pods,
     podById,
     episodes,
@@ -60,25 +63,25 @@ export default function PodcastPage() {
     .map(decoPod);
 
   const podMeta = [
-    { k: 'Category', v: pod.category },
-    { k: 'Language', v: pod.language },
-    { k: 'Country', v: pod.countryLabel },
-    { k: 'Avg length', v: `${pod.dur} min` },
-    { k: 'Frequency', v: pod.freq },
-    { k: 'Episodes', v: pod.episodes },
+    { k: t('podcast.meta.category'), v: translateCategory(lang, pod.category) },
+    { k: t('podcast.meta.language'), v: pod.language },
+    { k: t('podcast.meta.country'), v: pod.countryLabel },
+    { k: t('podcast.meta.avgLength'), v: t('podcast.minUnit', { n: pod.dur }) },
+    { k: t('podcast.meta.frequency'), v: pod.freq },
+    { k: t('podcast.meta.episodes'), v: pod.episodes },
   ];
 
   const links = buildOriginalLinks(pod);
   const primaryOriginalUrl = links.websiteUrl || links.appleUrl;
   const platforms = [
-    ...(links.websiteUrl ? [{ label: 'Official Website', url: links.websiteUrl }] : []),
+    ...(links.websiteUrl ? [{ label: t('podcast.platformWebsite'), url: links.websiteUrl }] : []),
     { label: 'Apple Podcasts', url: links.appleUrl },
     { label: 'Spotify', url: links.spotifyUrl },
     { label: 'YouTube', url: links.youtubeUrl },
     { label: 'Pocket Casts', url: links.pocketCastsUrl },
     { label: 'Overcast', url: links.overcastUrl },
     { label: 'Podcast Index', url: links.podcastIndexUrl },
-    ...(links.rssUrl ? [{ label: 'Official RSS Feed', url: links.rssUrl }] : []),
+    ...(links.rssUrl ? [{ label: t('podcast.platformRss'), url: links.rssUrl }] : []),
   ];
 
   const hasCustomReviews = Array.isArray(reviews[pod.id]) && reviews[pod.id].length > 0;
@@ -104,7 +107,7 @@ export default function PodcastPage() {
 
           <div style={{ flex: 1, minWidth: 260 }}>
             <div style={{ color: 'var(--color-accent-400)', fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 8 }}>
-              {pod.category} · {pod.countryLabel} {pod.isLive ? '· LIVE DIRECTORY' : ''}
+              {translateCategory(lang, pod.category)} · {pod.countryLabel} {pod.isLive ? `· ${t('podcast.liveDir')}` : ''}
             </div>
             <h1 style={{ color: 'var(--color-bg)', fontSize: 46, margin: '0 0 8px' }}>{pod.name}</h1>
             <p style={{ opacity: 0.78, maxWidth: 560, margin: '0 0 16px' }}>{pod.desc}</p>
@@ -115,7 +118,7 @@ export default function PodcastPage() {
                 rel="noopener noreferrer"
                 className="btn btn-primary"
               >
-                <span>Listen to Original Podcast</span>
+                <span>{t('podcast.listenOriginal')}</span>
                 <ExternalLink size={14} aria-hidden="true" />
               </a>
               <button
@@ -124,7 +127,7 @@ export default function PodcastPage() {
                 style={{ borderColor: 'var(--color-neutral-500)', color: 'var(--color-bg)' }}
                 onClick={() => toggleFollow(pod.id)}
               >
-                {isFollowing ? '✓ Following' : '+ Follow'}
+                {isFollowing ? t('podcast.following') : t('podcast.follow')}
               </button>
               <button
                 type="button"
@@ -132,7 +135,7 @@ export default function PodcastPage() {
                 style={{ borderColor: 'var(--color-neutral-500)', color: 'var(--color-bg)' }}
                 onClick={() => toggleSave(`pod:${pod.id}`)}
               >
-                {isSaved ? '✓ Saved' : 'Save'}
+                {isSaved ? t('podcast.saved') : t('podcast.save')}
               </button>
               <button
                 type="button"
@@ -141,7 +144,7 @@ export default function PodcastPage() {
                 onClick={() => shareItem({ title: pod.name, text: pod.desc, hash: `#/podcast/${pod.id}` })}
               >
                 <Share2 size={14} aria-hidden="true" />
-                <span>Share</span>
+                <span>{t('podcast.share')}</span>
               </button>
             </div>
           </div>
@@ -161,10 +164,10 @@ export default function PodcastPage() {
 
       <section className="pa-container pa-split-aside" style={{ paddingTop: 32, paddingBottom: 48 }}>
         <div>
-          <h4 style={{ marginBottom: 14 }}>Episodes</h4>
+          <h4 style={{ marginBottom: 14 }}>{t('podcast.episodesTitle')}</h4>
           {liveEpisodesLoading && podEpisodes.length === 0 && (
             <p className="text-muted" style={{ fontSize: 14 }}>
-              Loading latest episodes from original feed…
+              {t('podcast.loadingEpisodes')}
             </p>
           )}
           <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -185,7 +188,7 @@ export default function PodcastPage() {
                 <button
                   type="button"
                   className="pa-btn-reset"
-                  style={{ flex: 1, minWidth: 0, textAlign: 'left' }}
+                  style={{ flex: 1, minWidth: 0, textAlign: 'start' }}
                   onClick={() => openEp(ep.id)}
                 >
                   <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>{ep.title}</div>
@@ -198,7 +201,7 @@ export default function PodcastPage() {
                 </button>
                 <div style={{ display: 'flex', gap: 6, flex: 'none', alignItems: 'center' }}>
                   <button type="button" className="tag tag-accent pa-btn-reset" style={{ padding: '4px 10px' }} onClick={() => openEp(ep.id)}>
-                    AI summary
+                    {t('podcast.aiSummary')}
                   </button>
                   {ep.originalEpisodeUrl && (
                     <a
@@ -206,7 +209,7 @@ export default function PodcastPage() {
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn btn-icon btn-secondary"
-                      aria-label={`Open ${ep.title} on original platform`}
+                      aria-label={t('podcast.openEpOriginal', { title: ep.title })}
                     >
                       <ExternalLink size={13} />
                     </a>
@@ -218,15 +221,15 @@ export default function PodcastPage() {
 
           <div style={{ borderTop: '2px solid var(--color-divider)', marginTop: 28, paddingTop: 24 }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 16 }}>
-              <h4 style={{ margin: 0 }}>Reviews &amp; ratings</h4>
+              <h4 style={{ margin: 0 }}>{t('podcast.reviewsTitle')}</h4>
               <span className="tag tag-accent" style={{ gap: 4 }}>
-                {avgRating} <Star size={11} fill="currentColor" aria-hidden="true" /> average
+                {avgRating} <Star size={11} fill="currentColor" aria-hidden="true" /> {t('podcast.avgBadge')}
               </span>
             </div>
 
             <div style={{ border: '2px solid var(--color-divider)', padding: '16px 18px', marginBottom: 20 }}>
               <div className="card-kicker" style={{ marginBottom: 8 }}>
-                Rate this show
+                {t('podcast.rateShow')}
               </div>
               <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
                 {[1, 2, 3, 4, 5].map((n) => (
@@ -247,7 +250,7 @@ export default function PodcastPage() {
                   className="input"
                   aria-label="Write a review"
                   style={{ border: 0 }}
-                  placeholder="Share what you thought…"
+                  placeholder={t('podcast.reviewPlaceholder')}
                   value={reviewDraft}
                   onChange={(e) => setReviewDraft(e.target.value)}
                   onKeyDown={(e) => {
@@ -255,7 +258,7 @@ export default function PodcastPage() {
                   }}
                 />
                 <button type="button" className="btn btn-primary" onClick={() => addReview(pod.id)}>
-                  Post
+                  {lang === 'ar' ? 'نشر' : 'Post'}
                 </button>
               </div>
             </div>
@@ -293,7 +296,7 @@ export default function PodcastPage() {
 
         <aside>
           <div className="card" style={{ marginBottom: 20 }}>
-            <div className="card-kicker">Listen on original platform</div>
+            <div className="card-kicker">{t('podcast.platformsTitle')}</div>
             {platforms.map((p) => (
               <a
                 key={p.label}
@@ -318,11 +321,11 @@ export default function PodcastPage() {
           </div>
 
           <div className="card" style={{ marginBottom: 20 }}>
-            <div className="card-kicker">Compare</div>
+            <div className="card-kicker">{t('podcast.compareTitle')}</div>
             <div className="card-title" style={{ fontSize: 16 }}>
-              Podcast vs Podcast
+              {pod.name}
             </div>
-            <p className="card-body">See how this show stacks up against another — and which fits you better.</p>
+            <p className="card-body">{t('podcast.platformsNote')}</p>
             <button
               type="button"
               className="btn btn-secondary"
@@ -332,12 +335,12 @@ export default function PodcastPage() {
                 openFeature('comparepods');
               }}
             >
-              Compare shows →
+              {t('podcast.compareBtn')}
             </button>
           </div>
 
           <div className="card-kicker" style={{ marginBottom: 10 }}>
-            Similar podcasts
+            {t('podcast.similarTitle')}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {podSimilar.map((item) => (
@@ -345,7 +348,7 @@ export default function PodcastPage() {
                 key={item.id}
                 type="button"
                 className="pa-btn-reset"
-                style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '8px 0', borderBottom: '1px solid var(--color-divider)', textAlign: 'left' }}
+                style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '8px 0', borderBottom: '1px solid var(--color-divider)', textAlign: 'start' }}
                 onClick={() => openPod(item.id)}
               >
                 <div style={{ width: 34, height: 34, flex: 'none', display: 'grid', placeItems: 'center', background: item.coverBg }}>

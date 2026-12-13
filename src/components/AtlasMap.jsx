@@ -134,7 +134,7 @@ export default function AtlasMap({ selectedCountry, onSelectCountry }) {
       <div ref={svgContainerRef} style={{ width: '100%' }} />
 
       <>
-          <div style={{ position: 'absolute', top: 12, right: 12, display: 'flex', gap: 4 }}>
+          <div style={{ position: 'absolute', top: 12, insetInlineEnd: 12, display: 'flex', gap: 4 }}>
             <button type="button" className="btn btn-secondary btn-icon" style={{ background: 'var(--color-bg)' }} aria-label="Zoom in" onClick={() => handleZoom(1.4)}>
               <ZoomIn size={15} />
             </button>
@@ -151,7 +151,7 @@ export default function AtlasMap({ selectedCountry, onSelectCountry }) {
               style={{
                 position: 'absolute',
                 top: 12,
-                left: 12,
+                insetInlineStart: 12,
                 background: 'var(--color-text)',
                 color: 'var(--color-bg)',
                 padding: '6px 12px',
@@ -168,7 +168,7 @@ export default function AtlasMap({ selectedCountry, onSelectCountry }) {
           <div
             style={{
               position: 'absolute',
-              left: 16,
+              insetInlineStart: 16,
               bottom: 14,
               display: 'flex',
               gap: 12,

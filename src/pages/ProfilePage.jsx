@@ -4,6 +4,8 @@ import { cover, fmt, mono } from '../utils/format';
 
 export default function ProfilePage() {
   const {
+    lang,
+    t,
     userName,
     userEmail,
     setSignedIn,
@@ -92,7 +94,7 @@ export default function ProfilePage() {
               toast('Signed out');
             }}
           >
-            Sign out
+            {t('profile.signOut')}
           </button>
         </div>
       </section>
@@ -100,11 +102,11 @@ export default function ProfilePage() {
       <section className="pa-container">
         <div className="pa-meta-5">
           {[
-            { k: 'Day streak', v: streak },
-            { k: 'Saved', v: savedEpCount },
-            { k: 'Following', v: followingCount },
-            { k: 'Collections', v: collections.length },
-            { k: 'Listened', v: historyEps.length },
+            { k: t('profile.streak'), v: streak },
+            { k: t('library.tabs.saved'), v: savedEpCount },
+            { k: t('library.tabs.following'), v: followingCount },
+            { k: t('library.tabs.collections'), v: collections.length },
+            { k: t('library.tabs.history'), v: historyEps.length },
           ].map((stat) => (
             <div key={stat.k} style={{ padding: '18px 0' }}>
               <div className="card-kicker">{stat.k}</div>
@@ -145,7 +147,7 @@ export default function ProfilePage() {
                 key={ep.id}
                 type="button"
                 className="pa-btn-reset"
-                style={{ display: 'flex', gap: 14, padding: '14px 0', borderBottom: '1px solid var(--color-divider)', alignItems: 'center', textAlign: 'left' }}
+                style={{ display: 'flex', gap: 14, padding: '14px 0', borderBottom: '1px solid var(--color-divider)', alignItems: 'center', textAlign: 'start' }}
                 onClick={() => openEp(ep.id)}
               >
                 <div style={{ width: 40, height: 40, flex: 'none', display: 'grid', placeItems: 'center', background: ep.coverBg }}>
@@ -168,24 +170,24 @@ export default function ProfilePage() {
         </div>
 
         <aside>
-          <button type="button" className="card elev-sm pa-btn-reset" style={{ width: '100%', textAlign: 'left' }} onClick={() => go('library')}>
-            <div className="card-kicker">Your library</div>
-            <div className="card-title">Saved, following &amp; collections</div>
-            <div className="btn btn-ghost" style={{ fontSize: 13, alignSelf: 'flex-start', paddingLeft: 0 }}>
-              Open →
+          <button type="button" className="card elev-sm pa-btn-reset" style={{ width: '100%', textAlign: 'start' }} onClick={() => go('library')}>
+            <div className="card-kicker">{t('library.tabs.saved')}</div>
+            <div className="card-title">{t('library.title')}</div>
+            <div className="btn btn-ghost" style={{ fontSize: 13, alignSelf: 'flex-start', paddingInlineStart: 0 }}>
+              {t('profile.openLibrary')}
             </div>
           </button>
 
           <button
             type="button"
             className="card elev-sm pa-btn-reset"
-            style={{ width: '100%', marginTop: 16, textAlign: 'left' }}
+            style={{ width: '100%', marginTop: 16, textAlign: 'start' }}
             onClick={() => go('learning')}
           >
-            <div className="card-kicker">In progress</div>
-            <div className="card-title">Learn Artificial Intelligence</div>
+            <div className="card-kicker">{lang === 'ar' ? 'قيد التعلّم' : 'In progress'}</div>
+            <div className="card-title">{t('learning.title')}</div>
             <div className="text-muted" style={{ fontSize: 13 }}>
-              Structured path · continue where you left off
+              {t('learning.sub')}
             </div>
           </button>
         </aside>

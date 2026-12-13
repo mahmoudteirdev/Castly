@@ -3,6 +3,8 @@ import { useCastly } from '../context/CastlyContext';
 
 export default function AuthPage() {
   const {
+    lang,
+    t,
     authMode,
     setAuthMode,
     userName,
@@ -20,7 +22,13 @@ export default function AuthPage() {
   const [error, setError] = useState('');
 
   const isSignup = authMode === 'signup';
-  const authTitle = isSignup ? `Create your ${selectedPlan} account` : 'Welcome back';
+  const authTitle = isSignup
+    ? lang === 'ar'
+      ? `أنشئ حساب ${selectedPlan}`
+      : `Create your ${selectedPlan} account`
+    : lang === 'ar'
+      ? 'مرحباً بعودتك'
+      : 'Welcome back';
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -95,7 +103,7 @@ export default function AuthPage() {
                 setError('');
               }}
             >
-              Sign in
+              {t('nav.signIn')}
             </button>
             <button
               type="button"
@@ -115,7 +123,7 @@ export default function AuthPage() {
                 setError('');
               }}
             >
-              Sign up
+              {lang === 'ar' ? 'إنشاء حساب' : 'Sign up'}
             </button>
           </div>
 
@@ -124,7 +132,7 @@ export default function AuthPage() {
           {isSignup && (
             <div style={{ marginBottom: 14 }}>
               <label htmlFor="auth-name" className="card-kicker" style={{ display: 'block', marginBottom: 6 }}>
-                Name
+                {lang === 'ar' ? 'الاسم' : 'Name'}
               </label>
               <input
                 id="auth-name"
@@ -138,7 +146,7 @@ export default function AuthPage() {
 
           <div style={{ marginBottom: 14 }}>
             <label htmlFor="auth-email" className="card-kicker" style={{ display: 'block', marginBottom: 6 }}>
-              Email
+              {lang === 'ar' ? 'البريد الإلكتروني' : 'Email'}
             </label>
             <input
               id="auth-email"
@@ -152,13 +160,13 @@ export default function AuthPage() {
 
           <div style={{ marginBottom: 18 }}>
             <label htmlFor="auth-pass" className="card-kicker" style={{ display: 'block', marginBottom: 6 }}>
-              Password
+              {lang === 'ar' ? 'كلمة المرور' : 'Password'}
             </label>
             <input
               id="auth-pass"
               className="input"
               type="password"
-              placeholder="Minimum 6 characters"
+              placeholder={lang === 'ar' ? '6 أحرف على الأقل' : 'Minimum 6 characters'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -171,7 +179,7 @@ export default function AuthPage() {
           )}
 
           <button type="submit" className="btn btn-primary btn-block">
-            {isSignup ? 'Create account →' : 'Sign in →'}
+            {isSignup ? (lang === 'ar' ? 'إنشاء الحساب ←' : 'Create account →') : lang === 'ar' ? 'تسجيل الدخول ←' : 'Sign in →'}
           </button>
           <p className="text-muted" style={{ fontSize: 12, marginTop: 16 }}>
             Saved locally in your browser session.

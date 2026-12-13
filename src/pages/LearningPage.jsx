@@ -4,7 +4,7 @@ import { useCastly } from '../context/CastlyContext';
 import { LEARNING_LEVELS } from '../data/learning';
 
 export default function LearningPage() {
-  const { go, done, setDone, openEp } = useCastly();
+  const { lang, t, go, done, setDone, openEp } = useCastly();
 
   let total = 0;
   let completed = 0;
@@ -34,26 +34,26 @@ export default function LearningPage() {
     <div className="pa-screen pa-page">
       <div style={{ display: 'inline-flex', border: '2px solid var(--color-text)', marginBottom: 28 }}>
         <div style={{ padding: '9px 18px', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, background: 'var(--color-accent)', color: 'var(--color-bg)' }}>
-          Learning Paths
+          {lang === 'ar' ? 'مسارات التعلّم' : 'Learning Paths'}
         </div>
         <button
           type="button"
           className="pa-btn-reset"
-          style={{ padding: '9px 18px', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, borderLeft: '2px solid var(--color-text)' }}
+          style={{ padding: '9px 18px', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, borderInlineStart: '2px solid var(--color-text)' }}
           onClick={() => go('language')}
         >
-          Language Learning
+          {lang === 'ar' ? 'تعلّم اللغات' : 'Language Learning'}
         </button>
       </div>
 
       <div className="pa-split-aside">
         <div>
           <div className="tag tag-accent" style={{ marginBottom: 12 }}>
-            Learning path
+            {t('learning.kicker')}
           </div>
-          <h1 style={{ fontSize: 44, margin: '0 0 10px' }}>Learn Artificial Intelligence</h1>
+          <h1 style={{ fontSize: 44, margin: '0 0 10px' }}>{t('learning.title')}</h1>
           <p className="text-muted" style={{ fontSize: 16, maxWidth: 560, marginBottom: 24 }}>
-            A structured journey from zero to advanced — built entirely from the best podcast episodes, sequenced so each one builds on the last.
+            {t('learning.sub')}
           </p>
 
           {LEARNING_LEVELS.map((lv) => (
@@ -99,7 +99,7 @@ export default function LearningPage() {
                         {isDone && <Check size={14} />}
                       </button>
 
-                      <button type="button" className="pa-btn-reset" style={{ flex: 1, minWidth: 0, textAlign: 'left' }} onClick={() => openEp(s.ep)}>
+                      <button type="button" className="pa-btn-reset" style={{ flex: 1, minWidth: 0, textAlign: 'start' }} onClick={() => openEp(s.ep)}>
                         <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15, textDecoration: isDone ? 'line-through' : 'none' }}>
                           {s.title}
                         </div>

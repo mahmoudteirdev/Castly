@@ -1,3 +1,5 @@
+import { classifyEpisodeAccess } from './rssHelpers';
+
 export function buildOriginalLinks(pod) {
   const name = pod?.name || '';
   const enc = encodeURIComponent(name);
@@ -211,6 +213,12 @@ export async function lookupLiveEpisodes(itunesId, pod) {
       transcript: [{ who: pod?.host || 'Show Notes', text: cleanDesc }],
       originalEpisodeUrl: ep.trackViewUrl || pod?.appleUrl || '',
       previewAudioUrl: ep.episodeUrl || '',
+      accessType: classifyEpisodeAccess({
+        previewAudioUrl: ep.episodeUrl || '',
+        isLive: true,
+        title: ep.trackName || '',
+        summary: cleanDesc,
+      }),
     };
   });
 }

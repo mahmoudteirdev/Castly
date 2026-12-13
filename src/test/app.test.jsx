@@ -109,4 +109,31 @@ describe('Castly App end-to-end UI flows', () => {
       expect(screen.getByText(/Future Builders FM · last 30 days/i)).toBeInTheDocument();
     });
   });
+
+  it('toggles Arabic (RTL) UI and English (LTR) cleanly', () => {
+    render(<App />);
+    expect(document.documentElement.dir).toBe('ltr');
+    const toggle = screen.getByTestId('lang-toggle');
+    fireEvent.click(toggle);
+
+    expect(document.documentElement.lang).toBe('ar');
+    expect(document.documentElement.dir).toBe('rtl');
+    expect(screen.getByText(/ماذا تريد أن/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'استكشف' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('lang-toggle'));
+    expect(document.documentElement.lang).toBe('en');
+    expect(document.documentElement.dir).toBe('ltr');
+  });
+
+  it('renders episode player access badge and -15s/+15s controls', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Signal & Noise/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: /Open Player & AI/i })[0]);
+
+    expect(screen.getByRole('button', { name: 'Rewind 15 seconds' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Forward 15 seconds' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mute audio' })).toBeInTheDocument();
+    expect(screen.getByText(/AI Voice Brief/i)).toBeInTheDocument();
+  });
 });

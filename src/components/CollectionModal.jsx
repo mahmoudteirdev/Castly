@@ -4,6 +4,8 @@ import { useCastly } from '../context/CastlyContext';
 
 export default function CollectionModal() {
   const {
+    lang,
+    t,
     colPickerOpen,
     colPickerEp,
     closeColPicker,
@@ -47,8 +49,8 @@ export default function CollectionModal() {
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: 'flex', alignItems: 'center', padding: '16px 20px', borderBottom: '2px solid var(--color-divider)' }}>
-          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>Add to collection</div>
-          <button type="button" className="btn btn-icon btn-secondary" style={{ marginLeft: 'auto' }} aria-label="Close" onClick={closeColPicker}>
+          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>{t('collectionModal.title')}</div>
+          <button type="button" className="btn btn-icon btn-secondary" style={{ marginInlineStart: 'auto' }} aria-label="Close" onClick={closeColPicker}>
             <X size={16} />
           </button>
         </div>
@@ -101,14 +103,14 @@ export default function CollectionModal() {
 
         <div style={{ padding: '16px 20px', borderTop: '2px solid var(--color-divider)' }}>
           <div className="card-kicker" style={{ marginBottom: 8 }}>
-            New collection
+            {t('collectionModal.title')}
           </div>
           <div style={{ display: 'flex', gap: 0, border: '2px solid var(--color-text)' }}>
             <input
               className="input"
               aria-label="New collection name"
               style={{ border: 0 }}
-              placeholder="Collection name…"
+              placeholder={t('collectionModal.createPlaceholder')}
               value={newColName}
               onChange={(e) => setNewColName(e.target.value)}
               onKeyDown={(e) => {
@@ -116,7 +118,7 @@ export default function CollectionModal() {
               }}
             />
             <button type="button" className="btn btn-primary" onClick={() => createCollection(newColName, colPickerEp)}>
-              Create
+              {lang === 'ar' ? 'إنشاء' : 'Create'}
             </button>
           </div>
         </div>

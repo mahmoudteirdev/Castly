@@ -6,6 +6,8 @@ import { cover, fmt, mono } from '../utils/format';
 
 export default function LibraryPage() {
   const {
+    lang,
+    t,
     pods,
     saved,
     toggleSave,
@@ -92,19 +94,19 @@ export default function LibraryPage() {
     .filter(Boolean);
 
   const tabs = [
-    { id: 'saved', label: `Saved · ${savedEpisodes.length}` },
-    { id: 'following', label: `Following · ${followingPods.length}` },
-    { id: 'collections', label: `Collections · ${collections.length}` },
-    { id: 'history', label: `History · ${historyEps.length}` },
+    { id: 'saved', label: `${t('library.tabs.saved')} · ${savedEpisodes.length}` },
+    { id: 'following', label: `${t('library.tabs.following')} · ${followingPods.length}` },
+    { id: 'collections', label: `${t('library.tabs.collections')} · ${collections.length}` },
+    { id: 'history', label: `${t('library.tabs.history')} · ${historyEps.length}` },
   ];
 
   return (
     <div className="pa-screen pa-page">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
         <div>
-          <h2 style={{ margin: '0 0 4px' }}>Your Library</h2>
+          <h2 style={{ margin: '0 0 4px' }}>{t('library.title')}</h2>
           <p className="text-muted" style={{ fontSize: 15, margin: 0 }}>
-            Everything you&apos;ve saved, followed and collected in one place.
+            {t('library.sub')}
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -117,11 +119,11 @@ export default function LibraryPage() {
           />
           <button type="button" className="btn btn-secondary" onClick={() => fileInputRef.current?.click()}>
             <Upload size={14} aria-hidden="true" />
-            <span>Import OPML / JSON</span>
+            <span>{t('library.importOpml')}</span>
           </button>
           <button type="button" className="btn btn-secondary" onClick={handleExportJson}>
             <Download size={14} aria-hidden="true" />
-            <span>Export backup</span>
+            <span>{t('library.exportOpml')}</span>
           </button>
         </div>
       </div>
@@ -161,7 +163,7 @@ export default function LibraryPage() {
               <button
                 type="button"
                 className="pa-btn-reset"
-                style={{ flex: 1, minWidth: 0, display: 'flex', gap: 16, alignItems: 'center', textAlign: 'left' }}
+                style={{ flex: 1, minWidth: 0, display: 'flex', gap: 16, alignItems: 'center', textAlign: 'start' }}
                 onClick={() => openEp(ep.id)}
               >
                 <div style={{ width: 48, height: 48, flex: 'none', display: 'grid', placeItems: 'center', background: ep.coverBg }}>
@@ -193,7 +195,7 @@ export default function LibraryPage() {
         <div className="pa-grid-3">
           {followingPods.map((item) => (
             <div key={item.id} className="card elev-sm">
-              <button type="button" className="pa-btn-reset" style={{ display: 'flex', gap: 12, alignItems: 'center', textAlign: 'left' }} onClick={() => openPod(item.id)}>
+              <button type="button" className="pa-btn-reset" style={{ display: 'flex', gap: 12, alignItems: 'center', textAlign: 'start' }} onClick={() => openPod(item.id)}>
                 <div style={{ width: 52, height: 52, flex: 'none', display: 'grid', placeItems: 'center', background: item.coverBg }}>
                   <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 17, color: item.coverFg }}>{item.mono}</span>
                 </div>
@@ -233,7 +235,7 @@ export default function LibraryPage() {
               className="input"
               aria-label="New collection name"
               style={{ border: 0 }}
-              placeholder="Create a new collection…"
+              placeholder={t('library.newCollectionPlaceholder')}
               value={newColInput}
               onChange={(e) => setNewColInput(e.target.value)}
               onKeyDown={(e) => {
@@ -251,7 +253,7 @@ export default function LibraryPage() {
                 setNewColInput('');
               }}
             >
-              Create
+              {t('library.createBtn')}
             </button>
           </div>
 
@@ -293,7 +295,7 @@ export default function LibraryPage() {
                       </span>
                     </>
                   )}
-                  <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+                  <div style={{ marginInlineStart: 'auto', display: 'flex', gap: 6 }}>
                     <button
                       type="button"
                       className="btn btn-icon btn-secondary"
@@ -324,7 +326,7 @@ export default function LibraryPage() {
                     <button
                       type="button"
                       className="pa-btn-reset"
-                      style={{ flex: 1, minWidth: 0, display: 'flex', gap: 14, alignItems: 'center', textAlign: 'left' }}
+                      style={{ flex: 1, minWidth: 0, display: 'flex', gap: 14, alignItems: 'center', textAlign: 'start' }}
                       onClick={() => openEp(ep.id)}
                     >
                       <div style={{ width: 38, height: 38, flex: 'none', display: 'grid', placeItems: 'center', background: ep.coverBg }}>
@@ -366,7 +368,7 @@ export default function LibraryPage() {
               key={ep.id}
               type="button"
               className="pa-btn-reset"
-              style={{ display: 'flex', gap: 16, padding: '14px 0', borderBottom: '1px solid var(--color-divider)', alignItems: 'center', textAlign: 'left' }}
+              style={{ display: 'flex', gap: 16, padding: '14px 0', borderBottom: '1px solid var(--color-divider)', alignItems: 'center', textAlign: 'start' }}
               onClick={() => openEp(ep.id)}
             >
               <div style={{ width: 44, height: 44, flex: 'none', display: 'grid', placeItems: 'center', background: ep.coverBg }}>

@@ -29,8 +29,8 @@ const LanguagePage = lazy(() => import('./pages/LanguagePage'));
 const CreatorPage = lazy(() => import('./pages/CreatorPage'));
 
 function CastlyShell() {
-  const { screen, openFeature, storyOpen, play } = useCastly();
-  const miniOpen = screen !== 'episode' && (play.playing || play.pos > 0);
+  const { screen, openFeature, storyOpen, play, t } = useCastly();
+  const miniOpen = screen !== 'episode' && (play.playing || play.pos > 0 || play.status === 'error');
 
   const renderScreen = () => {
     switch (screen) {
@@ -81,7 +81,7 @@ function CastlyShell() {
         <Suspense
           fallback={
             <div className="pa-page text-muted" style={{ padding: 48 }}>
-              Loading view…
+              {t('nav.loadingView')}
             </div>
           }
         >
@@ -98,7 +98,7 @@ function CastlyShell() {
           onClick={() => openFeature('assistant')}
         >
           <Sparkles size={15} aria-hidden="true" />
-          <span>Ask Castly</span>
+          <span>{t('home.askCastly')}</span>
         </button>
       </div>
 

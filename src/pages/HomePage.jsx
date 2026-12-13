@@ -5,16 +5,12 @@ import { ATLAS_TILE_KEYS, COUNTRY_STATS } from '../data/atlas';
 import { HOME_TOPICS, topicNorm } from '../data/topics';
 import { fetchCountryTopCharts } from '../utils/podcastApi';
 import CoverArt from '../components/CoverArt';
-
-const EXAMPLE_CHIPS = [
-  'I want to learn AI from beginner to advanced',
-  'Best podcasts for learning German',
-  'Business podcasts under 30 minutes',
-  'Something inspiring for my commute',
-];
+import { translateCategory } from '../i18n/translations';
 
 export default function HomePage() {
   const {
+    lang,
+    t,
     pods,
     podById,
     decoPod,
@@ -33,7 +29,7 @@ export default function HomePage() {
   const interestList = Object.keys(interests);
   const recPods = (
     interestList.length
-      ? pods.filter((p) => p.topics.some((t) => interestList.includes(t)) || interestList.includes(p.category))
+      ? pods.filter((p) => p.topics.some((tp) => interestList.includes(tp)) || interestList.includes(p.category))
       : pods.filter((p) => ['signal', 'operator', 'mindgap', 'aisimply'].includes(p.id))
   )
     .slice(0, 4)
@@ -41,8 +37,9 @@ export default function HomePage() {
 
   const greetName = userName.trim().split(' ')[0] || (userEmail ? userEmail.split('@')[0] : 'listener');
   const recReason = interestList.length
-    ? `Because you follow ${interestList.slice(0, 2).join(' & ')}`
-    : 'Popular with new listeners';
+    ? t('home.followReason', { topics: interestList.slice(0, 2).join(' & ') })
+    : t('home.popularReason');
+  const exampleChips = t('home.exampleChips');
 
   const [liveTrending, setLiveTrending] = useState([]);
 
@@ -86,13 +83,13 @@ export default function HomePage() {
           <section className="pa-container" style={{ paddingTop: 36, paddingBottom: 8 }}>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 20 }}>
               <div>
-                <h2 style={{ margin: '0 0 2px' }}>Good to see you, {greetName}.</h2>
+                <h2 style={{ margin: '0 0 2px' }}>{t('home.goodToSee', { name: greetName })}</h2>
                 <div className="text-muted" style={{ fontSize: 14 }}>
                   {recReason}
                 </div>
               </div>
               <button type="button" className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => go('library')}>
-                Your library →
+                {t('home.yourLibrary')}
               </button>
             </div>
 
@@ -102,13 +99,13 @@ export default function HomePage() {
                   key={item.id}
                   type="button"
                   className="card elev-sm pa-btn-reset"
-                  style={{ borderTop: '3px solid var(--color-accent)', textAlign: 'left' }}
+                  style={{ borderTop: '3px solid var(--color-accent)', textAlign: 'start' }}
                   onClick={() => openPod(item.id)}
                 >
                   <div style={{ width: 48, height: 48, display: 'grid', placeItems: 'center', background: item.coverBg }}>
                     <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16, color: item.coverFg }}>{item.mono}</span>
                   </div>
-                  <div className="card-kicker">{item.category}</div>
+                  <div className="card-kicker">{translateCategory(lang, item.category)}</div>
                   <div className="card-title" style={{ fontSize: 16 }}>
                     {item.name}
                   </div>
@@ -126,23 +123,23 @@ export default function HomePage() {
       <section className="pa-container" style={{ paddingTop: 64, paddingBottom: 40 }}>
         <div style={{ maxWidth: 820 }}>
           <div className="tag tag-outline" style={{ marginBottom: 20 }}>
-            The intelligence layer for podcasts
+            {t('home.kicker')}
           </div>
-          <h1 className="pa-hero-title" style={{ fontSize: 60, lineHeight: 1.02, letterSpacing: '-0.02em', margin: '0 0 18px' }}>
-            What do you want to
+          <h1 className="pa-hero-title" style={{ fontSize: 60, lineHeight: 1.05, letterSpacing: '-0.02em', margin: '0 0 18px' }}>
+            {t('home.heroTitleLine1')}
             <br />
-            discover today?
+            {t('home.heroTitleLine2')}
           </h1>
           <p className="text-muted" style={{ fontSize: 18, maxWidth: 640, marginBottom: 24 }}>
-            Don&apos;t search for a show you already know. Describe what you want to learn, understand, or listen to — Castly finds the episodes worth your time.
+            {t('home.heroSub')}
           </p>
 
           <div style={{ display: 'flex', gap: 0, maxWidth: 720, border: '2px solid var(--color-text)' }}>
             <input
               className="input"
-              aria-label="Describe what you want to discover"
-              style={{ border: 0, background: 'var(--color-bg)', height: 56, fontSize: 17, paddingLeft: 16 }}
-              placeholder="e.g. Beginner AI podcasts under 30 minutes"
+              aria-label={t('home.heroSearchAria')}
+              style={{ border: 0, background: 'var(--color-bg)', height: 56, fontSize: 17, paddingInlineStart: 16 }}
+              placeholder={t('home.heroSearchPlaceholder')}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -150,13 +147,13 @@ export default function HomePage() {
               }}
             />
             <button type="button" className="btn btn-primary" style={{ padding: '0 26px', whiteSpace: 'nowrap' }} onClick={() => runSearch()}>
-              <span>Discover</span>
-              <ArrowRight size={16} aria-hidden="true" />
+              <span>{t('home.searchBtn')}</span>
+              <ArrowRight size={16} aria-hidden="true" style={{ transform: lang === 'ar' ? 'scaleX(-1)' : 'none' }} />
             </button>
           </div>
 
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 16 }}>
-            {EXAMPLE_CHIPS.map((c) => (
+            {(Array.isArray(exampleChips) ? exampleChips : []).map((c) => (
               <button
                 key={c}
                 type="button"
@@ -175,11 +172,11 @@ export default function HomePage() {
       <section className="pa-container" style={{ paddingTop: 36, paddingBottom: 36 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-            <h3 style={{ margin: 0 }}>Trending now</h3>
-            {liveTrending.length > 0 && <span className="tag tag-accent">Live Charts</span>}
+            <h3 style={{ margin: 0 }}>{t('home.trendingTitle')}</h3>
+            {liveTrending.length > 0 && <span className="tag tag-accent">{t('home.liveCharts')}</span>}
           </div>
           <span className="text-muted" style={{ fontSize: 13 }}>
-            Across 92 countries this week
+            {t('home.trendingSub')}
           </span>
         </div>
 
@@ -189,12 +186,12 @@ export default function HomePage() {
               <button
                 type="button"
                 className="pa-btn-reset"
-                style={{ display: 'flex', gap: 12, alignItems: 'center', textAlign: 'left' }}
+                style={{ display: 'flex', gap: 12, alignItems: 'center', textAlign: 'start' }}
                 onClick={() => openPod(item.isLive ? item : item.id)}
               >
                 <CoverArt artworkUrl={item.artworkUrl} mono={item.mono} coverBg={item.coverBg} coverFg={item.coverFg} size={60} fontSize={20} />
                 <div style={{ minWidth: 0 }}>
-                  <div className="card-kicker">{item.category}</div>
+                  <div className="card-kicker">{translateCategory(lang, item.category)}</div>
                   <div className="card-title">{item.name}</div>
                   <div className="card-meta">
                     {item.host} · {item.countryLabel}
@@ -202,8 +199,8 @@ export default function HomePage() {
                 </div>
               </button>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                <span className="tag tag-neutral">{item.difficulty}</span>
-                <span className="tag tag-neutral">{item.isLive ? `${item.episodes} eps` : item.durLabel}</span>
+                <span className="tag tag-neutral">{translateCategory(lang, item.difficulty)}</span>
+                <span className="tag tag-neutral">{item.isLive ? t('home.epsShort', { n: item.episodes }) : item.durLabel}</span>
                 <span className="tag tag-accent" style={{ gap: 4 }}>
                   <TrendingUp size={12} aria-hidden="true" />
                   {item.growth}
@@ -214,9 +211,9 @@ export default function HomePage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Open ${item.name} original podcast`}
-                    style={{ marginLeft: 'auto', color: 'var(--color-accent)', display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 800, textDecoration: 'none' }}
+                    style={{ marginInlineStart: 'auto', color: 'var(--color-accent)', display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 800, textDecoration: 'none' }}
                   >
-                    Original <ExternalLink size={11} aria-hidden="true" />
+                    {t('home.original')} <ExternalLink size={11} aria-hidden="true" />
                   </a>
                 )}
               </div>
@@ -229,35 +226,35 @@ export default function HomePage() {
         <div className="pa-container pa-grid-2" style={{ alignItems: 'center', gap: 48 }}>
           <div>
             <div className="tag" style={{ background: 'var(--color-accent)', color: 'var(--color-bg)', marginBottom: 16 }}>
-              Hero — The Global Atlas
+              {t('home.atlasTag')}
             </div>
             <h2 style={{ color: 'var(--color-bg)', fontSize: 40, marginBottom: 14 }}>
-              Explore the planet&apos;s
+              {t('home.atlasTitleLine1')}
               <br />
-              podcast ecosystem.
+              {t('home.atlasTitleLine2')}
             </h2>
             <p style={{ opacity: 0.78, maxWidth: 420, fontSize: 16 }}>
-              18,400 shows mapped across 92 countries. Click a country to surface its scene — top topics, local creators, and hidden gems.
+              {t('home.atlasSub')}
             </p>
             <button type="button" className="btn btn-primary" style={{ marginTop: 20 }} onClick={() => go('map')}>
-              Open the Global Atlas →
+              {t('home.atlasBtn')}
             </button>
           </div>
 
           <div className="pa-grid-3-tight">
-            {atlasTiles.map((t) => (
+            {atlasTiles.map((tile) => (
               <button
-                key={t.key}
+                key={tile.key}
                 type="button"
                 className="pa-btn-reset"
-                style={{ background: 'var(--color-text)', color: 'var(--color-bg)', padding: '18px 14px', textAlign: 'left' }}
+                style={{ background: 'var(--color-text)', color: 'var(--color-bg)', padding: '18px 14px', textAlign: 'start' }}
                 onClick={() => {
-                  setCountry(t.key);
+                  setCountry(tile.key);
                   go('map');
                 }}
               >
-                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 24, color: 'var(--color-accent-400)' }}>{t.count}</div>
-                <div style={{ fontSize: 12, opacity: 0.75 }}>{t.label}</div>
+                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 24, color: 'var(--color-accent-400)' }}>{tile.count}</div>
+                <div style={{ fontSize: 12, opacity: 0.75 }}>{tile.label}</div>
               </button>
             ))}
           </div>
@@ -265,11 +262,11 @@ export default function HomePage() {
       </section>
 
       <section className="pa-container" style={{ paddingTop: 36, paddingBottom: 36 }}>
-        <h3 style={{ marginBottom: 20 }}>Explore by topic</h3>
+        <h3 style={{ marginBottom: 20 }}>{t('home.exploreTitle')}</h3>
         <div className="pa-grid-4-tight">
-          {topicsGrid.map((t) => (
+          {topicsGrid.map((tp) => (
             <button
-              key={t.name}
+              key={tp.name}
               type="button"
               className="pa-btn-reset"
               style={{
@@ -278,20 +275,20 @@ export default function HomePage() {
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 4,
-                textAlign: 'left',
+                textAlign: 'start',
               }}
               onClick={() =>
-                runSearch(t.name, {
-                  topic: topicNorm(t.name),
+                runSearch(tp.name, {
+                  topic: topicNorm(tp.name),
                   difficulty: null,
                   language: null,
                   duration: null,
                 })
               }
             >
-              <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>{t.name}</span>
+              <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>{translateCategory(lang, tp.name)}</span>
               <span className="text-muted" style={{ fontSize: 12 }}>
-                {t.count} curated {t.count === 1 ? 'show' : 'shows'}
+                {tp.count === 1 ? t('home.curatedShowSingle', { count: tp.count }) : t('home.curatedShowPlural', { count: tp.count })}
               </span>
             </button>
           ))}
@@ -303,15 +300,15 @@ export default function HomePage() {
       <section className="pa-container" style={{ paddingTop: 20, paddingBottom: 64 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginBottom: 6, flexWrap: 'wrap' }}>
           <button type="button" className="pa-btn-reset" onClick={() => go('gems')}>
-            <h3 style={{ margin: 0 }}>Hidden gems</h3>
+            <h3 style={{ margin: 0 }}>{t('home.gemsTitle')}</h3>
           </button>
-          <span className="tag tag-accent">Ranked by quality, not popularity</span>
-          <button type="button" className="btn btn-ghost" style={{ fontSize: 12, marginLeft: 'auto' }} onClick={() => go('gems')}>
-            See all →
+          <span className="tag tag-accent">{t('home.gemsTag')}</span>
+          <button type="button" className="btn btn-ghost" style={{ fontSize: 12, marginInlineStart: 'auto' }} onClick={() => go('gems')}>
+            {t('home.gemsSeeAll')}
           </button>
         </div>
         <p className="text-muted" style={{ fontSize: 14, marginBottom: 20 }}>
-          High-signal shows with small audiences. A great podcast shouldn&apos;t need to be popular to be found.
+          {t('home.gemsSub')}
         </p>
 
         <div className="pa-grid-3">
@@ -320,14 +317,14 @@ export default function HomePage() {
               key={item.id}
               type="button"
               className="card elev-sm pa-btn-reset"
-              style={{ borderLeft: '3px solid var(--color-accent)', textAlign: 'left' }}
+              style={{ borderInlineStart: '3px solid var(--color-accent)', textAlign: 'start' }}
               onClick={() => openPod(item.id)}
             >
-              <div className="card-kicker">Gem score {item.gem}</div>
+              <div className="card-kicker">{t('home.gemsScore', { score: item.gem })}</div>
               <div className="card-title">{item.name}</div>
               <p className="card-body">{item.desc}</p>
               <div className="card-meta">
-                {item.countryLabel} · {item.language} · {item.difficulty}
+                {item.countryLabel} · {item.language} · {translateCategory(lang, item.difficulty)}
               </div>
             </button>
           ))}

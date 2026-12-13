@@ -2,14 +2,9 @@ import React, { useEffect } from 'react';
 import { Sparkles, X } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
 
-const SUGGESTIONS = [
-  'Build me a 30-day AI learning path',
-  'Find beginner German podcasts',
-  "What's trending?",
-];
-
 export default function AssistantDrawer() {
   const {
+    t,
     asstOpen,
     setAsstOpen,
     asst,
@@ -22,6 +17,8 @@ export default function AssistantDrawer() {
     setFeature,
     setScreen,
   } = useCastly();
+
+  const suggestions = t('assistant.suggestions');
 
   useEffect(() => {
     if (!asstOpen) return;
@@ -70,7 +67,7 @@ export default function AssistantDrawer() {
           maxWidth: '100%',
           height: '100%',
           background: 'var(--color-bg)',
-          borderLeft: '2px solid var(--color-text)',
+          borderInlineStart: '2px solid var(--color-text)',
           display: 'flex',
           flexDirection: 'column',
         }}
@@ -90,12 +87,12 @@ export default function AssistantDrawer() {
             <Sparkles size={14} aria-hidden="true" />
           </span>
           <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>Castly Assistant</div>
+            <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>{t('assistant.title')}</div>
             <div className="text-muted" style={{ fontSize: 12 }}>
-              Your podcast co-pilot
+              {t('assistant.subtitle')}
             </div>
           </div>
-          <button type="button" className="btn btn-icon btn-secondary" aria-label="Close assistant" onClick={() => setAsstOpen(false)}>
+          <button type="button" className="btn btn-icon btn-secondary" aria-label={t('assistant.close')} onClick={() => setAsstOpen(false)}>
             <X size={16} />
           </button>
         </div>
@@ -126,14 +123,14 @@ export default function AssistantDrawer() {
           })}
           {asstBusy && (
             <div style={{ alignSelf: 'flex-start', background: 'var(--color-surface)', color: 'var(--color-neutral-600)', padding: '11px 13px', fontSize: 13 }}>
-              Castly is thinking…
+              {t('assistant.thinking')}
             </div>
           )}
         </div>
 
         <div style={{ padding: '14px 20px', borderTop: '2px solid var(--color-divider)' }}>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
-            {SUGGESTIONS.map((s) => (
+            {(Array.isArray(suggestions) ? suggestions : []).map((s) => (
               <button key={s} type="button" className="pa-chip" style={{ fontSize: 12 }} onClick={() => sendAsst(s)}>
                 {s}
               </button>
@@ -142,9 +139,9 @@ export default function AssistantDrawer() {
           <div style={{ display: 'flex', gap: 0, border: '2px solid var(--color-text)' }}>
             <input
               className="input"
-              aria-label="Ask Castly anything"
+              aria-label={t('assistant.placeholder')}
               style={{ border: 0 }}
-              placeholder="Ask Castly anything…"
+              placeholder={t('assistant.placeholder')}
               value={asstDraft}
               onChange={(e) => setAsstDraft(e.target.value)}
               onKeyDown={(e) => {
@@ -152,7 +149,7 @@ export default function AssistantDrawer() {
               }}
             />
             <button type="button" className="btn btn-primary" onClick={() => sendAsst()}>
-              Send
+              {t('assistant.send')}
             </button>
           </div>
         </div>

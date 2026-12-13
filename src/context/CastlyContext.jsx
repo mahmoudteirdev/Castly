@@ -10,7 +10,9 @@ import { buildHash, parseHash } from '../utils/router';
 import { speakText, stopSpeech } from '../utils/audioEngine';
 import { assistantReply, episodeReply, queryAiOrFallback, synthesizeCrossShow } from '../utils/aiClient';
 import { inspectRssFeed, lookupLiveEpisodes } from '../utils/podcastApi';
+import { classifyEpisodeAccess } from '../utils/rssHelpers';
 import { parseOpml } from '../utils/opml';
+import { createTranslator } from '../i18n/translations';
 
 const CastlyContext = createContext(null);
 
@@ -66,10 +68,26 @@ export function CastlyProvider({ children }) {
   const [topicL1, setTopicL1] = useState('Technology');
   const [topicL2, setTopicL2] = useState('Artificial Intelligence');
 
+  // Interface language (en LTR | ar RTL)
+  const [lang, setLang] = useState(() => (persisted?.lang === 'ar' ? 'ar' : 'en'));
+  const t = useMemo(() => createTranslator(lang), [lang]);
+  const toggleLang = useCallback(() => {
+    setLang((prev) => (prev === 'ar' ? 'en' : 'ar'));
+  }, []);
+
   // Episode player & transcript state
   const [defaultSpeed, setDefaultSpeed] = useState(() => persisted?.defaultSpeed || 1);
   const [smartSkipEnabled, setSmartSkipEnabled] = useState(() => Boolean(persisted?.smartSkipEnabled));
-  const [play, setPlay] = useState(() => ({ pos: 0, playing: false, speed: persisted?.defaultSpeed || 1 }));
+  const [play, setPlay] = useState(() => ({
+    pos: 0,
+    dur: null,
+    playing: false,
+    speed: persisted?.defaultSpeed || 1,
+    status: 'idle',
+    error: '',
+    volume: typeof persisted?.volume === 'number' ? persisted.volume : 1,
+    muted: false,
+  }));
   const [transcriptExpanded, setTranscriptExpanded] = useState(false);
   const [liveEpisodesLoading, setLiveEpisodesLoading] = useState(false);
 
@@ -149,6 +167,8 @@ export function CastlyProvider({ children }) {
   const rouletteTimerRef = useRef(null);
   const toastTimerRef = useRef(null);
   const htmlAudioRef = useRef(null);
+  const htmlAudioEpRef = useRef(null);
+  const pendingSeekRef = useRef(null);
 
   const podById = useMemo(() => {
     const map = {};
@@ -202,7 +222,7 @@ export function CastlyProvider({ children }) {
     setLessonPlaying(false);
   }, []);
 
-  const stopEpisodePlayer = useCallback(() => {
+  const pauseEpisodePlayer = useCallback(() => {
     if (playerTimerRef.current) {
       clearInterval(playerTimerRef.current);
       playerTimerRef.current = null;
@@ -213,10 +233,30 @@ export function CastlyProvider({ children }) {
       } catch {
         // ignore
       }
-      htmlAudioRef.current = null;
     }
     stopSpeech();
-    setPlay((p) => (p.playing ? { ...p, playing: false } : p));
+    setPlay((p) => ({ ...p, playing: false, status: p.pos > 0 ? 'paused' : 'idle' }));
+  }, []);
+
+  const stopEpisodePlayer = useCallback(() => {
+    if (playerTimerRef.current) {
+      clearInterval(playerTimerRef.current);
+      playerTimerRef.current = null;
+    }
+    if (htmlAudioRef.current) {
+      try {
+        htmlAudioRef.current.pause();
+        htmlAudioRef.current.removeAttribute('src');
+        if (typeof htmlAudioRef.current.load === 'function') htmlAudioRef.current.load();
+      } catch {
+        // ignore
+      }
+      htmlAudioRef.current = null;
+    }
+    htmlAudioEpRef.current = null;
+    pendingSeekRef.current = null;
+    stopSpeech();
+    setPlay((p) => ({ ...p, pos: 0, playing: false, status: 'idle', error: '' }));
   }, []);
 
   const clearAllMediaTimers = useCallback(() => {
@@ -231,9 +271,16 @@ export function CastlyProvider({ children }) {
     };
   }, [clearAllMediaTimers]);
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  }, [lang]);
+
   // Persist key user data to localStorage
   useEffect(() => {
     savePersistedState({
+      lang,
       pods,
       episodes,
       podEpisodesMap,
@@ -252,6 +299,7 @@ export function CastlyProvider({ children }) {
       streak,
       lastActiveDate,
       defaultSpeed,
+      volume: play.volume,
       smartSkipEnabled,
       topicAlerts,
       joinedChallenges,
@@ -261,6 +309,7 @@ export function CastlyProvider({ children }) {
       applications,
     });
   }, [
+    lang,
     pods,
     episodes,
     podEpisodesMap,
@@ -279,6 +328,7 @@ export function CastlyProvider({ children }) {
     streak,
     lastActiveDate,
     defaultSpeed,
+    play.volume,
     smartSkipEnabled,
     topicAlerts,
     joinedChallenges,
@@ -368,7 +418,7 @@ export function CastlyProvider({ children }) {
                   isLive: true,
                   title: ep.title,
                   date: ep.date,
-                  dur: 1800,
+                  dur: ep.durationSec || 1800,
                   listens: 'Live',
                   difficulty: 'All levels',
                   summary: ep.summary || `Episode of ${livePod.name}.`,
@@ -379,6 +429,7 @@ export function CastlyProvider({ children }) {
                   transcript: [{ who: livePod.host || 'Show Notes', text: ep.summary || '' }],
                   originalEpisodeUrl: ep.originalEpisodeUrl,
                   previewAudioUrl: ep.previewAudioUrl,
+                  accessType: ep.accessType || classifyEpisodeAccess({ previewAudioUrl: ep.previewAudioUrl, isLive: true, title: ep.title, summary: ep.summary }),
                 }))
               );
           loader
@@ -430,7 +481,16 @@ export function CastlyProvider({ children }) {
       setMobileMenuOpen(false);
       setEpId(id);
       setScreen('episode');
-      setPlay({ pos: 0, playing: false, speed: defaultSpeed });
+      const targetEp = episodes[id];
+      setPlay((prev) => ({
+        ...prev,
+        pos: 0,
+        dur: targetEp?.dur || null,
+        playing: false,
+        speed: defaultSpeed,
+        status: 'idle',
+        error: '',
+      }));
       setTranscriptExpanded(false);
       setChat([]);
       setHistory((prev) => [id, ...prev.filter((x) => x !== id)].slice(0, 12));
@@ -451,7 +511,7 @@ export function CastlyProvider({ children }) {
             : [
                 {
                   role: 'bot',
-                  text: "Hi — I'm Castly, your podcast co-pilot. Ask me to find shows, build a learning path, compare episodes, or explain a topic.",
+                  text: t('assistant.welcome'),
                 },
               ]
         );
@@ -487,11 +547,31 @@ export function CastlyProvider({ children }) {
     const ep = episodes[epId];
     if (!ep) return;
     if (play.playing) {
-      stopEpisodePlayer();
+      pauseEpisodePlayer();
       return;
     }
     clearSecondaryTimers();
     bumpStreak();
+
+    const accessType =
+      ep.accessType ||
+      classifyEpisodeAccess({
+        previewAudioUrl: ep.previewAudioUrl,
+        isLive: ep.isLive,
+        title: ep.title,
+        summary: ep.summary,
+      });
+
+    if (accessType === 'exclusive' && !ep.previewAudioUrl) {
+      setPlay((s) => ({
+        ...s,
+        playing: false,
+        status: 'error',
+        error: 'Subscriber or platform-exclusive episode',
+      }));
+      toast(t('toasts.audioError'));
+      return;
+    }
 
     const smartSkipWindows = [
       [0, 105],
@@ -501,50 +581,186 @@ export function CastlyProvider({ children }) {
     let startPos = play.pos;
     if (smartSkipEnabled && startPos < 105) {
       startPos = 105;
-      toast('Smart Skip: jumped past intro/sponsor');
+      toast(t('toasts.smartSkipIntro'));
     }
 
+    let usingHtmlAudio = false;
     if (ep.previewAudioUrl && typeof window !== 'undefined' && typeof window.Audio === 'function') {
+      usingHtmlAudio = true;
       try {
-        const audio = new window.Audio(ep.previewAudioUrl);
-        audio.currentTime = startPos;
+        let audio = htmlAudioRef.current;
+        const reuse = audio && htmlAudioEpRef.current === ep.id;
+        if (!reuse) {
+          if (audio) {
+            try {
+              audio.pause();
+              audio.removeAttribute('src');
+            } catch {
+              // ignore
+            }
+          }
+          audio = new window.Audio(ep.previewAudioUrl);
+          audio.preload = 'metadata';
+          htmlAudioRef.current = audio;
+          htmlAudioEpRef.current = ep.id;
+        }
+
+        audio.volume = play.muted ? 0 : play.volume;
         audio.playbackRate = play.speed;
-        audio.onended = () => stopEpisodePlayer();
-        audio.play().catch(() => {});
-        htmlAudioRef.current = audio;
-      } catch {
-        // fallback to timer
+        pendingSeekRef.current = startPos > 0 ? startPos : null;
+
+        audio.onloadedmetadata = () => {
+          const realDur = Number.isFinite(audio.duration) && audio.duration > 0 ? Math.round(audio.duration) : null;
+          if (pendingSeekRef.current !== null && pendingSeekRef.current > 0) {
+            try {
+              audio.currentTime = realDur ? Math.min(pendingSeekRef.current, Math.max(0, realDur - 1)) : pendingSeekRef.current;
+            } catch {
+              // ignore seek before buffered
+            }
+            pendingSeekRef.current = null;
+          }
+          if (realDur) {
+            setPlay((s) => ({ ...s, dur: realDur }));
+          }
+        };
+
+        audio.onplaying = () => {
+          setPlay((s) => ({ ...s, status: 'playing', error: '' }));
+        };
+
+        audio.onwaiting = () => {
+          setPlay((s) => (s.playing ? { ...s, status: 'loading' } : s));
+        };
+
+        audio.onended = () => {
+          stopEpisodePlayer();
+        };
+
+        audio.onerror = () => {
+          if (playerTimerRef.current) {
+            clearInterval(playerTimerRef.current);
+            playerTimerRef.current = null;
+          }
+          htmlAudioRef.current = null;
+          htmlAudioEpRef.current = null;
+          pendingSeekRef.current = null;
+          setPlay((s) => ({
+            ...s,
+            playing: false,
+            status: 'error',
+            error: audio.error?.message || 'HTTP / CORS stream blocked',
+          }));
+          toast(t('toasts.audioError'));
+        };
+
+        if (reuse && audio.readyState >= 1 && startPos > 0) {
+          try {
+            audio.currentTime = startPos;
+            pendingSeekRef.current = null;
+          } catch {
+            // ignore
+          }
+        }
+
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch((err) => {
+            if (err?.name === 'AbortError') return;
+            if (playerTimerRef.current) {
+              clearInterval(playerTimerRef.current);
+              playerTimerRef.current = null;
+            }
+            setPlay((s) => ({
+              ...s,
+              playing: false,
+              status: 'error',
+              error: err?.message || 'Playback rejected',
+            }));
+            toast(t('toasts.audioError'));
+          });
+        }
+      } catch (err) {
+        usingHtmlAudio = false;
+        setPlay((s) => ({
+          ...s,
+          playing: false,
+          status: 'error',
+          error: err?.message || 'Audio unavailable',
+        }));
+        return;
       }
     } else {
       const lineText = ep.transcript.map((l) => `${l.who} says: ${l.text}`).join(' ');
       const pod = podById[ep.podId];
-      const langCode = LANGUAGES_LIST.find((l) => l.label === pod?.language)?.speechLang || 'en-US';
+      const langCode = LANGUAGES_LIST.find((l) => l.label === pod?.language)?.speechLang || (lang === 'ar' ? 'ar-SA' : 'en-US');
       speakText(`${ep.title}. ${ep.summary} ${lineText}`, { lang: langCode, rate: play.speed });
     }
 
-    setPlay((s) => ({ ...s, pos: startPos, playing: true }));
+    const activeDur = play.dur || ep.dur || 1800;
+    setPlay((s) => ({
+      ...s,
+      pos: startPos,
+      dur: activeDur,
+      playing: true,
+      error: '',
+      status: usingHtmlAudio ? (htmlAudioRef.current?.readyState >= 3 ? 'playing' : 'loading') : 'tts',
+    }));
+
+    if (playerTimerRef.current) clearInterval(playerTimerRef.current);
     playerTimerRef.current = setInterval(() => {
       setPlay((s) => {
-        let nextPos = htmlAudioRef.current && !Number.isNaN(htmlAudioRef.current.currentTime)
-          ? Math.round(htmlAudioRef.current.currentTime)
-          : s.pos + Math.round(2 * s.speed);
+        const audio = htmlAudioRef.current;
+        const maxDur = s.dur || ep.dur || 1800;
+        let nextPos = s.pos + Math.round(1 * s.speed);
+
+        if (usingHtmlAudio && audio) {
+          if (audio.readyState >= 1 && pendingSeekRef.current === null && !Number.isNaN(audio.currentTime)) {
+            nextPos = Math.round(audio.currentTime);
+          } else {
+            nextPos = s.pos;
+          }
+        }
 
         if (smartSkipEnabled) {
           const hit = smartSkipWindows.find(([a, b]) => nextPos >= a && nextPos < b);
           if (hit) {
             nextPos = hit[1];
-            if (htmlAudioRef.current) htmlAudioRef.current.currentTime = nextPos;
+            if (audio && audio.readyState >= 1) {
+              try {
+                audio.currentTime = nextPos;
+              } catch {
+                // ignore
+              }
+            }
           }
         }
 
-        if (nextPos >= ep.dur) {
+        if (nextPos >= maxDur && maxDur > 0 && (!usingHtmlAudio || audio?.ended)) {
           stopEpisodePlayer();
-          return { ...s, pos: ep.dur, playing: false };
+          return { ...s, pos: maxDur, playing: false, status: 'idle' };
         }
         return { ...s, pos: nextPos };
       });
     }, 500);
-  }, [episodes, epId, play.playing, play.pos, play.speed, smartSkipEnabled, clearSecondaryTimers, stopEpisodePlayer, bumpStreak, podById, toast]);
+  }, [
+    episodes,
+    epId,
+    play.playing,
+    play.pos,
+    play.dur,
+    play.speed,
+    play.volume,
+    play.muted,
+    smartSkipEnabled,
+    clearSecondaryTimers,
+    pauseEpisodePlayer,
+    stopEpisodePlayer,
+    bumpStreak,
+    podById,
+    toast,
+    t,
+    lang,
+  ]);
 
   const setPlaySpeed = useCallback((speed) => {
     setDefaultSpeed(speed);
@@ -554,23 +770,79 @@ export function CastlyProvider({ children }) {
     setPlay((s) => ({ ...s, speed }));
   }, []);
 
-  const seekChapter = useCallback((sec) => {
+  const setVolume = useCallback((vol) => {
+    const clamped = Math.max(0, Math.min(1, Number(vol) || 0));
     if (htmlAudioRef.current) {
-      htmlAudioRef.current.currentTime = sec;
+      htmlAudioRef.current.volume = clamped;
+    }
+    setPlay((s) => ({ ...s, volume: clamped, muted: clamped === 0 }));
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    setPlay((s) => {
+      const nextMuted = !s.muted;
+      if (htmlAudioRef.current) {
+        htmlAudioRef.current.volume = nextMuted ? 0 : s.volume || 1;
+      }
+      return { ...s, muted: nextMuted };
+    });
+  }, []);
+
+  const seekChapter = useCallback((sec) => {
+    pendingSeekRef.current = sec;
+    if (htmlAudioRef.current && htmlAudioRef.current.readyState >= 1) {
+      try {
+        htmlAudioRef.current.currentTime = sec;
+        pendingSeekRef.current = null;
+      } catch {
+        // deferred until loadedmetadata
+      }
     }
     setPlay((s) => ({ ...s, pos: sec }));
   }, []);
+
+  const skipBy = useCallback(
+    (deltaSec) => {
+      const ep = episodes[epId];
+      if (!ep) return;
+      setPlay((s) => {
+        const maxDur = s.dur || ep.dur || 1800;
+        const nextSec = Math.max(0, Math.min(maxDur, s.pos + deltaSec));
+        if (htmlAudioRef.current && htmlAudioRef.current.readyState >= 1) {
+          try {
+            htmlAudioRef.current.currentTime = nextSec;
+          } catch {
+            // ignore
+          }
+        } else {
+          pendingSeekRef.current = nextSec;
+        }
+        return { ...s, pos: nextSec };
+      });
+    },
+    [episodes, epId]
+  );
 
   const seekTrack = useCallback(
     (pct) => {
       const ep = episodes[epId];
       if (!ep) return;
       const clamped = Math.max(0, Math.min(1, pct));
-      const sec = Math.round(clamped * ep.dur);
-      if (htmlAudioRef.current) {
-        htmlAudioRef.current.currentTime = sec;
-      }
-      setPlay((s) => ({ ...s, pos: sec }));
+      setPlay((s) => {
+        const maxDur = s.dur || ep.dur || 1800;
+        const sec = Math.round(clamped * maxDur);
+        if (htmlAudioRef.current && htmlAudioRef.current.readyState >= 1) {
+          try {
+            htmlAudioRef.current.currentTime = sec;
+            pendingSeekRef.current = null;
+          } catch {
+            pendingSeekRef.current = sec;
+          }
+        } else {
+          pendingSeekRef.current = sec;
+        }
+        return { ...s, pos: sec };
+      });
     },
     [episodes, epId]
   );
@@ -889,15 +1161,16 @@ export function CastlyProvider({ children }) {
       setChatDraft('');
       setChatBusy(true);
       const ctx = `Podcast: ${pod.name}\nEpisode: ${ep.title}\nSummary: ${ep.summary}\nTakeaways:\n- ${ep.takeaways.join('\n- ')}\nTranscript:\n${ep.transcript.map((l) => `${l.who}: ${l.text}`).join('\n')}`;
+      const langDirective = lang === 'ar' ? ' Reply clearly in Arabic.' : '';
       const reply = await queryAiOrFallback({
-        system: 'You answer questions about ONE podcast episode using only the provided context. Be concise (2-4 sentences).',
+        system: `You answer questions about ONE podcast episode using only the provided context. Be concise (2-4 sentences).${langDirective}`,
         prompt: `${ctx}\n\nQuestion: ${text}`,
-        fallbackFn: () => episodeReply(text, ep, pod),
+        fallbackFn: () => episodeReply(text, ep, pod, lang),
       });
       setChat((prev) => [...prev, { role: 'bot', text: reply }]);
       setChatBusy(false);
     },
-    [chatDraft, chatBusy, episodes, epId, podById]
+    [chatDraft, chatBusy, episodes, epId, podById, lang]
   );
 
   const sendAsst = useCallback(
@@ -907,16 +1180,17 @@ export function CastlyProvider({ children }) {
       setAsst((prev) => [...prev, { role: 'user', text }]);
       setAsstDraft('');
       setAsstBusy(true);
-      const scripted = assistantReply(text, pods);
+      const scripted = assistantReply(text, pods, lang);
+      const langDirective = lang === 'ar' ? ' Reply clearly in Arabic.' : '';
       const reply = await queryAiOrFallback({
-        system: 'You are Castly, a helpful podcast discovery assistant.',
+        system: `You are Castly, a helpful podcast discovery assistant.${langDirective}`,
         prompt: `Catalog: ${pods.map((p) => p.name).join(', ')}\n\nUser: ${text}`,
         fallbackFn: () => scripted.text,
       });
       setAsst((prev) => [...prev, { role: 'bot', text: reply, actionLabel: scripted.actionLabel, nav: scripted.nav }]);
       setAsstBusy(false);
     },
-    [asstDraft, asstBusy, pods]
+    [asstDraft, asstBusy, pods, lang]
   );
 
   const askCrossShow = useCallback(
@@ -927,10 +1201,11 @@ export function CastlyProvider({ children }) {
       setCrossBusy(true);
       setCrossAnswer('');
       setCrossCites([]);
-      const local = synthesizeCrossShow(text, episodes, podById);
+      const local = synthesizeCrossShow(text, episodes, podById, lang);
       const sources = local.cites.map((c) => `${c.pod.name} — "${c.episode.title}": ${c.episode.takeaways.join('; ')}`).join('\n');
+      const langDirective = lang === 'ar' ? ' Reply clearly in Arabic.' : '';
       const answer = await queryAiOrFallback({
-        system: 'Synthesise across the provided podcast sources in 3-4 concise sentences.',
+        system: `Synthesise across the provided podcast sources in 3-4 concise sentences.${langDirective}`,
         prompt: `Sources:\n${sources}\n\nQuestion: ${text}`,
         fallbackFn: () => local.answer,
       });
@@ -938,7 +1213,7 @@ export function CastlyProvider({ children }) {
       setCrossCites(local.cites);
       setCrossBusy(false);
     },
-    [crossQ, crossBusy, episodes, podById]
+    [crossQ, crossBusy, episodes, podById, lang]
   );
 
   // Story tour
@@ -1011,7 +1286,7 @@ export function CastlyProvider({ children }) {
           podId: newId,
           title: ep.title,
           date: ep.date,
-          dur: 1800,
+          dur: ep.durationSec || 1800,
           listens: '1.2k',
           difficulty: 'Beginner',
           summary: ep.summary || `Episode of ${newPod.name}.`,
@@ -1022,6 +1297,7 @@ export function CastlyProvider({ children }) {
           transcript: [{ who: newPod.host, text: ep.summary || `Welcome to ${newPod.name}.` }],
           originalEpisodeUrl: ep.originalEpisodeUrl,
           previewAudioUrl: ep.previewAudioUrl,
+          accessType: ep.accessType || classifyEpisodeAccess({ previewAudioUrl: ep.previewAudioUrl, isLive: true, title: ep.title, summary: ep.summary }),
         }))
       : [
           {
@@ -1075,6 +1351,10 @@ export function CastlyProvider({ children }) {
   );
 
   const value = {
+    lang,
+    setLang,
+    toggleLang,
+    t,
     pods,
     podById,
     episodes,
@@ -1145,8 +1425,12 @@ export function CastlyProvider({ children }) {
     setTopicL2,
     play,
     togglePlay,
+    pauseEpisodePlayer,
     stopEpisodePlayer,
     setPlaySpeed,
+    setVolume,
+    toggleMute,
+    skipBy,
     defaultSpeed,
     setDefaultSpeed,
     smartSkipEnabled,

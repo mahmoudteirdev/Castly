@@ -4,7 +4,7 @@ import { useCastly } from '../context/CastlyContext';
 import { STORY_STEPS } from '../data/intelligence';
 
 export default function StoryBar() {
-  const { storyOpen, storyStep, storyNav, closeStory } = useCastly();
+  const { lang, storyOpen, storyStep, storyNav, closeStory } = useCastly();
   if (!storyOpen) return null;
 
   const step = STORY_STEPS[Math.min(storyStep, STORY_STEPS.length - 1)];
@@ -57,8 +57,8 @@ export default function StoryBar() {
             disabled={storyStep === 0}
             onClick={() => storyNav(-1)}
           >
-            <ChevronLeft size={14} />
-            <span>Prev</span>
+            <ChevronLeft size={14} style={{ transform: lang === 'ar' ? 'scaleX(-1)' : 'none' }} />
+            <span>{lang === 'ar' ? 'السابق' : 'Prev'}</span>
           </button>
           <button
             type="button"
@@ -66,8 +66,8 @@ export default function StoryBar() {
             disabled={storyStep >= STORY_STEPS.length - 1}
             onClick={() => storyNav(1)}
           >
-            <span>Next</span>
-            <ChevronRight size={14} />
+            <span>{lang === 'ar' ? 'التالي' : 'Next'}</span>
+            <ChevronRight size={14} style={{ transform: lang === 'ar' ? 'scaleX(-1)' : 'none' }} />
           </button>
           <button
             type="button"

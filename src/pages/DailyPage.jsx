@@ -3,18 +3,18 @@ import { useCastly } from '../context/CastlyContext';
 import { cover, fmt, mono } from '../utils/format';
 
 export default function DailyPage() {
-  const { podById, episodes, decoPod, openPod, openEp, go } = useCastly();
+  const { lang, t, podById, episodes, decoPod, openPod, openEp, go } = useCastly();
 
-  const todayLabel = new Date().toLocaleDateString('en-US', {
+  const todayLabel = new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
   });
 
   const dailyPods = [
-    ['tokyo', 'Because you follow AI shows, this Tokyo tech scene pick is trending.'],
-    ['maple', 'Founders you save keep recommending this Canadian venture show.'],
-    ['mindgap', 'A high-rated psychology show matched to your saved episodes.'],
+    ['tokyo', lang === 'ar' ? 'لأنك تتابع برامج الذكاء الاصطناعي، يبرز هذا الاختيار من مشهد طوكيو التقني.' : 'Because you follow AI shows, this Tokyo tech scene pick is trending.'],
+    ['maple', lang === 'ar' ? 'المؤسسون الذين تحفظ حلقاتهم يوصون باستمرار بهذا البودكاست الكندي.' : 'Founders you save keep recommending this Canadian venture show.'],
+    ['mindgap', lang === 'ar' ? 'بودكاست علم نفس عالي التقييم متطابق مع محفوظاتك.' : 'A high-rated psychology show matched to your saved episodes.'],
   ]
     .map(([id, reason]) => {
       const p = decoPod(podById[id]);
@@ -52,23 +52,23 @@ export default function DailyPage() {
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
         <div>
           <div className="card-kicker">{todayLabel}</div>
-          <h2 style={{ margin: 0 }}>Your Daily Discovery</h2>
+          <h2 style={{ margin: 0 }}>{t('daily.title')}</h2>
         </div>
         <span className="text-muted" style={{ fontSize: 14 }}>
-          Refreshed every morning · a reason to come back
+          {t('daily.sub')}
         </span>
       </div>
       <div className="hr" />
 
       <div style={{ marginBottom: 32 }}>
-        <h4 style={{ marginBottom: 14 }}>3 recommended shows</h4>
+        <h4 style={{ marginBottom: 14 }}>{t('daily.recShows')}</h4>
         <div className="pa-grid-3">
           {dailyPods.map((item) => (
             <button
               key={item.id}
               type="button"
               className="card elev-sm pa-btn-reset"
-              style={{ textAlign: 'left' }}
+              style={{ textAlign: 'start' }}
               onClick={() => openPod(item.id)}
             >
               <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
@@ -87,7 +87,7 @@ export default function DailyPage() {
       </div>
 
       <div style={{ marginBottom: 32 }}>
-        <h4 style={{ marginBottom: 14 }}>5 recommended episodes</h4>
+        <h4 style={{ marginBottom: 14 }}>{t('daily.recEpisodes')}</h4>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {dailyEps.map((ep) => (
             <button
@@ -100,7 +100,7 @@ export default function DailyPage() {
                 padding: '14px 0',
                 borderBottom: '1px solid var(--color-divider)',
                 alignItems: 'center',
-                textAlign: 'left',
+                textAlign: 'start',
               }}
               onClick={() => openEp(ep.id)}
             >
@@ -125,24 +125,30 @@ export default function DailyPage() {
         <button
           type="button"
           className="card pa-btn-reset"
-          style={{ borderLeft: '3px solid var(--color-accent)', textAlign: 'left' }}
+          style={{ borderInlineStart: '3px solid var(--color-accent)', textAlign: 'start' }}
           onClick={() => openPod('ramallah')}
         >
-          <div className="card-kicker">Hidden gem of the day</div>
+          <div className="card-kicker">{lang === 'ar' ? 'جوهرة اليوم' : 'Hidden gem of the day'}</div>
           <div className="card-title">Ramallah Voices</div>
-          <p className="card-body">Gem score 93 — everyday stories and enterprise from Palestine.</p>
+          <p className="card-body">
+            {lang === 'ar' ? 'تقييم العمق 93 — قصص يومية وريادة أعمال من فلسطين.' : 'Gem score 93 — everyday stories and enterprise from Palestine.'}
+          </p>
         </button>
 
-        <button type="button" className="card pa-btn-reset" style={{ textAlign: 'left' }} onClick={() => openPod('paris')}>
-          <div className="card-kicker">New creator</div>
+        <button type="button" className="card pa-btn-reset" style={{ textAlign: 'start' }} onClick={() => openPod('paris')}>
+          <div className="card-kicker">{lang === 'ar' ? 'مبدع جديد' : 'New creator'}</div>
           <div className="card-title">Élise Moreau</div>
-          <p className="card-body">Just joined — host of Paris Tech, the European view on deep tech.</p>
+          <p className="card-body">
+            {lang === 'ar' ? 'انضم حديثاً — مقدمة Paris Tech للتقنية العميقة.' : 'Just joined — host of Paris Tech, the European view on deep tech.'}
+          </p>
         </button>
 
-        <button type="button" className="card pa-btn-reset" style={{ textAlign: 'left' }} onClick={() => go('learning')}>
-          <div className="card-kicker">Learning recommendation</div>
-          <div className="card-title">Learn Artificial Intelligence</div>
-          <p className="card-body">A 9-episode structured path, beginner to advanced. Continue where you left off.</p>
+        <button type="button" className="card pa-btn-reset" style={{ textAlign: 'start' }} onClick={() => go('learning')}>
+          <div className="card-kicker">{lang === 'ar' ? 'توصية تعلّم' : 'Learning recommendation'}</div>
+          <div className="card-title">{lang === 'ar' ? 'تعلّم الذكاء الاصطناعي' : 'Learn Artificial Intelligence'}</div>
+          <p className="card-body">
+            {lang === 'ar' ? 'مسار منظم من 9 حلقات من البداية حتى الاحتراف.' : 'A 9-episode structured path, beginner to advanced. Continue where you left off.'}
+          </p>
         </button>
       </div>
     </div>

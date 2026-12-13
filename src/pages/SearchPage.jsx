@@ -5,10 +5,11 @@ import { FILTER_DIFFICULTIES, FILTER_DURATIONS, FILTER_LANGUAGES, FILTER_TOPICS 
 import { computeResults } from '../utils/search';
 import { buildOriginalLinks, searchAllSources } from '../utils/podcastApi';
 import CoverArt from '../components/CoverArt';
+import { translateCategory } from '../i18n/translations';
 import { cover, mono } from '../utils/format';
 
 export default function SearchPage() {
-  const { pods, decoPod, query, filters, setFilters, openPod } = useCastly();
+  const { lang, t, pods, decoPod, query, filters, setFilters, openPod } = useCastly();
   const [liveResults, setLiveResults] = useState([]);
   const [liveStatus, setLiveStatus] = useState('idle');
 
@@ -35,16 +36,16 @@ export default function SearchPage() {
   }, [query]);
 
   const detectedChips = [];
-  if (filters.topic) detectedChips.push(`Topic: ${filters.topic}`);
-  if (filters.difficulty) detectedChips.push(`Level: ${filters.difficulty}`);
-  if (filters.language) detectedChips.push(`Language: ${filters.language}`);
-  if (filters.duration) detectedChips.push(`Duration: ${filters.duration}`);
+  if (filters.topic) detectedChips.push(`${t('search.detectedPrefix.topic')}: ${translateCategory(lang, filters.topic)}`);
+  if (filters.difficulty) detectedChips.push(`${t('search.detectedPrefix.difficulty')}: ${translateCategory(lang, filters.difficulty)}`);
+  if (filters.language) detectedChips.push(`${t('search.detectedPrefix.language')}: ${filters.language}`);
+  if (filters.duration) detectedChips.push(`${t('search.detectedPrefix.duration')}: ${filters.duration}`);
 
   const filterGroups = [
-    { key: 'topic', name: 'Topic', opts: FILTER_TOPICS },
-    { key: 'difficulty', name: 'Difficulty', opts: FILTER_DIFFICULTIES },
-    { key: 'language', name: 'Language', opts: FILTER_LANGUAGES },
-    { key: 'duration', name: 'Duration', opts: FILTER_DURATIONS },
+    { key: 'topic', name: t('search.topic'), opts: FILTER_TOPICS },
+    { key: 'difficulty', name: t('search.difficulty'), opts: FILTER_DIFFICULTIES },
+    { key: 'language', name: t('search.language'), opts: FILTER_LANGUAGES },
+    { key: 'duration', name: t('search.duration'), opts: FILTER_DURATIONS },
   ];
 
   const toggleFilter = (group, val) => {
@@ -53,11 +54,11 @@ export default function SearchPage() {
 
   return (
     <div className="pa-screen pa-page">
-      <div className="card-kicker">Discovery results</div>
-      <h2 style={{ margin: '0 0 4px' }}>“{query || 'All shows'}”</h2>
+      <div className="card-kicker">{t('search.kicker')}</div>
+      <h2 style={{ margin: '0 0 4px' }}>“{query || t('search.allShows')}”</h2>
       <div className="text-muted" style={{ fontSize: 14, marginBottom: 16 }}>
-        {results.length} curated {results.length === 1 ? 'show matches' : 'shows match'}
-        {liveResults.length > 0 ? ` · ${liveResults.length} live global shows found` : ''}
+        {t('search.curatedMatch', { count: results.length, label: results.length === 1 ? t('search.showSingle') : t('search.showPlural') })}
+        {liveResults.length > 0 ? ` ${t('search.liveFound', { count: liveResults.length })}` : ''}
       </div>
 
       {detectedChips.length > 0 && (
@@ -73,7 +74,7 @@ export default function SearchPage() {
           }}
         >
           <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, color: 'var(--color-accent-700)' }}>
-            Castly understood:
+            {t('search.understood')}
           </span>
           {detectedChips.map((d) => (
             <span key={d} className="tag tag-accent">
@@ -86,14 +87,14 @@ export default function SearchPage() {
       <div className="pa-split-sidebar">
         <aside>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-            <h5 style={{ margin: 0 }}>Filters</h5>
+            <h5 style={{ margin: 0 }}>{t('search.filters')}</h5>
             <button
               type="button"
               className="btn btn-ghost"
               style={{ fontSize: 12 }}
               onClick={() => setFilters({ topic: null, difficulty: null, language: null, duration: null })}
             >
-              Clear
+              {t('search.clear')}
             </button>
           </div>
 
@@ -117,7 +118,7 @@ export default function SearchPage() {
                       }}
                       onClick={() => toggleFilter(g.key, opt)}
                     >
-                      {opt}
+                      {translateCategory(lang, opt)}
                     </button>
                   );
                 })}
@@ -142,8 +143,8 @@ export default function SearchPage() {
                   </button>
                   <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-                      <button type="button" className="pa-btn-reset" style={{ textAlign: 'left' }} onClick={() => openPod(item.id)}>
-                        <div className="card-kicker">{item.category}</div>
+                      <button type="button" className="pa-btn-reset" style={{ textAlign: 'start' }} onClick={() => openPod(item.id)}>
+                        <div className="card-kicker">{translateCategory(lang, item.category)}</div>
                         <div className="card-title" style={{ fontSize: 19 }}>
                           {item.name}
                         </div>
@@ -155,7 +156,7 @@ export default function SearchPage() {
                         className="btn btn-secondary"
                         style={{ fontSize: 12, padding: '4px 10px' }}
                       >
-                        <span>Original</span>
+                        <span>{t('home.original')}</span>
                         <ExternalLink size={12} aria-hidden="true" />
                       </a>
                     </div>
@@ -163,10 +164,10 @@ export default function SearchPage() {
                       {item.desc}
                     </p>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      <span className="tag tag-neutral">{item.difficulty}</span>
+                      <span className="tag tag-neutral">{translateCategory(lang, item.difficulty)}</span>
                       <span className="tag tag-neutral">{item.durLabel}</span>
                       <span className="tag tag-outline">{item.language}</span>
-                      <span className="tag tag-neutral">{item.episodes} episodes</span>
+                      <span className="tag tag-neutral">{item.episodes} {t('podcast.meta.episodes')}</span>
                     </div>
                   </div>
                 </div>
@@ -176,22 +177,21 @@ export default function SearchPage() {
 
           {results.length === 0 && (
             <div style={{ border: '2px dashed var(--color-divider)', padding: 40, textAlign: 'center', marginBottom: 24 }}>
-              <h4>No shows match those filters</h4>
-              <p className="text-muted">Try clearing a filter or exploring live global directory matches below.</p>
+              <h4>{t('search.noCurated')}</h4>
             </div>
           )}
 
           {liveStatus === 'loading' && (
             <p className="text-muted" style={{ marginTop: 24, fontSize: 13 }}>
-              Searching live global podcast directory…
+              {t('search.loadingLive')}
             </p>
           )}
 
           {liveResults.length > 0 && (
             <div style={{ marginTop: 32 }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 14 }}>
-                <h4 style={{ margin: 0 }}>Live Global Directory</h4>
-                <span className="tag tag-accent">Direct to Original Show</span>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
+                <h4 style={{ margin: 0 }}>{t('search.liveTitle')}</h4>
+                <span className="tag tag-accent">{t('podcast.liveDir')}</span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {liveResults.map((livePod, idx) => {
@@ -203,7 +203,7 @@ export default function SearchPage() {
                       <button
                         type="button"
                         className="pa-btn-reset"
-                        style={{ width: '100%', textAlign: 'left' }}
+                        style={{ width: '100%', textAlign: 'start' }}
                         onClick={() => openPod(livePod)}
                       >
                         <div className="card-kicker">
@@ -213,7 +213,7 @@ export default function SearchPage() {
                           {livePod.name}
                         </div>
                         <div className="card-meta" style={{ marginBottom: 4 }}>
-                          {livePod.episodes} episodes · {(livePod.sources || ['Live Directory']).join(' + ')}
+                          {livePod.episodes} · {(livePod.sources || ['Live Directory']).join(' + ')}
                         </div>
                       </button>
                     </div>
@@ -224,7 +224,7 @@ export default function SearchPage() {
                       className="btn btn-primary"
                       style={{ fontSize: 12, whiteSpace: 'nowrap' }}
                     >
-                      <span>Original</span>
+                      <span>{t('home.original')}</span>
                       <ExternalLink size={12} aria-hidden="true" />
                     </a>
                   </div>

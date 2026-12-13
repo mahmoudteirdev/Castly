@@ -71,7 +71,7 @@ body {
   font-family: inherit;
   font-size: 13px;
   color: var(--color-text);
-  text-align: left;
+  text-align: start;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -219,12 +219,12 @@ body {
 
 .pa-nav-search {
   position: relative;
-  margin-left: 8px;
+  margin-inline-start: 8px;
 }
 
 .pa-nav-search input {
   width: 240px;
-  padding-left: 32px;
+  padding-inline-start: 32px;
 }
 
 .pa-mobile-toggle {
@@ -237,7 +237,7 @@ body {
 
 .pa-floating-ask {
   position: fixed;
-  right: 24px;
+  inset-inline-end: 24px;
   bottom: 24px;
   z-index: 40;
   transition: bottom 0.2s ease;
@@ -339,8 +339,19 @@ body {
     font-size: 44px !important;
   }
   .pa-floating-ask {
-    right: 12px;
+    inset-inline-end: 12px;
     bottom: 12px;
+  }
+
+  [dir="rtl"] h1,
+  [dir="rtl"] h2,
+  [dir="rtl"] h3,
+  [dir="rtl"] h4,
+  [dir="rtl"] h5,
+  [dir="rtl"] h6,
+  [dir="rtl"] .card-kicker,
+  [dir="rtl"] .pa-navlink {
+    letter-spacing: 0;
   }
   .pa-floating-ask .btn {
     padding: 9px 14px !important;

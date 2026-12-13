@@ -25,7 +25,7 @@ import {
 import RoadmapFeature from './features/RoadmapFeatures';
 
 export default function IntelligencePage() {
-  const { feature, setFeature, openFeature, go } = useCastly();
+  const { lang, t, feature, setFeature, openFeature, go } = useCastly();
 
   const renderSubFeature = () => {
     if (feature === 'crossshow') return <CrossShowFeature />;
@@ -65,7 +65,7 @@ export default function IntelligencePage() {
       <div className="pa-screen">
         <div className="pa-container" style={{ paddingTop: 28 }}>
           <button type="button" className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => setFeature(null)}>
-            ← All 31 features
+            {t('intelligence.allTools')}
           </button>
         </div>
         {renderSubFeature()}
@@ -89,17 +89,17 @@ export default function IntelligencePage() {
       <section style={{ background: 'var(--color-text)', color: 'var(--color-bg)' }}>
         <div className="pa-container" style={{ paddingTop: 56, paddingBottom: 56 }}>
           <div className="tag" style={{ background: 'var(--color-accent)', color: 'var(--color-bg)', marginBottom: 18 }}>
-            Castly AI
+            {t('intelligence.kicker')}
           </div>
           <h1 style={{ color: 'var(--color-bg)', fontSize: 56, lineHeight: 1.02, maxWidth: 820, margin: '0 0 16px' }}>
-            The Intelligence Layer for Podcasts.
+            {lang === 'ar' ? t('intelligence.title') : 'The Intelligence Layer for Podcasts.'}
           </h1>
           <p style={{ opacity: 0.78, fontSize: 18, maxWidth: 620 }}>
-            Thirty-one interactive features that turn spoken audio into searchable, teachable, shareable knowledge — every single one live below.
+            {t('intelligence.sub')}
           </p>
           <button type="button" className="btn btn-primary" style={{ marginTop: 22 }} onClick={() => openFeature('assistant')}>
             <Sparkles size={15} aria-hidden="true" />
-            <span>Open Castly Assistant →</span>
+            <span>{t('home.askCastly')}</span>
           </button>
         </div>
       </section>
@@ -115,14 +115,14 @@ export default function IntelligencePage() {
               key={f.num}
               type="button"
               className="card elev-sm pa-btn-reset"
-              style={{ borderTop: '3px solid var(--color-accent)', textAlign: 'left' }}
+              style={{ borderTop: '3px solid var(--color-accent)', textAlign: 'start' }}
               onClick={() => openFeature(f.route)}
             >
-              <div className="card-kicker">Feature {f.num}</div>
+              <div className="card-kicker">{lang === 'ar' ? `أداة ${f.num}` : `Feature ${f.num}`}</div>
               <div className="card-title">{f.name}</div>
               <p className="card-body">{f.desc}</p>
-              <div className="btn btn-ghost" style={{ fontSize: 13, alignSelf: 'flex-start', paddingLeft: 0 }}>
-                Try it →
+              <div className="btn btn-ghost" style={{ fontSize: 13, alignSelf: 'flex-start', paddingInlineStart: 0 }}>
+                {lang === 'ar' ? 'جرّب الآن ←' : 'Try it →'}
               </div>
             </button>
           ))}
@@ -132,7 +132,7 @@ export default function IntelligencePage() {
       <hr className="hr pa-container" style={{ marginTop: 8, marginBottom: 8 }} />
 
       <section className="pa-container" style={{ paddingTop: 24, paddingBottom: 64 }}>
-        <h3 style={{ marginBottom: 20 }}>All 31 intelligence features</h3>
+        <h3 style={{ marginBottom: 20 }}>{lang === 'ar' ? 'جميع الميزات التفاعلية (31 أداة)' : 'All 31 intelligence features'}</h3>
         <div className="pa-grid-4-tight">
           {allFeatures.map((f) => (
             <button
@@ -146,7 +146,7 @@ export default function IntelligencePage() {
                 flexDirection: 'column',
                 gap: 6,
                 minHeight: 118,
-                textAlign: 'left',
+                textAlign: 'start',
               }}
               onClick={() => openFeature(f.route)}
             >

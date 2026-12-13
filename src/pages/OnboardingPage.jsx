@@ -10,6 +10,8 @@ const GOAL_OPTS = ['Learn something new', 'Stay informed', 'Grow professionally'
 
 export default function OnboardingPage() {
   const {
+    lang,
+    t,
     onbStep,
     setOnbStep,
     interests,
@@ -161,13 +163,13 @@ export default function OnboardingPage() {
       <div style={{ display: 'flex', gap: 10, marginTop: 32 }}>
         {onbStep > 0 && (
           <button type="button" className="btn btn-secondary" onClick={() => setOnbStep((s) => Math.max(0, s - 1))}>
-            ← Back
+            {t('onboarding.back')}
           </button>
         )}
         <button
           type="button"
           className="btn btn-primary"
-          style={{ marginLeft: 'auto' }}
+          style={{ marginInlineStart: 'auto' }}
           onClick={() => {
             if (onbStep >= 3) {
               setOnbStep(0);
@@ -177,7 +179,7 @@ export default function OnboardingPage() {
             }
           }}
         >
-          {onbStep >= 3 ? 'Enter Castly →' : 'Continue →'}
+          {onbStep >= 3 ? (lang === 'ar' ? 'ابدأ الاستماع ←' : 'Enter Castly →') : lang === 'ar' ? 'متابعة ←' : 'Continue →'}
         </button>
       </div>
     </div>

@@ -4,10 +4,11 @@ import AtlasMap from '../components/AtlasMap';
 import { useCastly } from '../context/CastlyContext';
 import { ATLAS_QUICK_COUNTRIES, CITY_MAP, COUNTRY_STATS } from '../data/atlas';
 import { topicNorm } from '../data/topics';
+import { translateCategory } from '../i18n/translations';
 import { fetchCountryTopCharts } from '../utils/podcastApi';
 
 export default function AtlasPage() {
-  const { pods, decoPod, country, setCountry, openPod, runSearch } = useCastly();
+  const { lang, t, pods, decoPod, country, setCountry, openPod, runSearch } = useCastly();
   const [liveCountryPods, setLiveCountryPods] = useState([]);
 
   const cStat = country ? COUNTRY_STATS[country] : null;
@@ -39,13 +40,13 @@ export default function AtlasPage() {
   return (
     <div className="pa-screen" style={{ maxWidth: 1400, margin: '0 auto', padding: '28px 32px 56px' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 6 }}>
-        <h2 style={{ margin: 0 }}>The Global Podcast Atlas</h2>
+        <h2 style={{ margin: 0 }}>{t('atlas.kicker')}</h2>
         <div className="text-muted" style={{ fontSize: 14 }}>
-          18,400 podcasts · 92 countries · 41 languages
+          18,400+ {t('atlas.showsIndexed')}
         </div>
       </div>
       <p className="text-muted" style={{ fontSize: 15, marginBottom: 20, maxWidth: 640 }}>
-        Click any country to explore its podcast scene. Colour intensity shows how active each region is. Scroll or use + / − to zoom.
+        {t('atlas.title')} — {t('atlas.sub')}
       </p>
 
       <div className="pa-atlas-layout">
@@ -55,35 +56,35 @@ export default function AtlasPage() {
           {country ? (
             <div>
               <div className="card-kicker" style={{ marginBottom: 2 }}>
-                Selected region
+                {lang === 'ar' ? 'الدولة المختارة' : 'Selected region'}
               </div>
               <h3 style={{ margin: '0 0 2px' }}>{cStat ? cStat.label : country}</h3>
               <div className="text-muted" style={{ fontSize: 14, marginBottom: 16 }}>
-                {cStat ? cStat.count.toLocaleString() : '0'} podcasts · {cStat ? cStat.langs : 'Regional'}
+                {cStat ? cStat.count.toLocaleString() : '0'} {t('atlas.showsIndexed')} · {cStat ? cStat.langs : 'Regional'}
               </div>
 
               {cStat && cStat.topics.length > 0 && (
                 <>
                   <div className="card-kicker" style={{ marginBottom: 8 }}>
-                    Top topics
+                    {t('atlas.topTopics')}
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 20 }}>
-                    {cStat.topics.map((t) => (
+                    {cStat.topics.map((tp) => (
                       <button
-                        key={t}
+                        key={tp}
                         type="button"
                         className="tag tag-neutral pa-btn-reset"
                         style={{ padding: '4px 10px' }}
                         onClick={() =>
-                          runSearch(t, {
-                            topic: topicNorm(t),
+                          runSearch(tp, {
+                            topic: topicNorm(tp),
                             difficulty: null,
                             language: null,
                             duration: null,
                           })
                         }
                       >
-                        {t}
+                        {translateCategory(lang, tp)}
                       </button>
                     ))}
                   </div>
@@ -112,7 +113,7 @@ export default function AtlasPage() {
               )}
 
               <div className="card-kicker" style={{ marginBottom: 8 }}>
-                Featured shows
+                {t('atlas.curatedFallback')}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {cPods.map((item) => (
@@ -126,7 +127,7 @@ export default function AtlasPage() {
                       alignItems: 'center',
                       padding: '10px 0',
                       borderBottom: '1px solid var(--color-divider)',
-                      textAlign: 'left',
+                      textAlign: 'start',
                     }}
                     onClick={() => openPod(item.id)}
                   >
@@ -136,7 +137,7 @@ export default function AtlasPage() {
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 14 }}>{item.name}</div>
                       <div className="text-muted" style={{ fontSize: 12 }}>
-                        {item.category} · {item.durLabel}
+                        {translateCategory(lang, item.category)} · {item.durLabel}
                       </div>
                     </div>
                   </button>
@@ -146,7 +147,7 @@ export default function AtlasPage() {
               {liveCountryPods.length > 0 && (
                 <div style={{ marginTop: 18 }}>
                   <div className="card-kicker" style={{ marginBottom: 8 }}>
-                    Live regional directory
+                    {t('atlas.liveDirTitle', { country: cStat ? cStat.label : country })}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     {liveCountryPods.map((lp) => (
@@ -157,7 +158,7 @@ export default function AtlasPage() {
                         <button
                           type="button"
                           className="pa-btn-reset"
-                          style={{ flex: 1, minWidth: 0, textAlign: 'left' }}
+                          style={{ flex: 1, minWidth: 0, textAlign: 'start' }}
                           onClick={() => openPod(lp)}
                         >
                           <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -189,21 +190,21 @@ export default function AtlasPage() {
               )}
 
               <button type="button" className="btn btn-ghost" style={{ marginTop: 16, fontSize: 12 }} onClick={() => setCountry(null)}>
-                ← Clear country selection
+                {lang === 'ar' ? '→ مسح اختيار الدولة' : '← Clear country selection'}
               </button>
             </div>
           ) : (
-            <div style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', textAlign: 'left' }}>
+            <div style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', textAlign: 'start' }}>
               <div style={{ marginBottom: 10, color: 'var(--color-accent)' }}>
                 <Globe size={34} aria-hidden="true" />
               </div>
-              <h4 style={{ margin: '0 0 6px' }}>Pick a country</h4>
+              <h4 style={{ margin: '0 0 6px' }}>{lang === 'ar' ? 'اختر دولة' : 'Pick a country'}</h4>
               <p className="text-muted" style={{ fontSize: 14 }}>
-                Click anywhere on the map to explore that region&apos;s podcasts, top topics, and local creators.
+                {t('atlas.selectPrompt')}
               </p>
               <div className="hr" style={{ margin: '20px 0' }} />
               <div className="card-kicker" style={{ marginBottom: 10 }}>
-                Quick jump
+                {lang === 'ar' ? 'انتقال سريع' : 'Quick jump'}
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {ATLAS_QUICK_COUNTRIES.map(([geo, label]) => (

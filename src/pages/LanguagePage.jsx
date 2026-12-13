@@ -7,6 +7,8 @@ const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
 
 export default function LanguagePage() {
   const {
+    lang,
+    t,
     go,
     podById,
     decoPod,
@@ -40,19 +42,21 @@ export default function LanguagePage() {
         <button
           type="button"
           className="pa-btn-reset"
-          style={{ padding: '9px 18px', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, borderRight: '2px solid var(--color-text)' }}
+          style={{ padding: '9px 18px', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, borderInlineEnd: '2px solid var(--color-text)' }}
           onClick={() => go('learning')}
         >
-          Learning Paths
+          {lang === 'ar' ? 'مسارات التعلّم' : 'Learning Paths'}
         </button>
         <div style={{ padding: '9px 18px', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, background: 'var(--color-accent)', color: 'var(--color-bg)' }}>
-          Language Learning
+          {lang === 'ar' ? 'تعلّم اللغات' : 'Language Learning'}
         </div>
       </div>
 
-      <h1 style={{ fontSize: 44, margin: '0 0 8px' }}>Learn {curLang.label} through podcasts</h1>
+      <h1 style={{ fontSize: 44, margin: '0 0 8px' }}>
+        {lang === 'ar' ? `تعلّم ${curLang.native} عبر البودكاست` : `Learn ${curLang.label} through podcasts`}
+      </h1>
       <p className="text-muted" style={{ fontSize: 16, maxWidth: 600, marginBottom: 24 }}>
-        Real native audio, line-by-line transcripts and translations, key vocabulary, and a difficulty ladder that grows with you.
+        {t('language.title')}
       </p>
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
@@ -133,8 +137,8 @@ export default function LanguagePage() {
                       gap: 14,
                       padding: '14px 18px',
                       background: on ? 'var(--color-accent-100)' : 'var(--color-surface)',
-                      borderLeft: `3px solid ${on ? 'var(--color-accent)' : 'var(--color-divider)'}`,
-                      textAlign: 'left',
+                      borderInlineStart: `3px solid ${on ? 'var(--color-accent)' : 'var(--color-divider)'}`,
+                      textAlign: 'start',
                     }}
                     onClick={() => setActiveLine(i)}
                   >
@@ -254,10 +258,10 @@ export default function LanguagePage() {
             </div>
             {hasNextLevel ? (
               <button type="button" className="btn btn-secondary btn-block" onClick={() => setLangLevel(nextLevel)}>
-                Advance to {nextLevel} →
+                {lang === 'ar' ? `انتقل إلى ${nextLevel} ←` : `Advance to ${nextLevel} →`}
               </button>
             ) : (
-              <div className="tag tag-accent">Highest level reached</div>
+              <div className="tag tag-accent">{lang === 'ar' ? 'وصلت لأعلى مستوى' : 'Highest level reached'}</div>
             )}
           </div>
 
@@ -279,7 +283,7 @@ export default function LanguagePage() {
             <button
               type="button"
               className="card elev-sm pa-btn-reset"
-              style={{ width: '100%', textAlign: 'left' }}
+              style={{ width: '100%', textAlign: 'start' }}
               onClick={() => openPod(practiceShow.id)}
             >
               <div className="card-kicker">Practice with</div>
