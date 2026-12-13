@@ -110,6 +110,33 @@ export default function AuthPage() {
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    setError('');
+    setNotice('');
+    if (!supabase) {
+      setError(
+        lang === 'ar'
+          ? 'تسجيل الدخول عبر Google يتطلب تفعيل اتصال Supabase.'
+          : 'Google sign-in requires an active Supabase connection.'
+      );
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error: authErr } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin,
+        },
+      });
+      if (authErr) {
+        setError(authErr.message);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="pa-screen pa-container" style={{ maxWidth: 1000, paddingTop: 48, paddingBottom: 64 }}>
       <div className="pa-grid-2" style={{ gap: 0, border: '2px solid var(--color-text)' }}>
@@ -182,6 +209,30 @@ export default function AuthPage() {
           </div>
 
           <h3 style={{ margin: '0 0 20px' }}>{authTitle}</h3>
+
+          <button
+            type="button"
+            className="btn btn-outline btn-block"
+            disabled={busy}
+            onClick={handleGoogleSignIn}
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 18 }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+              <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+            </svg>
+            <span>{lang === 'ar' ? 'المتابعة باستخدام Google' : 'Continue with Google'}</span>
+          </button>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
+            <div style={{ flex: 1, height: 1, background: 'var(--color-divider)' }} />
+            <span className="text-muted" style={{ fontSize: 12, fontWeight: 600 }}>
+              {lang === 'ar' ? 'أو بالبريد الإلكتروني' : 'or with email'}
+            </span>
+            <div style={{ flex: 1, height: 1, background: 'var(--color-divider)' }} />
+          </div>
 
           {isSignup && (
             <div style={{ marginBottom: 14 }}>

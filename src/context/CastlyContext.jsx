@@ -327,7 +327,7 @@ export function CastlyProvider({ children }) {
       setCloudUserId(user.id);
       setSignedIn(true);
       if (user.email) setUserEmail(user.email);
-      const metaName = user.user_metadata?.full_name || user.email?.split('@')[0] || '';
+      const metaName = user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || '';
       if (metaName) setUserName(metaName);
 
       const cloudState = await loadCloudUserState(user.id);
