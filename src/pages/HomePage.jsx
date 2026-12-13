@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, ExternalLink, TrendingUp } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
-import { ATLAS_TILE_KEYS, COUNTRY_STATS } from '../data/atlas';
+import { ATLAS_TILE_KEYS_AR, ATLAS_TILE_KEYS_EN, COUNTRY_STATS } from '../data/atlas';
 import { HOME_TOPICS, topicNorm } from '../data/topics';
 import { fetchCountryTopCharts } from '../utils/podcastApi';
 import CoverArt from '../components/CoverArt';
@@ -27,17 +27,22 @@ export default function HomePage() {
   } = useCastly();
 
   const interestList = Object.keys(interests);
+  const arabicPriorityIds = ['thmanyah_fnjan', 'ilmi_jiddan', 'abajora', 'ramallah'];
+  const englishPriorityIds = ['signal', 'operator', 'mindgap', 'aisimply'];
+
   const recPods = (
     interestList.length
-      ? pods.filter((p) => p.topics.some((tp) => interestList.includes(tp)) || interestList.includes(p.category))
-      : pods.filter((p) => ['signal', 'operator', 'mindgap', 'aisimply'].includes(p.id))
+      ? pods
+          .filter((p) => p.topics.some((tp) => interestList.includes(tp)) || interestList.includes(p.category))
+          .sort((a, b) => (lang === 'ar' ? (b.language === 'Arabic' ? 1 : 0) - (a.language === 'Arabic' ? 1 : 0) : 0))
+      : pods.filter((p) => (lang === 'ar' ? arabicPriorityIds : englishPriorityIds).includes(p.id))
   )
     .slice(0, 4)
     .map(decoPod);
 
-  const greetName = userName.trim().split(' ')[0] || (userEmail ? userEmail.split('@')[0] : 'listener');
+  const greetName = userName.trim().split(' ')[0] || (userEmail ? userEmail.split('@')[0] : lang === 'ar' ? 'صديقنا' : 'listener');
   const recReason = interestList.length
-    ? t('home.followReason', { topics: interestList.slice(0, 2).join(' & ') })
+    ? t('home.followReason', { topics: interestList.slice(0, 2).map((x) => translateCategory(lang, x)).join(' · ') })
     : t('home.popularReason');
   const exampleChips = t('home.exampleChips');
 
@@ -45,35 +50,62 @@ export default function HomePage() {
 
   useEffect(() => {
     const ctrl = new AbortController();
-    fetchCountryTopCharts('US', 'technology startups science', { limit: 3, signal: ctrl.signal })
-      .then((list) => {
-        if (list.length) setLiveTrending(list.slice(0, 3));
-      })
-      .catch(() => {});
+    setLiveTrending([]);
+    if (lang === 'ar') {
+      fetchCountryTopCharts('', 'بودكاست عربي', { limit: 6, lang: 'ar', signal: ctrl.signal })
+        .then((list) => {
+          const arList = list.filter((p) => p.language === 'Arabic');
+          if (arList.length) setLiveTrending(arList.slice(0, 3));
+        })
+        .catch(() => {});
+    } else {
+      fetchCountryTopCharts('US', 'technology startups science', { limit: 3, lang: 'en', signal: ctrl.signal })
+        .then((list) => {
+          if (list.length) setLiveTrending(list.slice(0, 3));
+        })
+        .catch(() => {});
+    }
     return () => ctrl.abort();
-  }, []);
+  }, [lang]);
 
-  const curatedTrending = ['signal', 'operator', 'coldcases'].map((id) => decoPod(podById[id])).filter(Boolean);
+  const curatedTrendingIds = lang === 'ar' ? ['thmanyah_fnjan', 'ilmi_jiddan', 'ramallah'] : ['signal', 'operator', 'coldcases'];
+  const curatedTrending = curatedTrendingIds.map((id) => decoPod(podById[id])).filter(Boolean);
   const trending = liveTrending.length ? liveTrending.map(decoPod) : curatedTrending;
+
   const hiddenGems = pods
     .filter((p) => p.gem)
     .slice()
-    .sort((a, b) => b.gem - a.gem)
+    .sort((a, b) => {
+      if (lang === 'ar') {
+        const langDiff = (b.language === 'Arabic' ? 1 : 0) - (a.language === 'Arabic' ? 1 : 0);
+        if (langDiff !== 0) return langDiff;
+      }
+      return b.gem - a.gem;
+    })
     .slice(0, 3)
     .map(decoPod);
 
-  const atlasTiles = ATLAS_TILE_KEYS.map((k) => ({
-    key: k,
-    label: COUNTRY_STATS[k].label,
-    count: COUNTRY_STATS[k].count.toLocaleString(),
-  }));
+  const tileKeys = lang === 'ar' ? ATLAS_TILE_KEYS_AR : ATLAS_TILE_KEYS_EN;
+  const atlasTiles = tileKeys
+    .map((k) => {
+      const st = COUNTRY_STATS[k];
+      if (!st) return null;
+      const curatedInCountry = pods.filter((p) => p.geo === k).length;
+      return {
+        key: k,
+        label: lang === 'ar' ? st.labelAr : st.label,
+        sub: lang === 'ar' ? st.langsAr : st.langs,
+        badge: curatedInCountry > 0 ? `${curatedInCountry} ${lang === 'ar' ? 'منسّق' : 'curated'}` : st.hasAppleChart ? (lang === 'ar' ? 'تصنيف حي' : 'Live Chart') : (lang === 'ar' ? 'دليل حي' : 'Live'),
+      };
+    })
+    .filter(Boolean);
 
   const topicsGrid = HOME_TOPICS.map((name) => {
     const norm = topicNorm(name);
-    const count = pods.filter(
+    const matching = pods.filter(
       (p) => p.topics.includes(norm) || p.category === norm || p.topics.includes(name) || p.category === name || (norm === 'Language' && p.category.includes('Learning'))
-    ).length;
-    return { name, count };
+    );
+    return { name, count: matching.length };
   });
 
   return (
@@ -176,7 +208,7 @@ export default function HomePage() {
             {liveTrending.length > 0 && <span className="tag tag-accent">{t('home.liveCharts')}</span>}
           </div>
           <span className="text-muted" style={{ fontSize: 13 }}>
-            {t('home.trendingSub')}
+            {lang === 'ar' ? 'برامج عربية وعالمية رائجة هذا الأسبوع' : t('home.trendingSub')}
           </span>
         </div>
 
@@ -192,18 +224,18 @@ export default function HomePage() {
                 <CoverArt artworkUrl={item.artworkUrl} mono={item.mono} coverBg={item.coverBg} coverFg={item.coverFg} size={60} fontSize={20} />
                 <div style={{ minWidth: 0 }}>
                   <div className="card-kicker">{translateCategory(lang, item.category)}</div>
-                  <div className="card-title">{item.name}</div>
-                  <div className="card-meta">
+                  <div className="card-title" dir="auto">{item.name}</div>
+                  <div className="card-meta" dir="auto">
                     {item.host} · {item.countryLabel}
                   </div>
                 </div>
               </button>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                <span className="tag tag-neutral">{translateCategory(lang, item.difficulty)}</span>
+                <span className="tag tag-outline">{item.languageLabel || item.language}</span>
                 <span className="tag tag-neutral">{item.isLive ? t('home.epsShort', { n: item.episodes }) : item.durLabel}</span>
                 <span className="tag tag-accent" style={{ gap: 4 }}>
                   <TrendingUp size={12} aria-hidden="true" />
-                  {item.growth}
+                  {item.growthLabel || item.growth}
                 </span>
                 {item.appleUrl && (
                   <a
@@ -234,7 +266,9 @@ export default function HomePage() {
               {t('home.atlasTitleLine2')}
             </h2>
             <p style={{ opacity: 0.78, maxWidth: 420, fontSize: 16 }}>
-              {t('home.atlasSub')}
+              {lang === 'ar'
+                ? `${Object.keys(COUNTRY_STATS).length} دولة مفهرسة بدقة جغرافية مع تصنيفات عربية وعالمية حية.`
+                : `${Object.keys(COUNTRY_STATS).length} countries mapped with live Apple Storefront charts and Podcast Index directories.`}
             </p>
             <button type="button" className="btn btn-primary" style={{ marginTop: 20 }} onClick={() => go('map')}>
               {t('home.atlasBtn')}
@@ -253,8 +287,11 @@ export default function HomePage() {
                   go('map');
                 }}
               >
-                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 24, color: 'var(--color-accent-400)' }}>{tile.count}</div>
-                <div style={{ fontSize: 12, opacity: 0.75 }}>{tile.label}</div>
+                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 18, color: 'var(--color-accent-400)', marginBottom: 4 }}>
+                  {tile.label}
+                </div>
+                <div style={{ fontSize: 12, opacity: 0.78 }}>{tile.sub}</div>
+                <div style={{ fontSize: 11, opacity: 0.6, marginTop: 4 }}>{tile.badge}</div>
               </button>
             ))}
           </div>
@@ -278,10 +315,10 @@ export default function HomePage() {
                 textAlign: 'start',
               }}
               onClick={() =>
-                runSearch(tp.name, {
+                runSearch(translateCategory(lang, tp.name), {
                   topic: topicNorm(tp.name),
                   difficulty: null,
-                  language: null,
+                  language: lang === 'ar' ? 'Arabic' : null,
                   duration: null,
                 })
               }
@@ -324,7 +361,7 @@ export default function HomePage() {
               <div className="card-title">{item.name}</div>
               <p className="card-body">{item.desc}</p>
               <div className="card-meta">
-                {item.countryLabel} · {item.language} · {translateCategory(lang, item.difficulty)}
+                {item.countryLabel} · {item.languageLabel || item.language} · {translateCategory(lang, item.difficulty)}
               </div>
             </button>
           ))}

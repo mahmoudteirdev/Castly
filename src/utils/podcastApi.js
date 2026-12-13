@@ -1,4 +1,5 @@
 import { classifyEpisodeAccess } from './rssHelpers';
+import { detectAndNormalizeLanguage } from './languageUtils';
 
 export function buildOriginalLinks(pod) {
   const name = pod?.name || '';
@@ -44,6 +45,9 @@ export function deduplicateShows(lists) {
       prev.appleUrl = prev.appleUrl || item.appleUrl;
       prev.rssUrl = prev.rssUrl || item.rssUrl;
       prev.websiteUrl = prev.websiteUrl || item.websiteUrl;
+      if ((!prev.language || prev.language === 'Global') && item.language && item.language !== 'Global') {
+        prev.language = item.language;
+      }
       if ((item.desc?.length || 0) > (prev.desc?.length || 0)) prev.desc = item.desc;
       prev.sources = [...new Set([...(prev.sources || []), ...(item.sources || [])])];
       if (rssKey && !byRss.has(rssKey)) byRss.set(rssKey, prev);
@@ -62,36 +66,42 @@ function stripHtml(html) {
 
 export async function searchLivePodcasts(term, { country = 'US', limit = 10, signal } = {}) {
   const cleanTerm = String(term || '').trim() || 'podcast';
-  const url = `https://itunes.apple.com/search?media=podcast&entity=podcast&country=${encodeURIComponent(country)}&limit=${limit}&term=${encodeURIComponent(cleanTerm)}`;
+  const countryParam = country ? `&country=${encodeURIComponent(country)}` : '';
+  const url = `https://itunes.apple.com/search?media=podcast&entity=podcast${countryParam}&limit=${limit}&term=${encodeURIComponent(cleanTerm)}`;
   const res = await fetch(url, { signal });
   if (!res.ok) throw new Error(`iTunes Search HTTP ${res.status}`);
   const data = await res.json();
   const list = Array.isArray(data?.results) ? data.results : [];
 
-  return list.map((item) => ({
-    id: `itunes_${item.collectionId}`,
-    itunesId: item.collectionId,
-    isLive: true,
-    sources: ['Apple Podcasts'],
-    name: item.collectionName || item.trackName || 'Untitled Podcast',
-    host: item.artistName || 'Independent Creator',
-    category: item.primaryGenreName || 'Podcast',
-    geo: item.country || country,
-    countryLabel: item.country || country,
-    language: 'Global',
-    difficulty: 'All levels',
-    dur: 35,
-    freq: 'Series',
-    episodes: item.trackCount || 1,
-    rating: 4.7,
-    gem: null,
-    growth: 'Live',
-    topics: Array.isArray(item.genres) ? item.genres.slice(0, 4) : [item.primaryGenreName || 'Podcast'],
-    desc: `${item.primaryGenreName || 'Podcast'} by ${item.artistName || 'Creator'} (${item.trackCount || 0} episodes).`,
-    artworkUrl: item.artworkUrl600 || item.artworkUrl100 || '',
-    appleUrl: item.collectionViewUrl || '',
-    rssUrl: item.feedUrl || '',
-  }));
+  return list.map((item) => {
+    const title = item.collectionName || item.trackName || 'Untitled Podcast';
+    const host = item.artistName || 'Independent Creator';
+    const desc = `${item.primaryGenreName || 'Podcast'} by ${host} (${item.trackCount || 0} episodes).`;
+    return {
+      id: `itunes_${item.collectionId}`,
+      itunesId: item.collectionId,
+      isLive: true,
+      sources: ['Apple Podcasts'],
+      name: title,
+      host,
+      category: item.primaryGenreName || 'Podcast',
+      geo: item.country || country,
+      countryLabel: item.country || country,
+      language: detectAndNormalizeLanguage({ rawLang: '', title, desc, host, countryIso: item.country || country }),
+      difficulty: 'All levels',
+      dur: 35,
+      freq: 'Series',
+      episodes: item.trackCount || 1,
+      rating: 4.7,
+      gem: null,
+      growth: 'Live',
+      topics: Array.isArray(item.genres) ? item.genres.slice(0, 4) : [item.primaryGenreName || 'Podcast'],
+      desc,
+      artworkUrl: item.artworkUrl600 || item.artworkUrl100 || '',
+      appleUrl: item.collectionViewUrl || '',
+      rssUrl: item.feedUrl || '',
+    };
+  });
 }
 
 async function searchFyydDirect(term, { limit = 6, signal } = {}) {
@@ -99,44 +109,51 @@ async function searchFyydDirect(term, { limit = 6, signal } = {}) {
     const res = await fetch(`https://api.fyyd.de/0.2/search/podcast?title=${encodeURIComponent(term)}&count=${limit}`, { signal });
     if (!res.ok) return [];
     const data = await res.json();
-    return (data?.data || []).map((f) => ({
-      id: `fyyd_${f.id}`,
-      itunesId: null,
-      isLive: true,
-      sources: ['Fyyd'],
-      name: f.title || 'Untitled Podcast',
-      host: f.author || 'Creator',
-      category: 'Podcast',
-      geo: 'Global',
-      countryLabel: f.language ? f.language.toUpperCase() : 'Global',
-      language: f.language || 'Global',
-      difficulty: 'All levels',
-      dur: 35,
-      freq: 'Series',
-      episodes: f.episode_count || 1,
-      rating: 4.6,
-      gem: null,
-      growth: 'Live',
-      topics: ['Podcast'],
-      desc: stripHtml(f.description || '').slice(0, 200) || 'Independent podcast via Fyyd directory.',
-      artworkUrl: f.imgURL || f.thumbImageURL || '',
-      appleUrl: '',
-      rssUrl: f.xmlURL || '',
-      websiteUrl: f.htmlURL || '',
-    }));
+    return (data?.data || []).map((f) => {
+      const title = f.title || 'Untitled Podcast';
+      const host = f.author || 'Creator';
+      const desc = stripHtml(f.description || '').slice(0, 200) || 'Independent podcast via Fyyd directory.';
+      const detectedLang = detectAndNormalizeLanguage({ rawLang: f.language, title, desc, host });
+      return {
+        id: `fyyd_${f.id}`,
+        itunesId: null,
+        isLive: true,
+        sources: ['Fyyd'],
+        name: title,
+        host,
+        category: 'Podcast',
+        geo: 'Global',
+        countryLabel: detectedLang !== 'Global' ? detectedLang : f.language ? f.language.toUpperCase() : 'Global',
+        language: detectedLang,
+        difficulty: 'All levels',
+        dur: 35,
+        freq: 'Series',
+        episodes: f.episode_count || 1,
+        rating: 4.6,
+        gem: null,
+        growth: 'Live',
+        topics: ['Podcast'],
+        desc,
+        artworkUrl: f.imgURL || f.thumbImageURL || '',
+        appleUrl: '',
+        rssUrl: f.xmlURL || '',
+        websiteUrl: f.htmlURL || '',
+      };
+    });
   } catch {
     return [];
   }
 }
 
-export async function searchAllSources(term, { country = 'US', limit = 8, signal } = {}) {
+export async function searchAllSources(term, { country = '', lang = 'en', limit = 8, signal } = {}) {
   const cleanTerm = String(term || '').trim();
   if (!cleanTerm) return [];
+  const effectiveCountry = country || (lang === 'ar' || /[\u0600-\u06FF]/.test(cleanTerm) ? 'SA' : 'US');
 
   // Prefer aggregated serverless endpoint (includes Podcast Index when keys are configured)
   try {
     const apiRes = await fetch(
-      `/api/sources?q=${encodeURIComponent(cleanTerm)}&country=${encodeURIComponent(country)}&limit=${limit}`,
+      `/api/sources?q=${encodeURIComponent(cleanTerm)}&country=${encodeURIComponent(effectiveCountry)}&lang=${encodeURIComponent(lang)}&limit=${limit}`,
       { signal }
     );
     if (apiRes.ok && apiRes.headers.get('content-type')?.includes('application/json')) {
@@ -149,20 +166,27 @@ export async function searchAllSources(term, { country = 'US', limit = 8, signal
 
   // Client-side multi-source fallback (Apple Podcasts + Fyyd Open Directory)
   const [apple, fyyd] = await Promise.all([
-    searchLivePodcasts(cleanTerm, { country, limit, signal }).catch((err) => {
+    searchLivePodcasts(cleanTerm, { country: effectiveCountry, limit, signal }).catch((err) => {
       if (err?.name === 'AbortError') throw err;
       return [];
     }),
     searchFyydDirect(cleanTerm, { limit: 6, signal }),
   ]);
 
-  return deduplicateShows([apple, fyyd]);
+  const merged = deduplicateShows([apple, fyyd]);
+  if (lang === 'ar') {
+    merged.sort((a, b) => (b.language === 'Arabic' ? 1 : 0) - (a.language === 'Arabic' ? 1 : 0));
+  }
+  return merged;
 }
 
-export async function fetchCountryTopCharts(countryIso = 'US', fallbackTerm = 'podcast', { limit = 6, signal } = {}) {
+export async function fetchCountryTopCharts(countryIso = 'US', fallbackTerm = 'podcast', { limit = 6, lang = '', hasAppleChart = true, signal } = {}) {
   try {
+    const isoParam = countryIso ? `country=${encodeURIComponent(String(countryIso).toLowerCase())}&` : '';
+    const langQuery = lang ? `lang=${encodeURIComponent(lang)}&` : '';
+    const termQuery = fallbackTerm ? `term=${encodeURIComponent(fallbackTerm)}&` : '';
     const apiRes = await fetch(
-      `/api/charts?country=${encodeURIComponent(String(countryIso).toLowerCase())}&limit=${limit}`,
+      `/api/charts?${isoParam}${langQuery}${termQuery}limit=${limit}`,
       { signal }
     );
     if (apiRes.ok && apiRes.headers.get('content-type')?.includes('application/json')) {
@@ -173,8 +197,11 @@ export async function fetchCountryTopCharts(countryIso = 'US', fallbackTerm = 'p
     if (err?.name === 'AbortError') throw err;
   }
 
-  // Fallback to country-scoped iTunes search when running without serverless routes
-  return searchLivePodcasts(fallbackTerm, { country: countryIso, limit, signal });
+  // Strictly scoped fallback without falling back to 'US' for non-US countries
+  if (!countryIso && lang === 'ar') {
+    return searchLivePodcasts('بودكاست', { country: 'SA', limit, signal });
+  }
+  return searchLivePodcasts(fallbackTerm, { country: hasAppleChart ? countryIso || 'US' : '', limit, signal });
 }
 
 export async function lookupLiveEpisodes(itunesId, pod) {

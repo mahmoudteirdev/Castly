@@ -4,6 +4,7 @@ import { useCastly } from '../context/CastlyContext';
 import { FILTER_DIFFICULTIES, FILTER_DURATIONS, FILTER_LANGUAGES, FILTER_TOPICS } from '../data/topics';
 import { computeResults } from '../utils/search';
 import { buildOriginalLinks, searchAllSources } from '../utils/podcastApi';
+import { localizeCountry, localizeLanguage } from '../utils/languageUtils';
 import CoverArt from '../components/CoverArt';
 import { translateCategory } from '../i18n/translations';
 import { cover, mono } from '../utils/format';
@@ -13,7 +14,8 @@ export default function SearchPage() {
   const [liveResults, setLiveResults] = useState([]);
   const [liveStatus, setLiveStatus] = useState('idle');
 
-  const results = computeResults(pods, query, filters).map(decoPod);
+  const preferredLanguage = lang === 'ar' ? 'Arabic' : null;
+  const results = computeResults(pods, query, filters, { preferredLanguage }).map(decoPod);
 
   useEffect(() => {
     const clean = String(query || '').trim();
@@ -24,7 +26,7 @@ export default function SearchPage() {
     }
     const ctrl = new AbortController();
     setLiveStatus('loading');
-    searchAllSources(clean, { limit: 8, signal: ctrl.signal })
+    searchAllSources(clean, { lang, limit: 10, signal: ctrl.signal })
       .then((list) => {
         setLiveResults(list);
         setLiveStatus('ready');
@@ -33,12 +35,18 @@ export default function SearchPage() {
         if (err?.name !== 'AbortError') setLiveStatus('error');
       });
     return () => ctrl.abort();
-  }, [query]);
+  }, [query, lang]);
+
+  // Strict separation between Arabic & English results when a language filter is active
+  const filteredLiveResults = liveResults.filter((item) => {
+    if (!filters.language) return true;
+    return item.language === filters.language;
+  });
 
   const detectedChips = [];
   if (filters.topic) detectedChips.push(`${t('search.detectedPrefix.topic')}: ${translateCategory(lang, filters.topic)}`);
   if (filters.difficulty) detectedChips.push(`${t('search.detectedPrefix.difficulty')}: ${translateCategory(lang, filters.difficulty)}`);
-  if (filters.language) detectedChips.push(`${t('search.detectedPrefix.language')}: ${filters.language}`);
+  if (filters.language) detectedChips.push(`${t('search.detectedPrefix.language')}: ${localizeLanguage(lang, filters.language)}`);
   if (filters.duration) detectedChips.push(`${t('search.detectedPrefix.duration')}: ${filters.duration}`);
 
   const filterGroups = [
@@ -52,13 +60,37 @@ export default function SearchPage() {
     setFilters((prev) => ({ ...prev, [group]: prev[group] === val ? null : val }));
   };
 
+  const scopeTabs = [
+    { val: null, label: lang === 'ar' ? 'الكل (عربي + إنجليزي)' : 'All Languages' },
+    { val: 'Arabic', label: lang === 'ar' ? 'العربية فقط' : 'Arabic Only' },
+    { val: 'English', label: lang === 'ar' ? 'الإنجليزية فقط' : 'English Only' },
+  ];
+
   return (
     <div className="pa-screen pa-page">
       <div className="card-kicker">{t('search.kicker')}</div>
-      <h2 style={{ margin: '0 0 4px' }}>“{query || t('search.allShows')}”</h2>
-      <div className="text-muted" style={{ fontSize: 14, marginBottom: 16 }}>
+      <h2 style={{ margin: '0 0 4px' }} dir="auto">“{query || t('search.allShows')}”</h2>
+      <div className="text-muted" style={{ fontSize: 14, marginBottom: 14 }}>
         {t('search.curatedMatch', { count: results.length, label: results.length === 1 ? t('search.showSingle') : t('search.showPlural') })}
-        {liveResults.length > 0 ? ` ${t('search.liveFound', { count: liveResults.length })}` : ''}
+        {filteredLiveResults.length > 0 ? ` ${t('search.liveFound', { count: filteredLiveResults.length })}` : ''}
+      </div>
+
+      {/* Explicit Arabic vs English Separation Tabs */}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
+        {scopeTabs.map((tab) => {
+          const active = filters.language === tab.val;
+          return (
+            <button
+              key={String(tab.val)}
+              type="button"
+              className={active ? 'btn btn-primary' : 'btn btn-secondary'}
+              style={{ fontSize: 13, padding: '7px 14px' }}
+              onClick={() => setFilters((prev) => ({ ...prev, language: tab.val }))}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
       {detectedChips.length > 0 && (
@@ -106,6 +138,7 @@ export default function SearchPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {g.opts.map((opt) => {
                   const on = filters[g.key] === opt;
+                  const optLabel = g.key === 'language' ? localizeLanguage(lang, opt) : translateCategory(lang, opt);
                   return (
                     <button
                       key={opt}
@@ -118,7 +151,7 @@ export default function SearchPage() {
                       }}
                       onClick={() => toggleFilter(g.key, opt)}
                     >
-                      {translateCategory(lang, opt)}
+                      {optLabel}
                     </button>
                   );
                 })}
@@ -139,13 +172,13 @@ export default function SearchPage() {
                     style={{ width: 88, height: 88, flex: 'none', display: 'grid', placeItems: 'center', background: item.coverBg }}
                     onClick={() => openPod(item.id)}
                   >
-                    <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 28, color: item.coverFg }}>{item.mono}</span>
+                    <CoverArt artworkUrl={item.artworkUrl} mono={item.mono} coverBg={item.coverBg} coverFg={item.coverFg} size={88} fontSize={28} />
                   </button>
                   <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
                       <button type="button" className="pa-btn-reset" style={{ textAlign: 'start' }} onClick={() => openPod(item.id)}>
                         <div className="card-kicker">{translateCategory(lang, item.category)}</div>
-                        <div className="card-title" style={{ fontSize: 19 }}>
+                        <div className="card-title" style={{ fontSize: 19 }} dir="auto">
                           {item.name}
                         </div>
                       </button>
@@ -160,14 +193,14 @@ export default function SearchPage() {
                         <ExternalLink size={12} aria-hidden="true" />
                       </a>
                     </div>
-                    <p className="card-body" style={{ margin: 0 }}>
+                    <p className="card-body" style={{ margin: 0 }} dir="auto">
                       {item.desc}
                     </p>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <span className="tag tag-accent">{item.languageLabel || localizeLanguage(lang, item.language)}</span>
                       <span className="tag tag-neutral">{translateCategory(lang, item.difficulty)}</span>
                       <span className="tag tag-neutral">{item.durLabel}</span>
-                      <span className="tag tag-outline">{item.language}</span>
-                      <span className="tag tag-neutral">{item.episodes} {t('podcast.meta.episodes')}</span>
+                      <span className="tag tag-outline">{item.episodes} {t('podcast.meta.episodes')}</span>
                     </div>
                   </div>
                 </div>
@@ -187,14 +220,14 @@ export default function SearchPage() {
             </p>
           )}
 
-          {liveResults.length > 0 && (
+          {filteredLiveResults.length > 0 && (
             <div style={{ marginTop: 32 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
                 <h4 style={{ margin: 0 }}>{t('search.liveTitle')}</h4>
                 <span className="tag tag-accent">{t('podcast.liveDir')}</span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {liveResults.map((livePod, idx) => {
+                {filteredLiveResults.map((livePod, idx) => {
                   const cv = cover(idx);
                   return (
                   <div key={livePod.id} className="card elev-sm" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -207,13 +240,14 @@ export default function SearchPage() {
                         onClick={() => openPod(livePod)}
                       >
                         <div className="card-kicker">
-                          {livePod.category} · {livePod.host}
+                          {translateCategory(lang, livePod.category)} · {livePod.host}
                         </div>
-                        <div className="card-title" style={{ fontSize: 17 }}>
+                        <div className="card-title" style={{ fontSize: 17 }} dir="auto">
                           {livePod.name}
                         </div>
-                        <div className="card-meta" style={{ marginBottom: 4 }}>
-                          {livePod.episodes} · {(livePod.sources || ['Live Directory']).join(' + ')}
+                        <div className="card-meta" style={{ marginBottom: 4, flexWrap: 'wrap' }}>
+                          <span className="tag tag-neutral">{localizeLanguage(lang, livePod.language)}</span>
+                          <span>{livePod.episodes} · {(livePod.sources || ['Live Directory']).join(' + ')} · {localizeCountry(lang, livePod.countryLabel)}</span>
                         </div>
                       </button>
                     </div>

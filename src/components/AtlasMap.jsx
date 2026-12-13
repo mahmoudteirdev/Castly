@@ -3,20 +3,21 @@ import * as d3 from 'd3';
 import { feature as topoFeature } from 'topojson-client';
 import countriesTopo from 'world-atlas/countries-110m.json';
 import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
-import { COUNTRY_STATS } from '../data/atlas';
+import { COUNTRY_STATS, getCountryDisplayName } from '../data/atlas';
+import { useCastly } from '../context/CastlyContext';
 
-function mapColor(count) {
+function mapColor({ st, curatedCount }) {
   const s = getComputedStyle(document.documentElement);
   const v = (n) => s.getPropertyValue(n).trim();
-  if (!count) return v('--color-neutral-300') || '#d7d3d3';
-  if (count >= 2000) return v('--color-accent-600') || '#dd2b0f';
-  if (count >= 800) return v('--color-accent-500') || '#ff563c';
-  if (count >= 400) return v('--color-accent-400') || '#ff9783';
-  if (count >= 200) return v('--color-accent-300') || '#ffc4b8';
+  if (!st) return v('--color-neutral-300') || '#d7d3d3';
+  if (curatedCount > 0 && st.hasAppleChart) return v('--color-accent-600') || '#dd2b0f';
+  if (curatedCount > 0 || st.langCode === 'ar') return v('--color-accent-500') || '#ff563c';
+  if (st.hasAppleChart) return v('--color-accent-300') || '#ffc4b8';
   return v('--color-accent-200') || '#ffe0d9';
 }
 
 export default function AtlasMap({ selectedCountry, onSelectCountry }) {
+  const { lang, pods } = useCastly();
   const wrapRef = useRef(null);
   const svgContainerRef = useRef(null);
   const zoomRef = useRef(null);
@@ -24,6 +25,14 @@ export default function AtlasMap({ selectedCountry, onSelectCountry }) {
   const world = useMemo(() => topoFeature(countriesTopo, countriesTopo.objects.countries).features, []);
   const [hoverInfo, setHoverInfo] = useState(null);
   const [width, setWidth] = useState(860);
+
+  const curatedCounts = useMemo(() => {
+    const map = {};
+    pods.forEach((p) => {
+      if (p.geo) map[p.geo] = (map[p.geo] || 0) + 1;
+    });
+    return map;
+  }, [pods]);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -80,13 +89,21 @@ export default function AtlasMap({ selectedCountry, onSelectCountry }) {
         const name = d.properties.name;
         if (name === selectedCountry) return accent;
         const st = COUNTRY_STATS[name];
-        return mapColor(st ? st.count : 0);
+        return mapColor({ st, curatedCount: curatedCounts[name] || 0 });
       })
       .on('mouseenter', function (_event, d) {
         d3.select(this).style('stroke', 'var(--color-text)').style('stroke-width', '1.2px').raise();
         const name = d.properties.name;
         const st = COUNTRY_STATS[name];
-        setHoverInfo({ name: st ? st.label : name, count: st ? st.count : 0 });
+        const count = curatedCounts[name] || 0;
+        const label = getCountryDisplayName(name, lang);
+        const langs = st ? (lang === 'ar' ? st.langsAr : st.langs) : '';
+        setHoverInfo({
+          name: label,
+          count,
+          langs,
+          hasLive: Boolean(st?.hasAppleChart),
+        });
       })
       .on('mouseleave', function () {
         d3.select(this).style('stroke', 'var(--color-bg)').style('stroke-width', '0.6px');
@@ -106,7 +123,7 @@ export default function AtlasMap({ selectedCountry, onSelectCountry }) {
     svg.call(zoom);
     zoomRef.current = zoom;
     svgSelRef.current = svg;
-  }, [world, width, selectedCountry, onSelectCountry]);
+  }, [world, width, selectedCountry, onSelectCountry, curatedCounts, lang]);
 
   const handleZoom = (factor) => {
     if (svgSelRef.current && zoomRef.current) {
@@ -120,76 +137,88 @@ export default function AtlasMap({ selectedCountry, onSelectCountry }) {
     }
   };
 
-  const legend = [
-    { label: '2k+', color: 'var(--color-accent-600)' },
-    { label: '800+', color: 'var(--color-accent-500)' },
-    { label: '400+', color: 'var(--color-accent-400)' },
-    { label: '200+', color: 'var(--color-accent-300)' },
-    { label: 'few', color: 'var(--color-accent-200)' },
-    { label: '0', color: 'var(--color-neutral-300)' },
-  ];
+  const legend =
+    lang === 'ar'
+      ? [
+          { label: 'تصنيف حي + منسّق', color: 'var(--color-accent-600)' },
+          { label: 'مغطّى عربياً / منسّق', color: 'var(--color-accent-500)' },
+          { label: 'تصنيف Apple حي', color: 'var(--color-accent-300)' },
+          { label: 'انقر للاستكشاف', color: 'var(--color-neutral-300)' },
+        ]
+      : [
+          { label: 'Live Chart + Curated', color: 'var(--color-accent-600)' },
+          { label: 'Curated / Arab Scene', color: 'var(--color-accent-500)' },
+          { label: 'Live Apple Storefront', color: 'var(--color-accent-300)' },
+          { label: 'Click to explore', color: 'var(--color-neutral-300)' },
+        ];
 
   return (
     <div ref={wrapRef} style={{ background: 'var(--color-bg)', position: 'relative', minHeight: 420 }}>
       <div ref={svgContainerRef} style={{ width: '100%' }} />
 
       <>
-          <div style={{ position: 'absolute', top: 12, insetInlineEnd: 12, display: 'flex', gap: 4 }}>
-            <button type="button" className="btn btn-secondary btn-icon" style={{ background: 'var(--color-bg)' }} aria-label="Zoom in" onClick={() => handleZoom(1.4)}>
-              <ZoomIn size={15} />
-            </button>
-            <button type="button" className="btn btn-secondary btn-icon" style={{ background: 'var(--color-bg)' }} aria-label="Zoom out" onClick={() => handleZoom(0.7)}>
-              <ZoomOut size={15} />
-            </button>
-            <button type="button" className="btn btn-secondary btn-icon" style={{ background: 'var(--color-bg)' }} aria-label="Reset zoom" onClick={handleResetZoom}>
-              <RotateCcw size={15} />
-            </button>
-          </div>
+        <div style={{ position: 'absolute', top: 12, insetInlineEnd: 12, display: 'flex', gap: 4 }}>
+          <button type="button" className="btn btn-secondary btn-icon" style={{ background: 'var(--color-bg)' }} aria-label="Zoom in" onClick={() => handleZoom(1.4)}>
+            <ZoomIn size={15} />
+          </button>
+          <button type="button" className="btn btn-secondary btn-icon" style={{ background: 'var(--color-bg)' }} aria-label="Zoom out" onClick={() => handleZoom(0.7)}>
+            <ZoomOut size={15} />
+          </button>
+          <button type="button" className="btn btn-secondary btn-icon" style={{ background: 'var(--color-bg)' }} aria-label="Reset zoom" onClick={handleResetZoom}>
+            <RotateCcw size={15} />
+          </button>
+        </div>
 
-          {hoverInfo && (
-            <div
-              style={{
-                position: 'absolute',
-                top: 12,
-                insetInlineStart: 12,
-                background: 'var(--color-text)',
-                color: 'var(--color-bg)',
-                padding: '6px 12px',
-                fontSize: 12,
-                fontFamily: 'var(--font-heading)',
-                fontWeight: 800,
-                pointerEvents: 'none',
-              }}
-            >
-              {hoverInfo.name} · {hoverInfo.count.toLocaleString()} shows
-            </div>
-          )}
-
+        {hoverInfo && (
           <div
             style={{
               position: 'absolute',
-              insetInlineStart: 16,
-              bottom: 14,
-              display: 'flex',
-              gap: 12,
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              background: 'var(--color-bg)',
-              border: '1px solid var(--color-divider)',
-              padding: '8px 12px',
+              top: 12,
+              insetInlineStart: 12,
+              background: 'var(--color-text)',
+              color: 'var(--color-bg)',
+              padding: '6px 12px',
+              fontSize: 12,
+              fontFamily: 'var(--font-heading)',
+              fontWeight: 800,
+              pointerEvents: 'none',
             }}
           >
-            <span className="text-muted" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '.08em' }}>
-              Shows
-            </span>
-            {legend.map((l) => (
-              <span key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11 }}>
-                <span style={{ width: 12, height: 12, background: l.color, display: 'inline-block' }} />
-                {l.label}
-              </span>
-            ))}
+            {hoverInfo.name}
+            {hoverInfo.langs ? ` · ${hoverInfo.langs}` : ''}
+            {hoverInfo.count > 0
+              ? ` · ${hoverInfo.count} ${lang === 'ar' ? 'منسّق' : 'curated'}`
+              : hoverInfo.hasLive
+                ? ` · ${lang === 'ar' ? 'متجر حي' : 'Live charts'}`
+                : ''}
           </div>
-        </>
+        )}
+
+        <div
+          style={{
+            position: 'absolute',
+            insetInlineStart: 16,
+            bottom: 14,
+            display: 'flex',
+            gap: 12,
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            background: 'var(--color-bg)',
+            border: '1px solid var(--color-divider)',
+            padding: '8px 12px',
+          }}
+        >
+          <span className="text-muted" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: lang === 'ar' ? 0 : '.08em' }}>
+            {lang === 'ar' ? 'التغطية' : 'Coverage'}
+          </span>
+          {legend.map((l) => (
+            <span key={l.label} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11 }}>
+              <span style={{ width: 10, height: 10, background: l.color, display: 'inline-block' }} />
+              {l.label}
+            </span>
+          ))}
+        </div>
+      </>
     </div>
   );
 }

@@ -2,6 +2,8 @@ import React from 'react';
 import { Check, Pause, Play, Plus } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
 import { LANGUAGES_LIST, LESSONS_DATA } from '../data/languages';
+import { translateCategory } from '../i18n/translations';
+import { localizeLanguage } from '../utils/languageUtils';
 
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
 
@@ -74,7 +76,7 @@ export default function LanguagePage() {
               }}
               onClick={() => setLangId(l.id)}
             >
-              {l.label} · {l.native}
+              {localizeLanguage(lang, l.label)} · {l.native}
             </button>
           );
         })}
@@ -95,7 +97,7 @@ export default function LanguagePage() {
               }}
               onClick={() => setLangLevel(lv)}
             >
-              {lv}
+              {translateCategory(lang, lv)}
             </button>
           );
         })}
@@ -115,11 +117,11 @@ export default function LanguagePage() {
                 {lessonPlaying ? <Pause size={16} /> : <Play size={16} />}
               </button>
               <div style={{ flex: 1 }}>
-                <div className="card-kicker">Lesson · {langLevel}</div>
+                <div className="card-kicker">{lang === 'ar' ? `الدرس · ${translateCategory(lang, langLevel)}` : `Lesson · ${langLevel}`}</div>
                 <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>{lesson.title}</div>
               </div>
               <button type="button" className="btn btn-secondary" style={{ fontSize: 12 }} onClick={() => setShowTrans((v) => !v)}>
-                {showTrans ? 'Hide translations' : 'Show translations'}
+                {showTrans ? t('language.hideTranslation') : t('language.showTranslation')}
               </button>
             </div>
 

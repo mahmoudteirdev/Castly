@@ -2,50 +2,62 @@ import React, { useEffect, useState } from 'react';
 import { ExternalLink, Globe } from 'lucide-react';
 import AtlasMap from '../components/AtlasMap';
 import { useCastly } from '../context/CastlyContext';
-import { ATLAS_QUICK_COUNTRIES, CITY_MAP, COUNTRY_STATS } from '../data/atlas';
+import {
+  ATLAS_QUICK_COUNTRIES_AR,
+  ATLAS_QUICK_COUNTRIES_EN,
+  COUNTRY_STATS,
+  getCountryDisplayName,
+} from '../data/atlas';
 import { topicNorm } from '../data/topics';
-import { translateCategory } from '../i18n/translations';
 import { fetchCountryTopCharts } from '../utils/podcastApi';
+import { localizeDuration, localizeLanguage } from '../utils/languageUtils';
+import { translateCategory } from '../i18n/translations';
 
 export default function AtlasPage() {
   const { lang, t, pods, decoPod, country, setCountry, openPod, runSearch } = useCastly();
   const [liveCountryPods, setLiveCountryPods] = useState([]);
+  const [loadingLive, setLoadingLive] = useState(false);
 
   const cStat = country ? COUNTRY_STATS[country] : null;
   const cPods = country ? pods.filter((p) => p.geo === country).map(decoPod) : [];
-  const cityBase = CITY_MAP[country] || (cStat ? [`${cStat.label} Central`, 'Metro North', 'South District'] : []);
-  const shares = [0.46, 0.31, 0.23];
-  const countryCities = cStat
-    ? cityBase.map((nm, i) => ({
-        name: nm,
-        count: Math.round(cStat.count * shares[i]).toLocaleString(),
-        w: Math.round((shares[i] * 100) / 0.46),
-      }))
-    : [];
+  const quickCountries = lang === 'ar' ? ATLAS_QUICK_COUNTRIES_AR : ATLAS_QUICK_COUNTRIES_EN;
+  const countryLabel = country ? getCountryDisplayName(country, lang) : '';
 
   useEffect(() => {
     if (!country) {
       setLiveCountryPods([]);
+      setLoadingLive(false);
       return;
     }
     const ctrl = new AbortController();
-    const iso = COUNTRY_STATS[country]?.iso || 'US';
-    const term = COUNTRY_STATS[country]?.topics?.[0] || COUNTRY_STATS[country]?.label || country;
-    fetchCountryTopCharts(iso, term, { limit: 4, signal: ctrl.signal })
+    const stat = COUNTRY_STATS[country];
+    const iso = stat?.iso || '';
+    const langCode = stat?.langCode || '';
+    const term = stat?.langCode === 'ar' ? `بودكاست ${stat.labelAr || country}` : `${stat?.label || country} podcast`;
+
+    setLoadingLive(true);
+    setLiveCountryPods([]);
+    fetchCountryTopCharts(iso, term, { limit: 6, lang: langCode, hasAppleChart: stat?.hasAppleChart !== false, signal: ctrl.signal })
       .then((list) => setLiveCountryPods(list))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoadingLive(false));
     return () => ctrl.abort();
   }, [country]);
+
+  const coveredCountriesCount = Object.keys(COUNTRY_STATS).length;
+  const curatedTotalCount = pods.length;
 
   return (
     <div className="pa-screen" style={{ maxWidth: 1400, margin: '0 auto', padding: '28px 32px 56px' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 6 }}>
         <h2 style={{ margin: 0 }}>{t('atlas.kicker')}</h2>
         <div className="text-muted" style={{ fontSize: 14 }}>
-          18,400+ {t('atlas.showsIndexed')}
+          {lang === 'ar'
+            ? `${coveredCountriesCount} دولة مفهرسة بدقة · ${curatedTotalCount} برنامجاً منسّقاً + تصنيفات Apple و Podcast Index الحية`
+            : `${coveredCountriesCount} verified countries mapped · ${curatedTotalCount} curated shows + live Apple & Podcast Index feeds`}
         </div>
       </div>
-      <p className="text-muted" style={{ fontSize: 15, marginBottom: 20, maxWidth: 640 }}>
+      <p className="text-muted" style={{ fontSize: 15, marginBottom: 20, maxWidth: 680 }}>
         {t('atlas.title')} — {t('atlas.sub')}
       </p>
 
@@ -58,9 +70,29 @@ export default function AtlasPage() {
               <div className="card-kicker" style={{ marginBottom: 2 }}>
                 {lang === 'ar' ? 'الدولة المختارة' : 'Selected region'}
               </div>
-              <h3 style={{ margin: '0 0 2px' }}>{cStat ? cStat.label : country}</h3>
-              <div className="text-muted" style={{ fontSize: 14, marginBottom: 16 }}>
-                {cStat ? cStat.count.toLocaleString() : '0'} {t('atlas.showsIndexed')} · {cStat ? cStat.langs : 'Regional'}
+              <h3 style={{ margin: '0 0 4px' }}>{countryLabel}</h3>
+              <div className="text-muted" style={{ fontSize: 13, marginBottom: 16 }}>
+                {cStat ? (lang === 'ar' ? cStat.langsAr : cStat.langs) : lang === 'ar' ? 'دليل إقليمي' : 'Regional directory'}
+                {' · '}
+                {cPods.length > 0
+                  ? `${cPods.length} ${lang === 'ar' ? 'منسّق' : 'curated'}`
+                  : lang === 'ar'
+                    ? '0 منسّق محلياً'
+                    : '0 locally curated'}
+                {liveCountryPods.length > 0 ? ` · ${liveCountryPods.length} ${lang === 'ar' ? 'حي' : 'live'}` : ''}
+              </div>
+
+              <div className="pa-grid-2-tight" style={{ marginBottom: 18 }}>
+                <div style={{ background: 'var(--color-bg)', padding: '10px 12px', border: '1px solid var(--color-divider)' }}>
+                  <div className="card-kicker">{lang === 'ar' ? 'برامج منسّقة' : 'Curated'}</div>
+                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 20 }}>{cPods.length}</div>
+                </div>
+                <div style={{ background: 'var(--color-bg)', padding: '10px 12px', border: '1px solid var(--color-divider)' }}>
+                  <div className="card-kicker">{lang === 'ar' ? 'نتائج إقليمية حية' : 'Live feed'}</div>
+                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 20 }}>
+                    {loadingLive ? '…' : liveCountryPods.length}
+                  </div>
+                </div>
               </div>
 
               {cStat && cStat.topics.length > 0 && (
@@ -79,7 +111,7 @@ export default function AtlasPage() {
                           runSearch(tp, {
                             topic: topicNorm(tp),
                             difficulty: null,
-                            language: null,
+                            language: cStat.langCode === 'ar' ? 'Arabic' : null,
                             duration: null,
                           })
                         }
@@ -91,63 +123,52 @@ export default function AtlasPage() {
                 </>
               )}
 
-              {countryCities.length > 0 && (
+              {cPods.length > 0 && (
                 <>
                   <div className="card-kicker" style={{ marginBottom: 8 }}>
-                    Top cities
+                    {t('atlas.curatedFallback')}
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
-                    {countryCities.map((c) => (
-                      <div key={c.name}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 3 }}>
-                          <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800 }}>{c.name}</span>
-                          <span className="text-muted">{c.count}</span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 16 }}>
+                    {cPods.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="pa-btn-reset"
+                        style={{
+                          display: 'flex',
+                          gap: 10,
+                          alignItems: 'center',
+                          padding: '10px 0',
+                          borderBottom: '1px solid var(--color-divider)',
+                          textAlign: 'start',
+                        }}
+                        onClick={() => openPod(item.id)}
+                      >
+                        <div style={{ width: 38, height: 38, flex: 'none', display: 'grid', placeItems: 'center', background: item.coverBg }}>
+                          <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, color: item.coverFg }}>{item.mono}</span>
                         </div>
-                        <div style={{ height: 5, background: 'var(--color-neutral-300)' }}>
-                          <div style={{ height: '100%', background: 'var(--color-accent)', width: `${c.w}%` }} />
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 14 }}>{item.name}</div>
+                          <div className="text-muted" style={{ fontSize: 12 }}>
+                            {translateCategory(lang, item.category)} · {localizeLanguage(lang, item.language)} · {localizeDuration(lang, item.dur)}
+                          </div>
                         </div>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </>
               )}
 
-              <div className="card-kicker" style={{ marginBottom: 8 }}>
-                {t('atlas.curatedFallback')}
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                {cPods.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="pa-btn-reset"
-                    style={{
-                      display: 'flex',
-                      gap: 10,
-                      alignItems: 'center',
-                      padding: '10px 0',
-                      borderBottom: '1px solid var(--color-divider)',
-                      textAlign: 'start',
-                    }}
-                    onClick={() => openPod(item.id)}
-                  >
-                    <div style={{ width: 38, height: 38, flex: 'none', display: 'grid', placeItems: 'center', background: item.coverBg }}>
-                      <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, color: item.coverFg }}>{item.mono}</span>
-                    </div>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 14 }}>{item.name}</div>
-                      <div className="text-muted" style={{ fontSize: 12 }}>
-                        {translateCategory(lang, item.category)} · {item.durLabel}
-                      </div>
-                    </div>
-                  </button>
-                ))}
-              </div>
+              {loadingLive && (
+                <p className="text-muted" style={{ fontSize: 13 }}>
+                  {t('atlas.loading')}
+                </p>
+              )}
 
               {liveCountryPods.length > 0 && (
-                <div style={{ marginTop: 18 }}>
+                <div style={{ marginTop: 12 }}>
                   <div className="card-kicker" style={{ marginBottom: 8 }}>
-                    {t('atlas.liveDirTitle', { country: cStat ? cStat.label : country })}
+                    {t('atlas.liveDirTitle', { country: countryLabel })}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     {liveCountryPods.map((lp) => (
@@ -165,27 +186,31 @@ export default function AtlasPage() {
                             {lp.name}
                           </div>
                           <div className="text-muted" style={{ fontSize: 11 }}>
-                            {lp.host}
+                            {lp.host} · {localizeLanguage(lang, lp.language)}
                           </div>
                         </button>
-                        <a
-                          href={lp.appleUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`Open ${lp.name} on original platform`}
-                          className="text-muted"
-                        >
-                          <ExternalLink size={13} />
-                        </a>
+                        {lp.appleUrl && (
+                          <a
+                            href={lp.appleUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Open ${lp.name} on original platform`}
+                            className="text-muted"
+                          >
+                            <ExternalLink size={13} />
+                          </a>
+                        )}
                       </div>
                     ))}
                   </div>
                 </div>
               )}
 
-              {cPods.length === 0 && liveCountryPods.length === 0 && (
+              {!loadingLive && cPods.length === 0 && liveCountryPods.length === 0 && (
                 <p className="text-muted" style={{ fontSize: 13, marginTop: 12 }}>
-                  No featured shows mapped here yet — an emerging scene worth watching.
+                  {lang === 'ar'
+                    ? 'لم تتوفر نتائج إقليمية مباشرة لهذه الدولة حالياً.'
+                    : 'No live regional directory results available for this country right now.'}
                 </p>
               )}
 
@@ -204,10 +229,10 @@ export default function AtlasPage() {
               </p>
               <div className="hr" style={{ margin: '20px 0' }} />
               <div className="card-kicker" style={{ marginBottom: 10 }}>
-                {lang === 'ar' ? 'انتقال سريع' : 'Quick jump'}
+                {lang === 'ar' ? 'دول عربية وعالمية سريعة' : 'Quick jump'}
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {ATLAS_QUICK_COUNTRIES.map(([geo, label]) => (
+                {quickCountries.map(([geo, label]) => (
                   <button key={geo} type="button" className="pa-chip" onClick={() => setCountry(geo)}>
                     {label}
                   </button>

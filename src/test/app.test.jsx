@@ -136,4 +136,22 @@ describe('Castly App end-to-end UI flows', () => {
     expect(screen.getByRole('button', { name: 'Mute audio' })).toBeInTheDocument();
     expect(screen.getByText(/AI Voice Brief/i)).toBeInTheDocument();
   });
+
+  it('prioritizes Arabic podcasts in Arabic mode and separates Arabic vs English in Search', async () => {
+    render(<App />);
+    fireEvent.click(screen.getByTestId('lang-toggle'));
+
+    expect(screen.getAllByText('فنجان مع عبدالرحمن أبومالح').length).toBeGreaterThan(0);
+
+    const searchBtn = screen.getByRole('button', { name: 'اكتشف' });
+    fireEvent.click(searchBtn);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'العربية فقط' }));
+    expect(screen.getAllByText('فنجان مع عبدالرحمن أبومالح').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Cold Cases Daily')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'الإنجليزية فقط' }));
+    expect(screen.getByText('Signal & Noise')).toBeInTheDocument();
+    expect(screen.queryByText('فنجان مع عبدالرحمن أبومالح')).not.toBeInTheDocument();
+  });
 });

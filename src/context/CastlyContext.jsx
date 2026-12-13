@@ -13,6 +13,7 @@ import { inspectRssFeed, lookupLiveEpisodes } from '../utils/podcastApi';
 import { classifyEpisodeAccess } from '../utils/rssHelpers';
 import { parseOpml } from '../utils/opml';
 import { createTranslator } from '../i18n/translations';
+import { localizeCountry, localizeDuration, localizeFrequency, localizeGrowth, localizeLanguage } from '../utils/languageUtils';
 
 const CastlyContext = createContext(null);
 
@@ -25,11 +26,25 @@ export function CastlyProvider({ children }) {
   const persisted = useMemo(() => loadPersistedState(), []);
   const initialRoute = useMemo(() => (typeof window !== 'undefined' ? parseHash(window.location.hash) : { screen: 'home' }), []);
 
-  // Catalog state (mutable so Creator submissions & edits become live)
-  const [pods, setPods] = useState(() => (persisted?.pods?.length ? persisted.pods : INITIAL_PODS));
-  const [episodes, setEpisodes] = useState(() => (persisted?.episodes ? { ...INITIAL_EPISODES, ...persisted.episodes } : INITIAL_EPISODES));
+  // Catalog state (always merge built-in INITIAL_PODS metadata updates alongside custom/persisted shows)
+  const [pods, setPods] = useState(() => {
+    if (!persisted?.pods?.length) return INITIAL_PODS;
+    const savedById = Object.fromEntries(persisted.pods.map((p) => [p.id, p]));
+    const builtInIds = new Set(INITIAL_PODS.map((p) => p.id));
+    const mergedBuiltIn = INITIAL_PODS.map((p) => (savedById[p.id] ? { ...savedById[p.id], ...p } : p));
+    const customOnly = persisted.pods.filter((p) => !builtInIds.has(p.id));
+    return [...customOnly, ...mergedBuiltIn];
+  });
+  const [episodes, setEpisodes] = useState(() => {
+    if (!persisted?.episodes) return INITIAL_EPISODES;
+    const next = { ...persisted.episodes };
+    Object.keys(INITIAL_EPISODES).forEach((id) => {
+      next[id] = { ...(next[id] || {}), ...INITIAL_EPISODES[id] };
+    });
+    return next;
+  });
   const [podEpisodesMap, setPodEpisodesMap] = useState(() =>
-    persisted?.podEpisodesMap ? { ...POD_EPISODES_MAP, ...persisted.podEpisodesMap } : POD_EPISODES_MAP
+    persisted?.podEpisodesMap ? { ...persisted.podEpisodesMap, ...POD_EPISODES_MAP } : POD_EPISODES_MAP
   );
 
   // Navigation & view state
@@ -183,15 +198,25 @@ export function CastlyProvider({ children }) {
       if (!p) return null;
       const idx = p._i ?? pods.findIndex((x) => x.id === p.id);
       const c = cover(idx >= 0 ? idx : 0);
+      const displayName = lang === 'ar' && p.nameAr ? p.nameAr : p.name;
+      const displayHost = lang === 'ar' && p.hostAr ? p.hostAr : p.host;
+      const displayDesc = lang === 'ar' && p.descAr ? p.descAr : p.desc;
       return {
         ...p,
-        mono: mono(p.name),
+        name: displayName,
+        host: displayHost,
+        desc: displayDesc,
+        mono: mono(displayName),
         coverBg: c.bg,
         coverFg: c.fg,
-        durLabel: durLabel(p.dur),
+        durLabel: lang === 'ar' ? localizeDuration('ar', p.dur) : durLabel(p.dur),
+        countryLabel: localizeCountry(lang, p.countryLabel || p.geo),
+        languageLabel: localizeLanguage(lang, p.language),
+        freqLabel: localizeFrequency(lang, p.freq),
+        growthLabel: localizeGrowth(lang, p.growth),
       };
     },
-    [pods]
+    [pods, lang]
   );
 
   const toast = useCallback((msg) => {
@@ -453,7 +478,7 @@ export function CastlyProvider({ children }) {
       setScreen('podcast');
       scrollToTop();
       const targetPod = podById[idOrObj];
-      if (targetPod?.itunesId && !podEpisodesMap[idOrObj]?.length) {
+      if (targetPod?.itunesId && (!podEpisodesMap[idOrObj]?.length || podEpisodesMap[idOrObj].length <= 1)) {
         setLiveEpisodesLoading(true);
         lookupLiveEpisodes(targetPod.itunesId, targetPod)
           .then((eps) => {

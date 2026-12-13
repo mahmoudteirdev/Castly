@@ -13,6 +13,7 @@ export default function EpisodePage() {
     t,
     episodes,
     podById,
+    decoPod,
     epId,
     openPod,
     play,
@@ -39,7 +40,10 @@ export default function EpisodePage() {
   } = useCastly();
 
   const ep = episodes[epId] || episodes.agents;
-  const epPod = podById[ep.podId];
+  const epPod = decoPod(podById[ep.podId]);
+  const epTitle = lang === 'ar' && ep.titleAr ? ep.titleAr : ep.title;
+  const epSummary = lang === 'ar' && ep.summaryAr ? ep.summaryAr : ep.summary;
+  const epTakeaways = lang === 'ar' && Array.isArray(ep.takeawaysAr) ? ep.takeawaysAr : ep.takeaways;
   const totalDur = play.dur || ep.dur || 1800;
   const pct = Math.min(100, (play.pos / totalDur) * 100);
   const savedEp = !!saved[`ep:${ep.id}`];
@@ -80,7 +84,7 @@ export default function EpisodePage() {
           <div className="card-kicker">
             {epPod.name} · {ep.date}
           </div>
-          <h1 dir="auto" style={{ fontSize: 38, margin: '6px 0 14px' }}>{ep.title}</h1>
+          <h1 dir="auto" style={{ fontSize: 38, margin: '6px 0 14px' }}>{epTitle}</h1>
 
           <div style={{ border: '2px solid var(--color-text)', padding: '18px 20px', marginBottom: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
@@ -274,12 +278,12 @@ export default function EpisodePage() {
             <div className="card-kicker" style={{ marginBottom: 6 }}>
               {t('episode.summaryKicker')}
             </div>
-            <p dir="auto" style={{ fontSize: 16, margin: 0 }}>{ep.summary}</p>
+            <p dir="auto" style={{ fontSize: 16, margin: 0 }}>{epSummary}</p>
           </div>
 
           <h4 style={{ marginBottom: 12 }}>{t('episode.takeawaysTitle')}</h4>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 28 }}>
-            {ep.takeaways.map((k, i) => (
+            {epTakeaways.map((k, i) => (
               <div key={i} style={{ display: 'flex', gap: 14, padding: '12px 0', borderBottom: '1px solid var(--color-divider)' }}>
                 <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, color: 'var(--color-accent)', fontSize: 15 }}>{i + 1}</span>
                 <span dir="auto" style={{ fontSize: 15 }}>{k}</span>

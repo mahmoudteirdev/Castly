@@ -45,29 +45,32 @@ export default function PodcastPage() {
     .map((id, i) => {
       const e = episodes[id];
       if (!e) return null;
+      const epTitle = lang === 'ar' && e.titleAr ? e.titleAr : e.title;
+      const epSummary = lang === 'ar' && e.summaryAr ? e.summaryAr : e.summary;
       return {
         id,
         num: String(epIds.length - i).padStart(2, '0'),
-        title: e.title,
+        title: epTitle,
         date: e.date,
-        durLabel: `${Math.round(e.dur / 60)} min`,
-        summary: e.summary,
+        durLabel: t('podcast.minUnit', { n: Math.round(e.dur / 60) }),
+        summary: epSummary,
         originalEpisodeUrl: e.originalEpisodeUrl,
       };
     })
     .filter(Boolean);
 
   const podSimilar = pods
-    .filter((p) => p.id !== pod.id && p.topics.some((t) => pod.topics.includes(t)))
+    .filter((p) => p.id !== pod.id && p.topics.some((tp) => pod.topics.includes(tp)))
+    .sort((a, b) => (lang === 'ar' ? (b.language === 'Arabic' ? 1 : 0) - (a.language === 'Arabic' ? 1 : 0) : 0))
     .slice(0, 3)
     .map(decoPod);
 
   const podMeta = [
     { k: t('podcast.meta.category'), v: translateCategory(lang, pod.category) },
-    { k: t('podcast.meta.language'), v: pod.language },
+    { k: t('podcast.meta.language'), v: pod.languageLabel || pod.language },
     { k: t('podcast.meta.country'), v: pod.countryLabel },
     { k: t('podcast.meta.avgLength'), v: t('podcast.minUnit', { n: pod.dur }) },
-    { k: t('podcast.meta.frequency'), v: pod.freq },
+    { k: t('podcast.meta.frequency'), v: pod.freqLabel || pod.freq },
     { k: t('podcast.meta.episodes'), v: pod.episodes },
   ];
 
@@ -109,8 +112,8 @@ export default function PodcastPage() {
             <div style={{ color: 'var(--color-accent-400)', fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 8 }}>
               {translateCategory(lang, pod.category)} · {pod.countryLabel} {pod.isLive ? `· ${t('podcast.liveDir')}` : ''}
             </div>
-            <h1 style={{ color: 'var(--color-bg)', fontSize: 46, margin: '0 0 8px' }}>{pod.name}</h1>
-            <p style={{ opacity: 0.78, maxWidth: 560, margin: '0 0 16px' }}>{pod.desc}</p>
+            <h1 dir="auto" style={{ color: 'var(--color-bg)', fontSize: 46, margin: '0 0 8px' }}>{pod.name}</h1>
+            <p dir="auto" style={{ opacity: 0.78, maxWidth: 560, margin: '0 0 16px' }}>{pod.desc}</p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <a
                 href={primaryOriginalUrl}

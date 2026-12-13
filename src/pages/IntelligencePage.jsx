@@ -1,7 +1,7 @@
 import React from 'react';
 import { Sparkles } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
-import { FEATURES_LIST } from '../data/intelligence';
+import { FEATURES_LIST, FEATURES_LIST_AR } from '../data/intelligence';
 import {
   CompareEpFeature,
   ComparePodsFeature,
@@ -73,12 +73,15 @@ export default function IntelligencePage() {
     );
   }
 
-  const allFeatures = FEATURES_LIST.map((ff, i) => ({
-    num: String(i + 1).padStart(2, '0'),
-    name: ff[0],
-    desc: ff[1],
-    route: ff[2],
-  }));
+  const allFeatures = FEATURES_LIST.map((ff, i) => {
+    const arPair = FEATURES_LIST_AR[ff[2]];
+    return {
+      num: String(i + 1).padStart(2, '0'),
+      name: lang === 'ar' && arPair ? arPair[0] : ff[0],
+      desc: lang === 'ar' && arPair ? arPair[1] : ff[1],
+      route: ff[2],
+    };
+  });
 
   const featuredHighlights = allFeatures.filter((f) =>
     ['chat', 'crossshow', 'person', 'debate', 'graph', 'notes'].includes(f.route)
@@ -152,7 +155,7 @@ export default function IntelligencePage() {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
                 <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, color: 'var(--color-neutral-500)' }}>{f.num}</span>
-                <span className="tag tag-accent">Live</span>
+                <span className="tag tag-accent">{lang === 'ar' ? 'مباشر' : 'Live'}</span>
               </div>
               <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15, lineHeight: 1.15 }}>{f.name}</span>
               <span className="text-muted" style={{ fontSize: 12 }}>

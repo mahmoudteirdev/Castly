@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { detectAndNormalizeLanguage } from '../src/utils/languageUtils.js';
 
 function normTitle(name) {
   return String(name || '')
@@ -29,6 +30,9 @@ function mergeShows(lists) {
       existing.appleUrl = existing.appleUrl || item.appleUrl;
       existing.rssUrl = existing.rssUrl || item.rssUrl;
       existing.websiteUrl = existing.websiteUrl || item.websiteUrl;
+      if ((!existing.language || existing.language === 'Global') && item.language && item.language !== 'Global') {
+        existing.language = item.language;
+      }
       if ((item.desc?.length || 0) > (existing.desc?.length || 0)) existing.desc = item.desc;
       existing.sources = [...new Set([...(existing.sources || []), ...(item.sources || [])])];
       if (rssKey && !byRss.has(rssKey)) byRss.set(rssKey, existing);
@@ -43,30 +47,35 @@ async function queryItunes(term, country, limit) {
   const r = await fetch(url);
   if (!r.ok) return [];
   const data = await r.json();
-  return (data?.results || []).map((item) => ({
-    id: `itunes_${item.collectionId}`,
-    itunesId: item.collectionId,
-    isLive: true,
-    sources: ['Apple Podcasts'],
-    name: item.collectionName || item.trackName || 'Untitled Podcast',
-    host: item.artistName || 'Creator',
-    category: item.primaryGenreName || 'Podcast',
-    geo: item.country || country,
-    countryLabel: item.country || country,
-    language: 'Global',
-    difficulty: 'All levels',
-    dur: 35,
-    freq: 'Series',
-    episodes: item.trackCount || 1,
-    rating: 4.7,
-    gem: null,
-    growth: 'Live',
-    topics: Array.isArray(item.genres) ? item.genres.slice(0, 4) : [item.primaryGenreName || 'Podcast'],
-    desc: `${item.primaryGenreName || 'Podcast'} by ${item.artistName || 'Creator'} (${item.trackCount || 0} episodes).`,
-    artworkUrl: item.artworkUrl600 || item.artworkUrl100 || '',
-    appleUrl: item.collectionViewUrl || '',
-    rssUrl: item.feedUrl || '',
-  }));
+  return (data?.results || []).map((item) => {
+    const title = item.collectionName || item.trackName || 'Untitled Podcast';
+    const host = item.artistName || 'Creator';
+    const desc = `${item.primaryGenreName || 'Podcast'} by ${host} (${item.trackCount || 0} episodes).`;
+    return {
+      id: `itunes_${item.collectionId}`,
+      itunesId: item.collectionId,
+      isLive: true,
+      sources: ['Apple Podcasts'],
+      name: title,
+      host,
+      category: item.primaryGenreName || 'Podcast',
+      geo: item.country || country,
+      countryLabel: item.country || country,
+      language: detectAndNormalizeLanguage({ rawLang: '', title, desc, host, countryIso: item.country || country }),
+      difficulty: 'All levels',
+      dur: 35,
+      freq: 'Series',
+      episodes: item.trackCount || 1,
+      rating: 4.7,
+      gem: null,
+      growth: 'Live',
+      topics: Array.isArray(item.genres) ? item.genres.slice(0, 4) : [item.primaryGenreName || 'Podcast'],
+      desc,
+      artworkUrl: item.artworkUrl600 || item.artworkUrl100 || '',
+      appleUrl: item.collectionViewUrl || '',
+      rssUrl: item.feedUrl || '',
+    };
+  });
 }
 
 async function queryPodcastIndex(term, limit) {
@@ -87,31 +96,37 @@ async function queryPodcastIndex(term, limit) {
   });
   if (!r.ok) return [];
   const data = await r.json();
-  return (data?.feeds || []).map((f) => ({
-    id: f.itunesId ? `itunes_${f.itunesId}` : `pi_${f.id}`,
-    itunesId: f.itunesId || null,
-    isLive: true,
-    sources: ['Podcast Index'],
-    name: f.title || 'Untitled Podcast',
-    host: f.author || f.ownerName || 'Independent Creator',
-    category: Object.values(f.categories || {})[0] || 'Podcast',
-    geo: 'Global',
-    countryLabel: f.language ? f.language.toUpperCase() : 'Global',
-    language: f.language || 'Global',
-    difficulty: 'All levels',
-    dur: 35,
-    freq: 'Series',
-    episodes: f.episodeCount || 1,
-    rating: 4.7,
-    gem: null,
-    growth: 'Live',
-    topics: Object.values(f.categories || {}).slice(0, 4),
-    desc: String(f.description || '').replace(/<[^>]+>/g, ' ').trim().slice(0, 220) || 'Independent podcast via Podcast Index.',
-    artworkUrl: f.artwork || f.image || '',
-    appleUrl: f.itunesId ? `https://podcasts.apple.com/podcast/id${f.itunesId}` : '',
-    rssUrl: f.url || '',
-    websiteUrl: f.link || '',
-  }));
+  return (data?.feeds || []).map((f) => {
+    const title = f.title || 'Untitled Podcast';
+    const host = f.author || f.ownerName || 'Independent Creator';
+    const desc = String(f.description || '').replace(/<[^>]+>/g, ' ').trim().slice(0, 220) || 'Independent podcast via Podcast Index.';
+    const lang = detectAndNormalizeLanguage({ rawLang: f.language, title, desc, host });
+    return {
+      id: f.itunesId ? `itunes_${f.itunesId}` : `pi_${f.id}`,
+      itunesId: f.itunesId || null,
+      isLive: true,
+      sources: ['Podcast Index'],
+      name: title,
+      host,
+      category: Object.values(f.categories || {})[0] || 'Podcast',
+      geo: 'Global',
+      countryLabel: lang !== 'Global' ? lang : f.language ? f.language.toUpperCase() : 'Global',
+      language: lang,
+      difficulty: 'All levels',
+      dur: 35,
+      freq: 'Series',
+      episodes: f.episodeCount || 1,
+      rating: 4.7,
+      gem: null,
+      growth: 'Live',
+      topics: Object.values(f.categories || {}).slice(0, 4),
+      desc,
+      artworkUrl: f.artwork || f.image || '',
+      appleUrl: f.itunesId ? `https://podcasts.apple.com/podcast/id${f.itunesId}` : '',
+      rssUrl: f.url || '',
+      websiteUrl: f.link || '',
+    };
+  });
 }
 
 async function queryFyyd(term, limit) {
@@ -119,36 +134,45 @@ async function queryFyyd(term, limit) {
   const r = await fetch(url);
   if (!r.ok) return [];
   const data = await r.json();
-  return (data?.data || []).map((f) => ({
-    id: `fyyd_${f.id}`,
-    itunesId: null,
-    isLive: true,
-    sources: ['Fyyd'],
-    name: f.title || 'Untitled Podcast',
-    host: f.author || 'Creator',
-    category: 'Podcast',
-    geo: 'Global',
-    countryLabel: f.language ? f.language.toUpperCase() : 'Global',
-    language: f.language || 'Global',
-    difficulty: 'All levels',
-    dur: 35,
-    freq: 'Series',
-    episodes: f.episode_count || 1,
-    rating: 4.6,
-    gem: null,
-    growth: 'Live',
-    topics: ['Podcast'],
-    desc: String(f.description || '').replace(/<[^>]+>/g, ' ').trim().slice(0, 220) || 'Open directory podcast via Fyyd.',
-    artworkUrl: f.imgURL || f.thumbImageURL || '',
-    appleUrl: '',
-    rssUrl: f.xmlURL || '',
-    websiteUrl: f.htmlURL || '',
-  }));
+  return (data?.data || []).map((f) => {
+    const title = f.title || 'Untitled Podcast';
+    const host = f.author || 'Creator';
+    const desc = String(f.description || '').replace(/<[^>]+>/g, ' ').trim().slice(0, 220) || 'Open directory podcast via Fyyd.';
+    const lang = detectAndNormalizeLanguage({ rawLang: f.language, title, desc, host });
+    return {
+      id: `fyyd_${f.id}`,
+      itunesId: null,
+      isLive: true,
+      sources: ['Fyyd'],
+      name: title,
+      host,
+      category: 'Podcast',
+      geo: 'Global',
+      countryLabel: lang !== 'Global' ? lang : f.language ? f.language.toUpperCase() : 'Global',
+      language: lang,
+      difficulty: 'All levels',
+      dur: 35,
+      freq: 'Series',
+      episodes: f.episode_count || 1,
+      rating: 4.6,
+      gem: null,
+      growth: 'Live',
+      topics: ['Podcast'],
+      desc,
+      artworkUrl: f.imgURL || f.thumbImageURL || '',
+      appleUrl: '',
+      rssUrl: f.xmlURL || '',
+      websiteUrl: f.htmlURL || '',
+    };
+  });
 }
 
 export default async function handler(req, res) {
   const term = String(req.query?.q || '').trim();
-  const country = String(req.query?.country || 'US').trim() || 'US';
+  const uiLang = String(req.query?.lang || 'en').toLowerCase();
+  const explicitCountry = String(req.query?.country || '').trim();
+  const hasArabicScript = /[\u0600-\u06FF]/.test(term);
+  const country = explicitCountry || (hasArabicScript || uiLang === 'ar' ? 'SA' : 'US');
   const limit = Math.min(12, Math.max(3, parseInt(req.query?.limit || '8', 10) || 8));
 
   if (!term) {
@@ -161,7 +185,11 @@ export default async function handler(req, res) {
     queryFyyd(term, Math.min(6, limit)).catch(() => []),
   ]);
 
-  const podcasts = mergeShows([itunes, pi, fyyd]).slice(0, 15);
+  let podcasts = mergeShows([itunes, pi, fyyd]);
+  if (uiLang === 'ar') {
+    podcasts.sort((a, b) => (b.language === 'Arabic' ? 1 : 0) - (a.language === 'Arabic' ? 1 : 0));
+  }
+  podcasts = podcasts.slice(0, 15);
   return res.status(200).json({
     query: term,
     sourcesActive: {

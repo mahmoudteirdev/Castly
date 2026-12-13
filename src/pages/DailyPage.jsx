@@ -1,6 +1,7 @@
 import React from 'react';
 import { useCastly } from '../context/CastlyContext';
 import { cover, fmt, mono } from '../utils/format';
+import { translateCategory } from '../i18n/translations';
 
 export default function DailyPage() {
   const { lang, t, podById, episodes, decoPod, openPod, openEp, go } = useCastly();
@@ -11,36 +12,54 @@ export default function DailyPage() {
     day: 'numeric',
   });
 
-  const dailyPods = [
-    ['tokyo', lang === 'ar' ? 'لأنك تتابع برامج الذكاء الاصطناعي، يبرز هذا الاختيار من مشهد طوكيو التقني.' : 'Because you follow AI shows, this Tokyo tech scene pick is trending.'],
-    ['maple', lang === 'ar' ? 'المؤسسون الذين تحفظ حلقاتهم يوصون باستمرار بهذا البودكاست الكندي.' : 'Founders you save keep recommending this Canadian venture show.'],
-    ['mindgap', lang === 'ar' ? 'بودكاست علم نفس عالي التقييم متطابق مع محفوظاتك.' : 'A high-rated psychology show matched to your saved episodes.'],
-  ]
+  const dailyPods = (
+    lang === 'ar'
+      ? [
+          ['thmanyah_fnjan', 'حوارات عربية عميقة تتصدر القوائم الأسبوعية في العالم العربي.'],
+          ['ilmi_jiddan', 'تبسيط العلوم والذكاء الاصطناعي باللغة العربية في حلقات سريعة.'],
+          ['ramallah', 'قصص إنسانية وريادة أعمال من فلسطين والعالم العربي.'],
+        ]
+      : [
+          ['tokyo', 'Because you follow AI shows, this Tokyo tech scene pick is trending.'],
+          ['maple', 'Founders you save keep recommending this Canadian venture show.'],
+          ['mindgap', 'A high-rated psychology show matched to your saved episodes.'],
+        ]
+  )
     .map(([id, reason]) => {
       const p = decoPod(podById[id]);
       return p ? { ...p, reason } : null;
     })
     .filter(Boolean);
 
-  const dailyEps = [
-    ['agents', 'Artificial Intelligence'],
-    ['startups', 'Startups'],
-    ['llm', 'Machine Learning'],
-    ['ml_plain', 'Science'],
-    ['dealmemo_week', 'Venture Capital'],
-  ]
+  const dailyEps = (
+    lang === 'ar'
+      ? [
+          ['fnjan_ep1', 'Technology'],
+          ['ilmi_ep1', 'Artificial Intelligence'],
+          ['swalif_ep1', 'Business'],
+          ['abajora_ep1', 'Culture'],
+          ['ramallah_story', 'Society'],
+        ]
+      : [
+          ['agents', 'Artificial Intelligence'],
+          ['startups', 'Startups'],
+          ['llm', 'Machine Learning'],
+          ['ml_plain', 'Science'],
+          ['dealmemo_week', 'Venture Capital'],
+        ]
+  )
     .map(([eid, topic]) => {
       const e = episodes[eid];
       if (!e) return null;
-      const p = podById[e.podId];
+      const p = decoPod(podById[e.podId]);
       const c = cover(p?._i ?? 0);
       return {
         id: eid,
-        title: e.title,
+        title: lang === 'ar' && e.titleAr ? e.titleAr : e.title,
         podName: p.name,
         durLabel: fmt(e.dur),
-        topic,
-        mono: mono(p.name),
+        topic: translateCategory(lang, topic),
+        mono: p.mono || mono(p.name),
         coverBg: c.bg,
         coverFg: c.fg,
       };
@@ -76,7 +95,7 @@ export default function DailyPage() {
                   <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 18, color: item.coverFg }}>{item.mono}</span>
                 </div>
                 <div>
-                  <div className="card-kicker">{item.category}</div>
+                  <div className="card-kicker">{translateCategory(lang, item.category)}</div>
                   <div className="card-title">{item.name}</div>
                 </div>
               </div>

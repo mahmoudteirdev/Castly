@@ -45,8 +45,8 @@ export default function StoryBar() {
         </div>
 
         <div style={{ flex: 1, minWidth: 200 }}>
-          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>{step.label}</div>
-          <div style={{ opacity: 0.75, fontSize: 13 }}>{step.note}</div>
+          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>{lang === 'ar' && step.labelAr ? step.labelAr : step.label}</div>
+          <div style={{ opacity: 0.75, fontSize: 13 }}>{lang === 'ar' && step.noteAr ? step.noteAr : step.note}</div>
         </div>
 
         <div style={{ flex: 'none', display: 'flex', gap: 8 }}>

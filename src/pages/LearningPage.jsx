@@ -2,6 +2,7 @@ import React from 'react';
 import { Check } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
 import { LEARNING_LEVELS } from '../data/learning';
+import { translateCategory } from '../i18n/translations';
 
 export default function LearningPage() {
   const { lang, t, go, done, setDone, openEp } = useCastly();
@@ -60,9 +61,9 @@ export default function LearningPage() {
             <div key={lv.n} style={{ marginBottom: 28 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 12 }}>
                 <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, color: 'var(--color-accent)' }}>
-                  LEVEL {lv.n}
+                  {lang === 'ar' ? `المستوى ${lv.n}` : `LEVEL ${lv.n}`}
                 </span>
-                <h4 style={{ margin: 0 }}>{lv.name}</h4>
+                <h4 style={{ margin: 0 }}>{translateCategory(lang, lv.name)}</h4>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -109,7 +110,7 @@ export default function LearningPage() {
                       </button>
 
                       <span className="tag tag-neutral" style={{ flex: 'none' }}>
-                        {s.badge}
+                        {translateCategory(lang, s.badge)}
                       </span>
                     </div>
                   );
@@ -121,31 +122,34 @@ export default function LearningPage() {
 
         <aside style={{ position: 'sticky', top: 80 }}>
           <div className="card elev-md">
-            <div className="card-kicker">Your progress</div>
+            <div className="card-kicker">{lang === 'ar' ? 'تقدّمك' : 'Your progress'}</div>
             <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 40, lineHeight: 1 }}>{progressPct}%</div>
             <div style={{ height: 8, background: 'var(--color-neutral-300)', margin: '4px 0 6px' }}>
               <div style={{ height: '100%', background: 'var(--color-accent)', width: `${progressPct}%` }} />
             </div>
             <div className="text-muted" style={{ fontSize: 13 }}>
-              {completed} of {total} episodes complete
+              {t('learning.completed', { done: completed, total })}
             </div>
             <div className="hr" style={{ margin: '14px 0' }} />
-            <div className="card-kicker">Up next</div>
+            <div className="card-kicker">{lang === 'ar' ? 'الحلقة التالية' : 'Up next'}</div>
             <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15 }}>{next.title}</div>
             <div className="text-muted" style={{ fontSize: 12, marginBottom: 12 }}>
               {next.podcast}
             </div>
             <button type="button" className="btn btn-primary btn-block" onClick={() => openEp(next.ep)}>
-              Continue →
+              {lang === 'ar' ? 'متابعة ←' : 'Continue →'}
             </button>
           </div>
 
           <div style={{ marginTop: 20, padding: 16, border: '2px solid var(--color-divider)' }}>
             <div className="card-kicker" style={{ marginBottom: 6 }}>
-              Path includes
+              {lang === 'ar' ? 'يشمل المسار' : 'Path includes'}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13 }}>
-              {['Progress tracking', 'Difficulty levels', 'Personal notes', 'Saved highlights'].map((item) => (
+              {(lang === 'ar'
+                ? ['تتبّع التقدم', 'مستويات متدرجة', 'ملاحظات شخصية', 'ملخصات محفوظة']
+                : ['Progress tracking', 'Difficulty levels', 'Personal notes', 'Saved highlights']
+              ).map((item) => (
                 <div key={item} style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span>{item}</span>
                   <span style={{ color: 'var(--color-accent)' }}>✓</span>
