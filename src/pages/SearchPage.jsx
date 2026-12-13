@@ -4,6 +4,8 @@ import { useCastly } from '../context/CastlyContext';
 import { FILTER_DIFFICULTIES, FILTER_DURATIONS, FILTER_LANGUAGES, FILTER_TOPICS } from '../data/topics';
 import { computeResults } from '../utils/search';
 import { buildOriginalLinks, searchAllSources } from '../utils/podcastApi';
+import CoverArt from '../components/CoverArt';
+import { cover, mono } from '../utils/format';
 
 export default function SearchPage() {
   const { pods, decoPod, query, filters, setFilters, openPod } = useCastly();
@@ -192,13 +194,11 @@ export default function SearchPage() {
                 <span className="tag tag-accent">Direct to Original Show</span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {liveResults.map((livePod) => (
+                {liveResults.map((livePod, idx) => {
+                  const cv = cover(idx);
+                  return (
                   <div key={livePod.id} className="card elev-sm" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-                    {livePod.artworkUrl && (
-                      <div className="grayscale" style={{ width: 64, height: 64, flex: 'none', overflow: 'hidden' }}>
-                        <img src={livePod.artworkUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      </div>
-                    )}
+                    <CoverArt artworkUrl={livePod.artworkUrl} mono={mono(livePod.name)} coverBg={cv.bg} coverFg={cv.fg} size={64} fontSize={20} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <button
                         type="button"
@@ -228,7 +228,8 @@ export default function SearchPage() {
                       <ExternalLink size={12} aria-hidden="true" />
                     </a>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

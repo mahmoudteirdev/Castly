@@ -4,6 +4,7 @@ import { useCastly } from '../context/CastlyContext';
 import { ATLAS_TILE_KEYS, COUNTRY_STATS } from '../data/atlas';
 import { HOME_TOPICS, topicNorm } from '../data/topics';
 import { fetchCountryTopCharts } from '../utils/podcastApi';
+import CoverArt from '../components/CoverArt';
 
 const EXAMPLE_CHIPS = [
   'I want to learn AI from beginner to advanced',
@@ -191,15 +192,7 @@ export default function HomePage() {
                 style={{ display: 'flex', gap: 12, alignItems: 'center', textAlign: 'left' }}
                 onClick={() => openPod(item.isLive ? item : item.id)}
               >
-                {item.artworkUrl ? (
-                  <div className="grayscale" style={{ width: 60, height: 60, flex: 'none', overflow: 'hidden' }}>
-                    <img src={item.artworkUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  </div>
-                ) : (
-                  <div style={{ width: 60, height: 60, flex: 'none', display: 'grid', placeItems: 'center', background: item.coverBg }}>
-                    <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 20, color: item.coverFg }}>{item.mono}</span>
-                  </div>
-                )}
+                <CoverArt artworkUrl={item.artworkUrl} mono={item.mono} coverBg={item.coverBg} coverFg={item.coverFg} size={60} fontSize={20} />
                 <div style={{ minWidth: 0 }}>
                   <div className="card-kicker">{item.category}</div>
                   <div className="card-title">{item.name}</div>

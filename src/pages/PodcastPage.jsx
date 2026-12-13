@@ -2,6 +2,7 @@ import React from 'react';
 import { ExternalLink, Share2, Star, Trash2 } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
 import { buildOriginalLinks } from '../utils/podcastApi';
+import CoverArt from '../components/CoverArt';
 
 export default function PodcastPage() {
   const {
@@ -90,15 +91,16 @@ export default function PodcastPage() {
     <div className="pa-screen">
       <section style={{ background: 'var(--color-text)', color: 'var(--color-bg)' }}>
         <div className="pa-container" style={{ paddingTop: 40, paddingBottom: 40, display: 'flex', gap: 28, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-          {pod.artworkUrl ? (
-            <div className="grayscale" style={{ width: 140, height: 140, flex: 'none', overflow: 'hidden', border: '2px solid var(--color-neutral-500)' }}>
-              <img src={pod.artworkUrl} alt={`${pod.name} cover`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            </div>
-          ) : (
-            <div style={{ width: 140, height: 140, flex: 'none', display: 'grid', placeItems: 'center', background: pod.coverBg }}>
-              <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 52, color: pod.coverFg }}>{pod.mono}</span>
-            </div>
-          )}
+          <CoverArt
+            artworkUrl={pod.artworkUrl}
+            mono={pod.mono}
+            coverBg={pod.coverBg}
+            coverFg={pod.coverFg}
+            size={140}
+            fontSize={52}
+            alt={`${pod.name} cover`}
+            bordered
+          />
 
           <div style={{ flex: 1, minWidth: 260 }}>
             <div style={{ color: 'var(--color-accent-400)', fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 8 }}>
