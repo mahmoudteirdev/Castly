@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { ExternalLink, Globe } from 'lucide-react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { Box, ExternalLink, Globe, Map as MapIcon } from 'lucide-react';
 import AtlasMap from '../components/AtlasMap';
+const AtlasGlobe3D = lazy(() => import('../components/AtlasGlobe3D'));
 import { useCastly } from '../context/CastlyContext';
 import {
   ATLAS_QUICK_COUNTRIES_AR,
@@ -17,6 +18,7 @@ export default function AtlasPage() {
   const { lang, t, pods, decoPod, country, setCountry, openPod, runSearch } = useCastly();
   const [liveCountryPods, setLiveCountryPods] = useState([]);
   const [loadingLive, setLoadingLive] = useState(false);
+  const [viewMode, setViewMode] = useState('2d');
 
   const cStat = country ? COUNTRY_STATS[country] : null;
   const cPods = country ? pods.filter((p) => p.geo === country).map(decoPod) : [];
@@ -51,10 +53,50 @@ export default function AtlasPage() {
     <div className="pa-screen" style={{ maxWidth: 1400, margin: '0 auto', padding: '28px 32px 56px' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 6 }}>
         <h2 style={{ margin: 0 }}>{t('atlas.kicker')}</h2>
-        <div className="text-muted" style={{ fontSize: 14 }}>
-          {lang === 'ar'
-            ? `${coveredCountriesCount} دولة · القوائم الأسبوعية`
-            : `${coveredCountriesCount} countries · Weekly charts`}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div style={{ display: 'inline-flex', border: '1px solid var(--color-divider)' }}>
+            <button
+              type="button"
+              className="pa-btn-reset"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '6px 12px',
+                fontSize: 12,
+                fontWeight: 700,
+                background: viewMode === '2d' ? 'var(--color-text)' : 'var(--color-bg)',
+                color: viewMode === '2d' ? 'var(--color-bg)' : 'var(--color-text)',
+              }}
+              onClick={() => setViewMode('2d')}
+            >
+              <MapIcon size={13} aria-hidden="true" />
+              <span>{lang === 'ar' ? 'خريطة 2D' : '2D Map'}</span>
+            </button>
+            <button
+              type="button"
+              className="pa-btn-reset"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '6px 12px',
+                fontSize: 12,
+                fontWeight: 700,
+                background: viewMode === '3d' ? 'var(--color-accent)' : 'var(--color-bg)',
+                color: viewMode === '3d' ? 'var(--color-bg)' : 'var(--color-text)',
+              }}
+              onClick={() => setViewMode('3d')}
+            >
+              <Box size={13} aria-hidden="true" />
+              <span>{lang === 'ar' ? 'كرة أرضية 3D' : '3D Globe'}</span>
+            </button>
+          </div>
+          <div className="text-muted" style={{ fontSize: 14 }}>
+            {lang === 'ar'
+              ? `${coveredCountriesCount} دولة · القوائم الأسبوعية`
+              : `${coveredCountriesCount} countries · Weekly charts`}
+          </div>
         </div>
       </div>
       <p className="text-muted" style={{ fontSize: 15, marginBottom: 20, maxWidth: 680 }}>
@@ -62,7 +104,19 @@ export default function AtlasPage() {
       </p>
 
       <div className="pa-atlas-layout">
-        <AtlasMap selectedCountry={country} onSelectCountry={setCountry} />
+        {viewMode === '3d' ? (
+          <Suspense
+            fallback={
+              <div style={{ background: 'var(--color-surface)', minHeight: 420, display: 'grid', placeItems: 'center' }}>
+                <span className="text-muted">{lang === 'ar' ? 'جاري تحميل الكرة الأرضية ثلاثية الأبعاد…' : 'Loading 3D Globe…'}</span>
+              </div>
+            }
+          >
+            <AtlasGlobe3D selectedCountry={country} onSelectCountry={setCountry} />
+          </Suspense>
+        ) : (
+          <AtlasMap selectedCountry={country} onSelectCountry={setCountry} />
+        )}
 
         <aside style={{ background: 'var(--color-surface)', padding: 22, minHeight: 520 }}>
           {country ? (

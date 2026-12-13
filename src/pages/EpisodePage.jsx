@@ -1,6 +1,7 @@
-import React from 'react';
-import { Bookmark, ExternalLink, FolderPlus, Lock, Pause, Play, Radio, RotateCcw, RotateCw, Share2, Volume2, VolumeX } from 'lucide-react';
+import React, { Suspense, lazy, useState } from 'react';
+import { Activity, Bookmark, ExternalLink, FolderPlus, Lock, Pause, Play, Radio, RotateCcw, RotateCw, Share2, Volume2, VolumeX } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
+const AudioVisualizer3D = lazy(() => import('../components/AudioVisualizer3D'));
 import { topicNorm } from '../data/topics';
 import { buildOriginalLinks } from '../utils/podcastApi';
 import { classifyEpisodeAccess } from '../utils/rssHelpers';
@@ -8,6 +9,7 @@ import { translateCategory } from '../i18n/translations';
 import { fmt } from '../utils/format';
 
 export default function EpisodePage() {
+  const [show3DVis, setShow3DVis] = useState(true);
   const {
     lang,
     t,
@@ -195,7 +197,28 @@ export default function EpisodePage() {
               >
                 {smartSkipEnabled ? t('episode.smartSkipOn') : t('episode.smartSkip')}
               </button>
+
+              <button
+                type="button"
+                className="pa-chip"
+                style={{
+                  fontSize: 12,
+                  borderColor: show3DVis ? 'var(--color-accent)' : 'var(--color-divider)',
+                  background: show3DVis ? 'var(--color-accent-100)' : 'var(--color-surface)',
+                  color: show3DVis ? 'var(--color-accent-700)' : 'var(--color-text)',
+                }}
+                onClick={() => setShow3DVis((v) => !v)}
+              >
+                <Activity size={13} aria-hidden="true" />
+                <span>{lang === 'ar' ? 'موجة 3D' : '3D Wave'}</span>
+              </button>
             </div>
+
+            {show3DVis && (
+              <Suspense fallback={null}>
+                <AudioVisualizer3D playing={play.playing} speed={play.speed} lang={lang} />
+              </Suspense>
+            )}
 
             {play.status === 'error' && play.error && (
               <div

@@ -10,6 +10,7 @@ export default defineConfig({
           'vendor-react': ['react', 'react-dom'],
           'vendor-icons': ['lucide-react'],
           'vendor-atlas': ['d3', 'topojson-client', 'world-atlas/countries-110m.json'],
+          'vendor-three': ['three'],
         },
       },
     },

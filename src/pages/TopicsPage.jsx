@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { Suspense, lazy, useState } from 'react';
+import { Box, List } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
 import { TOPIC_TREE, topicNorm } from '../data/topics';
 import { translateCategory } from '../i18n/translations';
+const TopicUniverse3D = lazy(() => import('../components/TopicUniverse3D'));
 
 export default function TopicsPage() {
   const { lang, t, pods, decoPod, topicL1, setTopicL1, topicL2, setTopicL2, openPod, runSearch } = useCastly();
+  const [viewMode, setViewMode] = useState('index');
 
   const l1Keys = Object.keys(TOPIC_TREE);
   const l2Obj = TOPIC_TREE[topicL1] || {};
@@ -28,10 +31,70 @@ export default function TopicsPage() {
 
   return (
     <div className="pa-screen pa-page">
-      <h2 style={{ margin: '0 0 4px' }}>{t('topics.title')}</h2>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 4 }}>
+        <h2 style={{ margin: 0 }}>{t('topics.title')}</h2>
+        <div style={{ display: 'inline-flex', border: '1px solid var(--color-divider)' }}>
+          <button
+            type="button"
+            className="pa-btn-reset"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '6px 12px',
+              fontSize: 12,
+              fontWeight: 700,
+              background: viewMode === 'index' ? 'var(--color-text)' : 'var(--color-bg)',
+              color: viewMode === 'index' ? 'var(--color-bg)' : 'var(--color-text)',
+            }}
+            onClick={() => setViewMode('index')}
+          >
+            <List size={13} aria-hidden="true" />
+            <span>{lang === 'ar' ? 'الفهرس' : 'Index View'}</span>
+          </button>
+          <button
+            type="button"
+            className="pa-btn-reset"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '6px 12px',
+              fontSize: 12,
+              fontWeight: 700,
+              background: viewMode === '3d' ? 'var(--color-accent)' : 'var(--color-bg)',
+              color: viewMode === '3d' ? 'var(--color-bg)' : 'var(--color-text)',
+            }}
+            onClick={() => setViewMode('3d')}
+          >
+            <Box size={13} aria-hidden="true" />
+            <span>{lang === 'ar' ? 'مجرة المواضيع 3D' : '3D Universe'}</span>
+          </button>
+        </div>
+      </div>
       <p className="text-muted" style={{ fontSize: 15, marginBottom: 24, maxWidth: 620 }}>
         {t('topics.sub')}
       </p>
+
+      {viewMode === '3d' && (
+        <Suspense
+          fallback={
+            <div style={{ background: 'var(--color-surface)', height: 420, marginBottom: 24, display: 'grid', placeItems: 'center' }}>
+              <span className="text-muted">{lang === 'ar' ? 'جاري تحميل مجرة المواضيع…' : 'Loading 3D Topic Universe…'}</span>
+            </div>
+          }
+        >
+          <TopicUniverse3D
+            lang={lang}
+            topicL1={topicL1}
+            topicL2={topicL2}
+            onSelectTopic={(nextL1, nextL2) => {
+              setTopicL1(nextL1);
+              setTopicL2(nextL2);
+            }}
+          />
+        </Suspense>
+      )}
 
       <div className="pa-topics-3col">
         <div style={{ background: 'var(--color-bg)', padding: '6px 0' }}>
