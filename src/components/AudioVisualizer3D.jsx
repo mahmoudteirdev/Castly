@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { disposeScene, getThemePalette, isWebGLAvailable } from '../utils/threeUtils';
+import { createSafeRenderer, disposeScene, getThemePalette, isWebGLAvailable } from '../utils/threeUtils';
 
 const BAR_COUNT = 48;
 
@@ -9,6 +9,7 @@ export default function AudioVisualizer3D({ playing, speed = 1, lang = 'en' }) {
   const stateRef = useRef({ playing, speed });
   stateRef.current = { playing, speed };
 
+  const [webglFailed, setWebglFailed] = useState(false);
   const webglOk = useMemo(() => isWebGLAvailable(), []);
 
   useEffect(() => {
@@ -24,11 +25,11 @@ export default function AudioVisualizer3D({ playing, speed = 1, lang = 'en' }) {
     camera.position.set(0, 1.35, 3.3);
     camera.lookAt(0, 0, 0);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height);
-    container.innerHTML = '';
-    container.appendChild(renderer.domElement);
+    const renderer = createSafeRenderer(container, width, height);
+    if (!renderer) {
+      setWebglFailed(true);
+      return undefined;
+    }
 
     const ringGroup = new THREE.Group();
     scene.add(ringGroup);
@@ -97,7 +98,7 @@ export default function AudioVisualizer3D({ playing, speed = 1, lang = 'en' }) {
     };
   }, [webglOk]);
 
-  if (!webglOk) return null;
+  if (!webglOk || webglFailed) return null;
 
   return (
     <div

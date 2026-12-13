@@ -3,11 +3,12 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TOPIC_TREE } from '../data/topics';
 import { translateCategory } from '../i18n/translations';
-import { disposeScene, getThemePalette, isWebGLAvailable } from '../utils/threeUtils';
+import { createSafeRenderer, disposeScene, getThemePalette, isWebGLAvailable } from '../utils/threeUtils';
 
 export default function TopicUniverse3D({ lang, topicL1, topicL2, onSelectTopic }) {
   const mountRef = useRef(null);
   const [hoverLabel, setHoverLabel] = useState(null);
+  const [webglFailed, setWebglFailed] = useState(false);
   const webglOk = useMemo(() => isWebGLAvailable(), []);
 
   useEffect(() => {
@@ -22,11 +23,11 @@ export default function TopicUniverse3D({ lang, topicL1, topicL2, onSelectTopic 
     const camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 100);
     camera.position.set(0, 2.8, 7.6);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height);
-    container.innerHTML = '';
-    container.appendChild(renderer.domElement);
+    const renderer = createSafeRenderer(container, width, height);
+    if (!renderer) {
+      setWebglFailed(true);
+      return undefined;
+    }
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -208,7 +209,7 @@ export default function TopicUniverse3D({ lang, topicL1, topicL2, onSelectTopic 
     };
   }, [lang, topicL1, topicL2, webglOk, onSelectTopic]);
 
-  if (!webglOk) {
+  if (!webglOk || webglFailed) {
     return (
       <div style={{ background: 'var(--color-surface)', padding: 28, textAlign: 'center', marginBottom: 20 }}>
         <p className="text-muted" style={{ margin: 0 }}>

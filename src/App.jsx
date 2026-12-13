@@ -5,6 +5,7 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import CollectionModal from './components/CollectionModal';
 import Toast from './components/Toast';
+import ErrorBoundary from './components/ErrorBoundary';
 import StoryBar from './components/StoryBar';
 import AssistantDrawer from './components/AssistantDrawer';
 import MiniPlayer from './components/MiniPlayer';
@@ -78,15 +79,17 @@ function CastlyShell() {
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--color-bg)', color: 'var(--color-text)' }}>
       <Navbar />
       <main style={{ flex: 1 }}>
-        <Suspense
-          fallback={
-            <div className="pa-page text-muted" style={{ padding: 48 }}>
-              {t('nav.loadingView')}
-            </div>
-          }
-        >
-          {renderScreen()}
-        </Suspense>
+        <ErrorBoundary onReset={() => window.location.reload()}>
+          <Suspense
+            fallback={
+              <div className="pa-page text-muted" style={{ padding: 48 }}>
+                {t('nav.loadingView')}
+              </div>
+            }
+          >
+            {renderScreen()}
+          </Suspense>
+        </ErrorBoundary>
       </main>
       <Footer />
 

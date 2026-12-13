@@ -7,6 +7,7 @@ import { buildOriginalLinks } from '../utils/podcastApi';
 import { classifyEpisodeAccess } from '../utils/rssHelpers';
 import { translateCategory } from '../i18n/translations';
 import { fmt } from '../utils/format';
+import ErrorBoundary from '../components/ErrorBoundary';
 
 export default function EpisodePage() {
   const [show3DVis, setShow3DVis] = useState(true);
@@ -215,9 +216,11 @@ export default function EpisodePage() {
             </div>
 
             {show3DVis && (
-              <Suspense fallback={null}>
-                <AudioVisualizer3D playing={play.playing} speed={play.speed} lang={lang} />
-              </Suspense>
+              <ErrorBoundary fallback={null}>
+                <Suspense fallback={null}>
+                  <AudioVisualizer3D playing={play.playing} speed={play.speed} lang={lang} />
+                </Suspense>
+              </ErrorBoundary>
             )}
 
             {play.status === 'error' && play.error && (

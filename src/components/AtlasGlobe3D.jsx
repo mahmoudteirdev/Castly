@@ -7,7 +7,7 @@ import countriesTopo from 'world-atlas/countries-110m.json';
 import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { COUNTRY_STATS, getCountryDisplayName } from '../data/atlas';
 import { useCastly } from '../context/CastlyContext';
-import { disposeScene, getThemePalette, isWebGLAvailable, latLonToVector3 } from '../utils/threeUtils';
+import { createSafeRenderer, disposeScene, getThemePalette, isWebGLAvailable, latLonToVector3 } from '../utils/threeUtils';
 
 const GLOBE_RADIUS = 1.45;
 
@@ -41,6 +41,7 @@ export default function AtlasGlobe3D({ selectedCountry, onSelectCountry }) {
   const cameraRef = useRef(null);
   const markersRef = useRef([]);
   const [hoverInfo, setHoverInfo] = useState(null);
+  const [webglFailed, setWebglFailed] = useState(false);
   const webglOk = useMemo(() => isWebGLAvailable(), []);
 
   const features = useMemo(() => topoFeature(countriesTopo, countriesTopo.objects.countries).features, []);
@@ -66,11 +67,11 @@ export default function AtlasGlobe3D({ selectedCountry, onSelectCountry }) {
     camera.position.set(0.3, 1.1, 3.8);
     cameraRef.current = camera;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height);
-    container.innerHTML = '';
-    container.appendChild(renderer.domElement);
+    const renderer = createSafeRenderer(container, width, height);
+    if (!renderer) {
+      setWebglFailed(true);
+      return undefined;
+    }
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -322,7 +323,7 @@ export default function AtlasGlobe3D({ selectedCountry, onSelectCountry }) {
     controls.update();
   };
 
-  if (!webglOk) {
+  if (!webglOk || webglFailed) {
     return (
       <div style={{ background: 'var(--color-surface)', padding: 32, textAlign: 'center', minHeight: 420, display: 'grid', placeItems: 'center' }}>
         <p className="text-muted" style={{ maxWidth: 420, margin: 0 }}>

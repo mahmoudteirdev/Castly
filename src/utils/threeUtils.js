@@ -57,6 +57,29 @@ export function getThemePalette() {
 }
 
 /**
+ * Safely creates a Three.js WebGLRenderer and mounts it into `container`.
+ * Returns null instead of throwing if WebGL context creation fails on the host GPU/browser.
+ */
+export function createSafeRenderer(container, width, height) {
+  if (!container || !isWebGLAvailable()) return null;
+  try {
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: 'default',
+      failIfMajorPerformanceCaveat: false,
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(width, height);
+    container.innerHTML = '';
+    container.appendChild(renderer.domElement);
+    return renderer;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Disposes all geometries, materials, and renderer resources in a Three.js scene.
  */
 export function disposeScene(scene, renderer) {

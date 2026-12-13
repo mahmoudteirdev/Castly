@@ -3,6 +3,7 @@ import { Box, List } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
 import { TOPIC_TREE, topicNorm } from '../data/topics';
 import { translateCategory } from '../i18n/translations';
+import ErrorBoundary from '../components/ErrorBoundary';
 const TopicUniverse3D = lazy(() => import('../components/TopicUniverse3D'));
 
 export default function TopicsPage() {
@@ -77,23 +78,28 @@ export default function TopicsPage() {
       </p>
 
       {viewMode === '3d' && (
-        <Suspense
-          fallback={
-            <div style={{ background: 'var(--color-surface)', height: 420, marginBottom: 24, display: 'grid', placeItems: 'center' }}>
-              <span className="text-muted">{lang === 'ar' ? 'جاري تحميل مجرة المواضيع…' : 'Loading 3D Topic Universe…'}</span>
-            </div>
-          }
+        <ErrorBoundary
+          fallback={null}
+          onReset={() => setViewMode('index')}
         >
-          <TopicUniverse3D
-            lang={lang}
-            topicL1={topicL1}
-            topicL2={topicL2}
-            onSelectTopic={(nextL1, nextL2) => {
-              setTopicL1(nextL1);
-              setTopicL2(nextL2);
-            }}
-          />
-        </Suspense>
+          <Suspense
+            fallback={
+              <div style={{ background: 'var(--color-surface)', height: 420, marginBottom: 24, display: 'grid', placeItems: 'center' }}>
+                <span className="text-muted">{lang === 'ar' ? 'جاري تحميل مجرة المواضيع…' : 'Loading 3D Topic Universe…'}</span>
+              </div>
+            }
+          >
+            <TopicUniverse3D
+              lang={lang}
+              topicL1={topicL1}
+              topicL2={topicL2}
+              onSelectTopic={(nextL1, nextL2) => {
+                setTopicL1(nextL1);
+                setTopicL2(nextL2);
+              }}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
 
       <div className="pa-topics-3col">

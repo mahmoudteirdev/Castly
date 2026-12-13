@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Box, ExternalLink, Globe, Map as MapIcon } from 'lucide-react';
 import AtlasMap from '../components/AtlasMap';
+import ErrorBoundary from '../components/ErrorBoundary';
 const AtlasGlobe3D = lazy(() => import('../components/AtlasGlobe3D'));
 import { useCastly } from '../context/CastlyContext';
 import {
@@ -105,15 +106,17 @@ export default function AtlasPage() {
 
       <div className="pa-atlas-layout">
         {viewMode === '3d' ? (
-          <Suspense
-            fallback={
-              <div style={{ background: 'var(--color-surface)', minHeight: 420, display: 'grid', placeItems: 'center' }}>
-                <span className="text-muted">{lang === 'ar' ? 'جاري تحميل الكرة الأرضية ثلاثية الأبعاد…' : 'Loading 3D Globe…'}</span>
-              </div>
-            }
-          >
-            <AtlasGlobe3D selectedCountry={country} onSelectCountry={setCountry} />
-          </Suspense>
+          <ErrorBoundary fallback={<AtlasMap selectedCountry={country} onSelectCountry={setCountry} />}>
+            <Suspense
+              fallback={
+                <div style={{ background: 'var(--color-surface)', minHeight: 420, display: 'grid', placeItems: 'center' }}>
+                  <span className="text-muted">{lang === 'ar' ? 'جاري تحميل الكرة الأرضية ثلاثية الأبعاد…' : 'Loading 3D Globe…'}</span>
+                </div>
+              }
+            >
+              <AtlasGlobe3D selectedCountry={country} onSelectCountry={setCountry} />
+            </Suspense>
+          </ErrorBoundary>
         ) : (
           <AtlasMap selectedCountry={country} onSelectCountry={setCountry} />
         )}
