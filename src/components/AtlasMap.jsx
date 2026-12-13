@@ -1,0 +1,195 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import * as d3 from 'd3';
+import { feature as topoFeature } from 'topojson-client';
+import countriesTopo from 'world-atlas/countries-110m.json';
+import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import { COUNTRY_STATS } from '../data/atlas';
+
+function mapColor(count) {
+  const s = getComputedStyle(document.documentElement);
+  const v = (n) => s.getPropertyValue(n).trim();
+  if (!count) return v('--color-neutral-300') || '#d7d3d3';
+  if (count >= 2000) return v('--color-accent-600') || '#dd2b0f';
+  if (count >= 800) return v('--color-accent-500') || '#ff563c';
+  if (count >= 400) return v('--color-accent-400') || '#ff9783';
+  if (count >= 200) return v('--color-accent-300') || '#ffc4b8';
+  return v('--color-accent-200') || '#ffe0d9';
+}
+
+export default function AtlasMap({ selectedCountry, onSelectCountry }) {
+  const wrapRef = useRef(null);
+  const svgContainerRef = useRef(null);
+  const zoomRef = useRef(null);
+  const svgSelRef = useRef(null);
+  const world = useMemo(() => topoFeature(countriesTopo, countriesTopo.objects.countries).features, []);
+  const [hoverInfo, setHoverInfo] = useState(null);
+  const [width, setWidth] = useState(860);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect?.width;
+      if (w && Math.abs(w - width) > 8) setWidth(Math.round(w));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [width]);
+
+  useEffect(() => {
+    const container = svgContainerRef.current;
+    if (!container || !world) return;
+
+    const w = Math.max(320, width);
+    const h = Math.max(340, Math.round(w * 0.52));
+    container.innerHTML = '';
+
+    const svg = d3
+      .select(container)
+      .append('svg')
+      .attr('width', '100%')
+      .attr('height', h)
+      .attr('viewBox', `0 0 ${w} ${h}`)
+      .style('display', 'block');
+
+    const rootG = svg.append('g');
+    const proj = d3.geoNaturalEarth1().fitSize([w - 8, h - 8], { type: 'Sphere' });
+    const path = d3.geoPath(proj);
+
+    rootG
+      .append('path')
+      .attr('d', path({ type: 'Sphere' }))
+      .style('fill', 'var(--color-surface)')
+      .style('stroke', 'var(--color-divider)')
+      .style('stroke-width', '1px');
+
+    const countriesG = rootG.append('g');
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim() || '#ec3013';
+
+    countriesG
+      .selectAll('path.country')
+      .data(world)
+      .enter()
+      .append('path')
+      .attr('class', 'country')
+      .attr('d', path)
+      .style('stroke', 'var(--color-bg)')
+      .style('stroke-width', '0.6px')
+      .style('cursor', 'pointer')
+      .style('fill', (d) => {
+        const name = d.properties.name;
+        if (name === selectedCountry) return accent;
+        const st = COUNTRY_STATS[name];
+        return mapColor(st ? st.count : 0);
+      })
+      .on('mouseenter', function (_event, d) {
+        d3.select(this).style('stroke', 'var(--color-text)').style('stroke-width', '1.2px').raise();
+        const name = d.properties.name;
+        const st = COUNTRY_STATS[name];
+        setHoverInfo({ name: st ? st.label : name, count: st ? st.count : 0 });
+      })
+      .on('mouseleave', function () {
+        d3.select(this).style('stroke', 'var(--color-bg)').style('stroke-width', '0.6px');
+        setHoverInfo(null);
+      })
+      .on('click', (_event, d) => {
+        onSelectCountry(d.properties.name);
+      });
+
+    const zoom = d3
+      .zoom()
+      .scaleExtent([1, 6])
+      .on('zoom', (event) => {
+        rootG.attr('transform', event.transform);
+      });
+
+    svg.call(zoom);
+    zoomRef.current = zoom;
+    svgSelRef.current = svg;
+  }, [world, width, selectedCountry, onSelectCountry]);
+
+  const handleZoom = (factor) => {
+    if (svgSelRef.current && zoomRef.current) {
+      svgSelRef.current.transition().duration(200).call(zoomRef.current.scaleBy, factor);
+    }
+  };
+
+  const handleResetZoom = () => {
+    if (svgSelRef.current && zoomRef.current) {
+      svgSelRef.current.transition().duration(250).call(zoomRef.current.transform, d3.zoomIdentity);
+    }
+  };
+
+  const legend = [
+    { label: '2k+', color: 'var(--color-accent-600)' },
+    { label: '800+', color: 'var(--color-accent-500)' },
+    { label: '400+', color: 'var(--color-accent-400)' },
+    { label: '200+', color: 'var(--color-accent-300)' },
+    { label: 'few', color: 'var(--color-accent-200)' },
+    { label: '0', color: 'var(--color-neutral-300)' },
+  ];
+
+  return (
+    <div ref={wrapRef} style={{ background: 'var(--color-bg)', position: 'relative', minHeight: 420 }}>
+      <div ref={svgContainerRef} style={{ width: '100%' }} />
+
+      <>
+          <div style={{ position: 'absolute', top: 12, right: 12, display: 'flex', gap: 4 }}>
+            <button type="button" className="btn btn-secondary btn-icon" style={{ background: 'var(--color-bg)' }} aria-label="Zoom in" onClick={() => handleZoom(1.4)}>
+              <ZoomIn size={15} />
+            </button>
+            <button type="button" className="btn btn-secondary btn-icon" style={{ background: 'var(--color-bg)' }} aria-label="Zoom out" onClick={() => handleZoom(0.7)}>
+              <ZoomOut size={15} />
+            </button>
+            <button type="button" className="btn btn-secondary btn-icon" style={{ background: 'var(--color-bg)' }} aria-label="Reset zoom" onClick={handleResetZoom}>
+              <RotateCcw size={15} />
+            </button>
+          </div>
+
+          {hoverInfo && (
+            <div
+              style={{
+                position: 'absolute',
+                top: 12,
+                left: 12,
+                background: 'var(--color-text)',
+                color: 'var(--color-bg)',
+                padding: '6px 12px',
+                fontSize: 12,
+                fontFamily: 'var(--font-heading)',
+                fontWeight: 800,
+                pointerEvents: 'none',
+              }}
+            >
+              {hoverInfo.name} · {hoverInfo.count.toLocaleString()} shows
+            </div>
+          )}
+
+          <div
+            style={{
+              position: 'absolute',
+              left: 16,
+              bottom: 14,
+              display: 'flex',
+              gap: 12,
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              background: 'var(--color-bg)',
+              border: '1px solid var(--color-divider)',
+              padding: '8px 12px',
+            }}
+          >
+            <span className="text-muted" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '.08em' }}>
+              Shows
+            </span>
+            {legend.map((l) => (
+              <span key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11 }}>
+                <span style={{ width: 12, height: 12, background: l.color, display: 'inline-block' }} />
+                {l.label}
+              </span>
+            ))}
+          </div>
+        </>
+    </div>
+  );
+}

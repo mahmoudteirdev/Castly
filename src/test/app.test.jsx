@@ -1,0 +1,112 @@
+import React from 'react';
+import { describe, expect, it, beforeEach } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import App from '../App';
+
+describe('Castly App end-to-end UI flows', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.location.hash = '#/';
+  });
+
+  it('renders Home and discovers podcasts via natural language search', async () => {
+    render(<App />);
+    expect(screen.getByText(/What do you want to/i)).toBeInTheDocument();
+
+    const input = screen.getByLabelText('Describe what you want to discover');
+    fireEvent.change(input, { target: { value: 'beginner AI podcasts under 30 minutes' } });
+    const discoverBtns = screen.getAllByRole('button', { name: 'Discover' });
+    fireEvent.click(discoverBtns[discoverBtns.length - 1]);
+
+    expect(await screen.findByText(/Castly understood:/i)).toBeInTheDocument();
+    expect(screen.getByText('AI, Simply')).toBeInTheDocument();
+  });
+
+  it('validates Auth sign in and preserves user greeting on Home', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    fireEvent.click(screen.getByRole('button', { name: /Sign in →/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/valid email/i);
+
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'sara@castly.dev' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } });
+    fireEvent.click(screen.getByRole('button', { name: /Sign in →/i }));
+
+    expect(screen.getByText(/Good to see you, sara\./i)).toBeInTheDocument();
+  });
+
+  it('supports Library collection creation and deletion', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Library/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Collections · 2/i }));
+
+    const input = screen.getByLabelText('New collection name');
+    fireEvent.change(input, { target: { value: 'Deep Tech Picks' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+
+    expect(screen.getByText('Deep Tech Picks')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Deep Tech Picks' }));
+    expect(screen.queryByText('Deep Tech Picks')).not.toBeInTheDocument();
+  });
+
+  it('renders all 31 intelligence features as interactive live entries', async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Intelligence' }));
+    expect(await screen.findByText('All 31 intelligence features')).toBeInTheDocument();
+    const liveTags = screen.getAllByText('Live');
+    expect(liveTags.length).toBe(31);
+
+    fireEvent.click(screen.getByRole('button', { name: /Smart Skip/i }));
+    expect(screen.getByText(/Auto-detected ads, intros, and tangents/i)).toBeInTheDocument();
+  });
+
+  it('switches all 5 languages and 3 levels in Language Learning', async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Learn' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Language Learning' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: /Spanish/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Intermediate' }));
+    expect(screen.getByText('Weekend in Madrid')).toBeInTheDocument();
+    expect(screen.getByText('Café Madrid')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Advanced' }));
+    expect(screen.getByText('Highest level reached')).toBeInTheDocument();
+  });
+
+  it('allows posting and deleting reviews on Podcast page', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Signal & Noise/i }));
+    expect(screen.getByText(/4\.9/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Listen to Original Podcast/i })).toBeInTheDocument();
+
+    const revInput = screen.getByLabelText('Write a review');
+    fireEvent.change(revInput, { target: { value: 'Super helpful episode!' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Post' }));
+    expect(screen.getByText('Super helpful episode!')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Delete review by You/i }));
+    expect(screen.queryByText('Super helpful episode!')).not.toBeInTheDocument();
+  });
+
+  it('validates and publishes a new show in Creator Studio', async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Creator' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Submit a podcast' }));
+
+    fireEvent.click(screen.getByRole('button', { name: /Continue →/i }));
+    expect(screen.getByText(/Enter an RSS or show URL/i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('RSS or show URL'), { target: { value: 'https://feeds.castly.fm/test.xml' } });
+    fireEvent.click(screen.getByRole('button', { name: /Continue →/i }));
+    fireEvent.change(screen.getByLabelText('Show title'), { target: { value: 'Future Builders FM' } });
+    fireEvent.click(screen.getByRole('button', { name: /Continue →/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue →/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Publish to Castly →/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Future Builders FM · last 30 days/i)).toBeInTheDocument();
+    });
+  });
+});

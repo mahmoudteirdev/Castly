@@ -1,0 +1,27 @@
+{
+  "name": "Castly",
+  "nativeName": "كاستلي",
+  "tagline": "The discovery and AI intelligence layer that directs listeners to the original podcast.",
+  "theme": "crimson",
+  "chips": [
+    "Global Atlas",
+    "AI Search",
+    "31 AI Tools",
+    "Original Shows"
+  ],
+  "floating": [
+    "92 COUNTRIES",
+    "31 AI TOOLS",
+    "LIVE DIRECTORY"
+  ],
+  "ticker": [
+    "DISCOVER BY WHAT YOU WANT TO LEARN",
+    "GLOBAL PODCAST ATLAS ACROSS 92 COUNTRIES",
+    "DIRECT LINKS TO ORIGINAL PODCASTS AND EPISODES"
+  ],
+  "letter": "C",
+  "colors": {
+    "accent": "#ec3013"
+  },
+  "mark": null
+}

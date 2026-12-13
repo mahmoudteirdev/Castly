@@ -1,0 +1,1293 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { INITIAL_PODS, INITIAL_REVIEWS } from '../data/podcasts';
+import { INITIAL_EPISODES, POD_EPISODES_MAP } from '../data/episodes';
+import { LANGUAGES_LIST, LESSONS_DATA } from '../data/languages';
+import { STORY_STEPS } from '../data/intelligence';
+import { cover, durLabel, mono } from '../utils/format';
+import { parseQuery } from '../utils/search';
+import { loadPersistedState, savePersistedState } from '../utils/storage';
+import { buildHash, parseHash } from '../utils/router';
+import { speakText, stopSpeech } from '../utils/audioEngine';
+import { assistantReply, episodeReply, queryAiOrFallback, synthesizeCrossShow } from '../utils/aiClient';
+import { inspectRssFeed, lookupLiveEpisodes } from '../utils/podcastApi';
+import { parseOpml } from '../utils/opml';
+
+const CastlyContext = createContext(null);
+
+const DEFAULT_COLLECTIONS = [
+  { id: 'c1', name: 'My AI Journey', items: ['llm', 'agents'] },
+  { id: 'c2', name: 'Weekend Listening', items: ['startups'] },
+];
+
+export function CastlyProvider({ children }) {
+  const persisted = useMemo(() => loadPersistedState(), []);
+  const initialRoute = useMemo(() => (typeof window !== 'undefined' ? parseHash(window.location.hash) : { screen: 'home' }), []);
+
+  // Catalog state (mutable so Creator submissions & edits become live)
+  const [pods, setPods] = useState(() => (persisted?.pods?.length ? persisted.pods : INITIAL_PODS));
+  const [episodes, setEpisodes] = useState(() => (persisted?.episodes ? { ...INITIAL_EPISODES, ...persisted.episodes } : INITIAL_EPISODES));
+  const [podEpisodesMap, setPodEpisodesMap] = useState(() =>
+    persisted?.podEpisodesMap ? { ...POD_EPISODES_MAP, ...persisted.podEpisodesMap } : POD_EPISODES_MAP
+  );
+
+  // Navigation & view state
+  const [screen, setScreen] = useState(initialRoute.screen || 'home');
+  const [query, setQuery] = useState(initialRoute.query || '');
+  const [filters, setFilters] = useState(() =>
+    initialRoute.screen === 'search' && initialRoute.query ? parseQuery(initialRoute.query) : { topic: null, difficulty: null, language: null, duration: null }
+  );
+  const [country, setCountry] = useState(initialRoute.country || null);
+  const [podId, setPodId] = useState(initialRoute.podId || 'signal');
+  const [epId, setEpId] = useState(initialRoute.epId || 'agents');
+  const [feature, setFeature] = useState(initialRoute.feature || null);
+
+  // User library & learning state
+  const [saved, setSaved] = useState(() => persisted?.saved || {});
+  const [following, setFollowing] = useState(() => persisted?.following || {});
+  const [done, setDone] = useState(() => persisted?.done || { b1: true, b2: true, i1: true });
+  const [collections, setCollections] = useState(() => persisted?.collections || DEFAULT_COLLECTIONS);
+  const [history, setHistory] = useState(() => persisted?.history || []);
+  const [reviews, setReviews] = useState(() => persisted?.reviews || INITIAL_REVIEWS);
+
+  // Auth & profile state
+  const [signedIn, setSignedIn] = useState(() => Boolean(persisted?.signedIn));
+  const [userName, setUserName] = useState(() => persisted?.userName || '');
+  const [userEmail, setUserEmail] = useState(() => persisted?.userEmail || '');
+  const [authMode, setAuthMode] = useState('signin');
+  const [selectedPlan, setSelectedPlan] = useState('Free');
+  const [onbStep, setOnbStep] = useState(0);
+  const [interests, setInterests] = useState(() => persisted?.interests || {});
+  const [langsPref, setLangsPref] = useState(() => persisted?.langsPref || {});
+  const [goals, setGoals] = useState(() => persisted?.goals || {});
+  const [streak, setStreak] = useState(() => persisted?.streak || 7);
+  const [lastActiveDate, setLastActiveDate] = useState(() => persisted?.lastActiveDate || '');
+
+  // Topic Universe
+  const [topicL1, setTopicL1] = useState('Technology');
+  const [topicL2, setTopicL2] = useState('Artificial Intelligence');
+
+  // Episode player & transcript state
+  const [defaultSpeed, setDefaultSpeed] = useState(() => persisted?.defaultSpeed || 1);
+  const [smartSkipEnabled, setSmartSkipEnabled] = useState(() => Boolean(persisted?.smartSkipEnabled));
+  const [play, setPlay] = useState(() => ({ pos: 0, playing: false, speed: persisted?.defaultSpeed || 1 }));
+  const [transcriptExpanded, setTranscriptExpanded] = useState(false);
+  const [liveEpisodesLoading, setLiveEpisodesLoading] = useState(false);
+
+  // Language Learning
+  const [langId, setLangId] = useState('de');
+  const [langLevel, setLangLevel] = useState('Beginner');
+  const [activeLine, setActiveLine] = useState(0);
+  const [showTrans, setShowTrans] = useState(false);
+  const [lessonPlaying, setLessonPlaying] = useState(false);
+  const [vocab, setVocab] = useState(() => persisted?.vocab || {});
+
+  // Intelligence feature states
+  const [mood, setMood] = useState(null);
+  const [personId, setPersonId] = useState('chenwu');
+  const [debateId, setDebateId] = useState('jobs');
+  const [rouletteId, setRouletteId] = useState(null);
+  const [rouletteDisplay, setRouletteDisplay] = useState('');
+  const [spinning, setSpinning] = useState(false);
+  const [cmpA, setCmpA] = useState('agents');
+  const [cmpB, setCmpB] = useState('startups');
+  const [notesEp, setNotesEp] = useState('agents');
+  const [notesChecks, setNotesChecks] = useState({});
+  const [cmpPodA, setCmpPodA] = useState('signal');
+  const [cmpPodB, setCmpPodB] = useState('operator');
+  const [explainEp, setExplainEp] = useState('agents');
+  const [explainLevel, setExplainLevel] = useState('Beginner');
+  const [audioEp, setAudioEp] = useState('agents');
+  const [audioPos, setAudioPos] = useState(0);
+  const [audioPlaying, setAudioPlaying] = useState(false);
+  const [briefingPlaying, setBriefingPlaying] = useState(false);
+  const [briefingPos, setBriefingPos] = useState(0);
+  const [mpTopic, setMpTopic] = useState('Artificial Intelligence');
+  const [radarFilter, setRadarFilter] = useState('All');
+  const [topicAlerts, setTopicAlerts] = useState(() => persisted?.topicAlerts || { 'Artificial Intelligence': true, Startups: true });
+  const [joinedChallenges, setJoinedChallenges] = useState(() => persisted?.joinedChallenges || {});
+  const [eventRsvps, setEventRsvps] = useState(() => persisted?.eventRsvps || {});
+
+  // Cross-show Q&A, Episode Chat, Global Assistant
+  const [chat, setChat] = useState([]);
+  const [chatDraft, setChatDraft] = useState('');
+  const [chatBusy, setChatBusy] = useState(false);
+  const [asst, setAsst] = useState([]);
+  const [asstDraft, setAsstDraft] = useState('');
+  const [asstOpen, setAsstOpen] = useState(false);
+  const [asstBusy, setAsstBusy] = useState(false);
+  const [crossQ, setCrossQ] = useState('');
+  const [crossAnswer, setCrossAnswer] = useState('');
+  const [crossCites, setCrossCites] = useState([]);
+  const [crossBusy, setCrossBusy] = useState(false);
+
+  // Library, Modals, Bookings, Applications, Creator Studio, Story, Toast
+  const [libTab, setLibTab] = useState('saved');
+  const [colPickerOpen, setColPickerOpen] = useState(false);
+  const [colPickerEp, setColPickerEp] = useState(null);
+  const [newColName, setNewColName] = useState('');
+  const [bookings, setBookings] = useState(() => persisted?.bookings || {});
+  const [applications, setApplications] = useState(() => persisted?.applications || {});
+  const [creatorPodId, setCreatorPodId] = useState('signal');
+  const [creatorTab, setCreatorTab] = useState('dashboard');
+  const [submitStep, setSubmitStep] = useState(0);
+  const [submitUrl, setSubmitUrl] = useState('');
+  const [submitTitle, setSubmitTitle] = useState('');
+  const [submitCat, setSubmitCat] = useState('Technology');
+  const [storyOpen, setStoryOpen] = useState(false);
+  const [storyStep, setStoryStep] = useState(0);
+  const [gemsSort, setGemsSort] = useState('gem');
+  const [toastMsg, setToastMsg] = useState('');
+  const [reviewDraft, setReviewDraft] = useState('');
+  const [reviewStars, setReviewStars] = useState(5);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Timers refs for leak-free cleanup
+  const playerTimerRef = useRef(null);
+  const audioSumTimerRef = useRef(null);
+  const briefingTimerRef = useRef(null);
+  const lessonTimerRef = useRef(null);
+  const rouletteTimerRef = useRef(null);
+  const toastTimerRef = useRef(null);
+  const htmlAudioRef = useRef(null);
+
+  const podById = useMemo(() => {
+    const map = {};
+    pods.forEach((p, idx) => {
+      map[p.id] = { ...p, _i: idx };
+    });
+    return map;
+  }, [pods]);
+
+  const decoPod = useCallback(
+    (p) => {
+      if (!p) return null;
+      const idx = p._i ?? pods.findIndex((x) => x.id === p.id);
+      const c = cover(idx >= 0 ? idx : 0);
+      return {
+        ...p,
+        mono: mono(p.name),
+        coverBg: c.bg,
+        coverFg: c.fg,
+        durLabel: durLabel(p.dur),
+      };
+    },
+    [pods]
+  );
+
+  const toast = useCallback((msg) => {
+    setToastMsg(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMsg(''), 2500);
+  }, []);
+
+  const clearSecondaryTimers = useCallback(() => {
+    if (audioSumTimerRef.current) {
+      clearInterval(audioSumTimerRef.current);
+      audioSumTimerRef.current = null;
+    }
+    if (briefingTimerRef.current) {
+      clearInterval(briefingTimerRef.current);
+      briefingTimerRef.current = null;
+    }
+    if (lessonTimerRef.current) {
+      clearInterval(lessonTimerRef.current);
+      lessonTimerRef.current = null;
+    }
+    if (rouletteTimerRef.current) {
+      clearInterval(rouletteTimerRef.current);
+      rouletteTimerRef.current = null;
+    }
+    setAudioPlaying(false);
+    setBriefingPlaying(false);
+    setLessonPlaying(false);
+  }, []);
+
+  const stopEpisodePlayer = useCallback(() => {
+    if (playerTimerRef.current) {
+      clearInterval(playerTimerRef.current);
+      playerTimerRef.current = null;
+    }
+    if (htmlAudioRef.current) {
+      try {
+        htmlAudioRef.current.pause();
+      } catch {
+        // ignore
+      }
+      htmlAudioRef.current = null;
+    }
+    stopSpeech();
+    setPlay((p) => (p.playing ? { ...p, playing: false } : p));
+  }, []);
+
+  const clearAllMediaTimers = useCallback(() => {
+    clearSecondaryTimers();
+    stopEpisodePlayer();
+  }, [clearSecondaryTimers, stopEpisodePlayer]);
+
+  useEffect(() => {
+    return () => {
+      clearAllMediaTimers();
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, [clearAllMediaTimers]);
+
+  // Persist key user data to localStorage
+  useEffect(() => {
+    savePersistedState({
+      pods,
+      episodes,
+      podEpisodesMap,
+      saved,
+      following,
+      done,
+      collections,
+      history,
+      reviews,
+      signedIn,
+      userName,
+      userEmail,
+      interests,
+      langsPref,
+      goals,
+      streak,
+      lastActiveDate,
+      defaultSpeed,
+      smartSkipEnabled,
+      topicAlerts,
+      joinedChallenges,
+      eventRsvps,
+      vocab,
+      bookings,
+      applications,
+    });
+  }, [
+    pods,
+    episodes,
+    podEpisodesMap,
+    saved,
+    following,
+    done,
+    collections,
+    history,
+    reviews,
+    signedIn,
+    userName,
+    userEmail,
+    interests,
+    langsPref,
+    goals,
+    streak,
+    lastActiveDate,
+    defaultSpeed,
+    smartSkipEnabled,
+    topicAlerts,
+    joinedChallenges,
+    eventRsvps,
+    vocab,
+    bookings,
+    applications,
+  ]);
+
+  // Sync URL hash with current view
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const nextHash = buildHash({ screen, podId, epId, feature, country, query });
+    if (window.location.hash !== nextHash) {
+      window.history.pushState(null, '', nextHash);
+    }
+  }, [screen, podId, epId, feature, country, query]);
+
+  // Browser Back / Forward support
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPop = () => {
+      clearAllMediaTimers();
+      const parsed = parseHash(window.location.hash);
+      setScreen(parsed.screen || 'home');
+      if (parsed.podId && podById[parsed.podId]) setPodId(parsed.podId);
+      if (parsed.epId && episodes[parsed.epId]) setEpId(parsed.epId);
+      if (parsed.country !== undefined) setCountry(parsed.country);
+      if (parsed.feature !== undefined) setFeature(parsed.feature);
+      if (parsed.query !== undefined) {
+        setQuery(parsed.query);
+        setFilters(parseQuery(parsed.query));
+      }
+      setMobileMenuOpen(false);
+    };
+    window.addEventListener('hashchange', onPop);
+    return () => window.removeEventListener('hashchange', onPop);
+  }, [clearAllMediaTimers, podById, episodes]);
+
+  const scrollToTop = () => {
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo(0, 0);
+    }
+  };
+
+  const bumpStreak = useCallback(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    if (lastActiveDate === today) return;
+    if (lastActiveDate) {
+      const prev = new Date(lastActiveDate);
+      const now = new Date(today);
+      const diffDays = Math.round((now - prev) / 86400000);
+      setStreak((s) => (diffDays === 1 ? s + 1 : 1));
+    }
+    setLastActiveDate(today);
+  }, [lastActiveDate]);
+
+  const go = useCallback(
+    (nextScreen) => {
+      clearSecondaryTimers();
+      setMobileMenuOpen(false);
+      setScreen(nextScreen);
+      if (nextScreen === 'features') setFeature(null);
+      scrollToTop();
+    },
+    [clearSecondaryTimers]
+  );
+
+  const openPod = useCallback(
+    (idOrObj) => {
+      clearSecondaryTimers();
+      setMobileMenuOpen(false);
+      if (idOrObj && typeof idOrObj === 'object') {
+        const livePod = idOrObj;
+        setPods((prev) => (prev.some((p) => p.id === livePod.id) ? prev : [livePod, ...prev]));
+        setPodId(livePod.id);
+        setScreen('podcast');
+        scrollToTop();
+        if (livePod.itunesId && !podEpisodesMap[livePod.id]?.length) {
+          setLiveEpisodesLoading(true);
+          lookupLiveEpisodes(livePod.itunesId, livePod)
+            .then((eps) => {
+              if (!eps.length) return;
+              setEpisodes((prev) => {
+                const next = { ...prev };
+                eps.forEach((e) => {
+                  next[e.id] = e;
+                });
+                return next;
+              });
+              setPodEpisodesMap((prev) => ({ ...prev, [livePod.id]: eps.map((e) => e.id) }));
+            })
+            .catch(() => {})
+            .finally(() => setLiveEpisodesLoading(false));
+        }
+        return;
+      }
+      setPodId(idOrObj);
+      setScreen('podcast');
+      scrollToTop();
+      const targetPod = podById[idOrObj];
+      if (targetPod?.itunesId && !podEpisodesMap[idOrObj]?.length) {
+        setLiveEpisodesLoading(true);
+        lookupLiveEpisodes(targetPod.itunesId, targetPod)
+          .then((eps) => {
+            if (!eps.length) return;
+            setEpisodes((prev) => {
+              const next = { ...prev };
+              eps.forEach((e) => {
+                next[e.id] = e;
+              });
+              return next;
+            });
+            setPodEpisodesMap((prev) => ({ ...prev, [idOrObj]: eps.map((e) => e.id) }));
+          })
+          .catch(() => {})
+          .finally(() => setLiveEpisodesLoading(false));
+      }
+    },
+    [clearSecondaryTimers, podById, podEpisodesMap]
+  );
+
+  const openEp = useCallback(
+    (id) => {
+      clearAllMediaTimers();
+      bumpStreak();
+      setMobileMenuOpen(false);
+      setEpId(id);
+      setScreen('episode');
+      setPlay({ pos: 0, playing: false, speed: defaultSpeed });
+      setTranscriptExpanded(false);
+      setChat([]);
+      setHistory((prev) => [id, ...prev.filter((x) => x !== id)].slice(0, 12));
+      scrollToTop();
+    },
+    [clearAllMediaTimers, bumpStreak, defaultSpeed]
+  );
+
+  const openFeature = useCallback(
+    (route) => {
+      clearSecondaryTimers();
+      setMobileMenuOpen(false);
+      if (route === 'assistant') {
+        setAsstOpen(true);
+        setAsst((prev) =>
+          prev.length
+            ? prev
+            : [
+                {
+                  role: 'bot',
+                  text: "Hi — I'm Castly, your podcast co-pilot. Ask me to find shows, build a learning path, compare episodes, or explain a topic.",
+                },
+              ]
+        );
+        return;
+      }
+      if (route === 'chat') {
+        openEp('agents');
+        return;
+      }
+      setScreen('features');
+      setFeature(route);
+      scrollToTop();
+    },
+    [clearSecondaryTimers, openEp]
+  );
+
+  const runSearch = useCallback(
+    (overrideQuery, overrideFilters) => {
+      clearSecondaryTimers();
+      const qVal = overrideQuery !== undefined ? overrideQuery : query;
+      const fVal = overrideFilters !== undefined ? overrideFilters : parseQuery(qVal);
+      setQuery(qVal);
+      setFilters(fVal);
+      setScreen('search');
+      setMobileMenuOpen(false);
+      scrollToTop();
+    },
+    [clearSecondaryTimers, query]
+  );
+
+  // Episode Player with HTML5 Audio (when live previewAudioUrl exists) + Web Speech TTS fallback + Smart Skip
+  const togglePlay = useCallback(() => {
+    const ep = episodes[epId];
+    if (!ep) return;
+    if (play.playing) {
+      stopEpisodePlayer();
+      return;
+    }
+    clearSecondaryTimers();
+    bumpStreak();
+
+    const smartSkipWindows = [
+      [0, 105],
+      [850, 940],
+      [2180, 2280],
+    ];
+    let startPos = play.pos;
+    if (smartSkipEnabled && startPos < 105) {
+      startPos = 105;
+      toast('Smart Skip: jumped past intro/sponsor');
+    }
+
+    if (ep.previewAudioUrl && typeof window !== 'undefined' && typeof window.Audio === 'function') {
+      try {
+        const audio = new window.Audio(ep.previewAudioUrl);
+        audio.currentTime = startPos;
+        audio.playbackRate = play.speed;
+        audio.onended = () => stopEpisodePlayer();
+        audio.play().catch(() => {});
+        htmlAudioRef.current = audio;
+      } catch {
+        // fallback to timer
+      }
+    } else {
+      const lineText = ep.transcript.map((l) => `${l.who} says: ${l.text}`).join(' ');
+      const pod = podById[ep.podId];
+      const langCode = LANGUAGES_LIST.find((l) => l.label === pod?.language)?.speechLang || 'en-US';
+      speakText(`${ep.title}. ${ep.summary} ${lineText}`, { lang: langCode, rate: play.speed });
+    }
+
+    setPlay((s) => ({ ...s, pos: startPos, playing: true }));
+    playerTimerRef.current = setInterval(() => {
+      setPlay((s) => {
+        let nextPos = htmlAudioRef.current && !Number.isNaN(htmlAudioRef.current.currentTime)
+          ? Math.round(htmlAudioRef.current.currentTime)
+          : s.pos + Math.round(2 * s.speed);
+
+        if (smartSkipEnabled) {
+          const hit = smartSkipWindows.find(([a, b]) => nextPos >= a && nextPos < b);
+          if (hit) {
+            nextPos = hit[1];
+            if (htmlAudioRef.current) htmlAudioRef.current.currentTime = nextPos;
+          }
+        }
+
+        if (nextPos >= ep.dur) {
+          stopEpisodePlayer();
+          return { ...s, pos: ep.dur, playing: false };
+        }
+        return { ...s, pos: nextPos };
+      });
+    }, 500);
+  }, [episodes, epId, play.playing, play.pos, play.speed, smartSkipEnabled, clearSecondaryTimers, stopEpisodePlayer, bumpStreak, podById, toast]);
+
+  const setPlaySpeed = useCallback((speed) => {
+    setDefaultSpeed(speed);
+    if (htmlAudioRef.current) {
+      htmlAudioRef.current.playbackRate = speed;
+    }
+    setPlay((s) => ({ ...s, speed }));
+  }, []);
+
+  const seekChapter = useCallback((sec) => {
+    if (htmlAudioRef.current) {
+      htmlAudioRef.current.currentTime = sec;
+    }
+    setPlay((s) => ({ ...s, pos: sec }));
+  }, []);
+
+  const seekTrack = useCallback(
+    (pct) => {
+      const ep = episodes[epId];
+      if (!ep) return;
+      const clamped = Math.max(0, Math.min(1, pct));
+      const sec = Math.round(clamped * ep.dur);
+      if (htmlAudioRef.current) {
+        htmlAudioRef.current.currentTime = sec;
+      }
+      setPlay((s) => ({ ...s, pos: sec }));
+    },
+    [episodes, epId]
+  );
+
+  // 3-min AI Audio Summary player
+  const playAudioSum = useCallback(() => {
+    if (audioPlaying) {
+      if (audioSumTimerRef.current) clearInterval(audioSumTimerRef.current);
+      audioSumTimerRef.current = null;
+      stopSpeech();
+      setAudioPlaying(false);
+      return;
+    }
+    const ep = episodes[audioEp];
+    if (ep) {
+      speakText(`Three minute summary of ${ep.title}. ${ep.summary} Key takeaways: ${ep.takeaways.join(' ')}`);
+    }
+    setAudioPlaying(true);
+    audioSumTimerRef.current = setInterval(() => {
+      setAudioPos((p) => {
+        if (p + 2 >= 180) {
+          if (audioSumTimerRef.current) clearInterval(audioSumTimerRef.current);
+          audioSumTimerRef.current = null;
+          stopSpeech();
+          setAudioPlaying(false);
+          return 180;
+        }
+        return p + 2;
+      });
+    }, 300);
+  }, [audioPlaying, audioEp, episodes]);
+
+  // Daily Briefing player
+  const toggleBriefingPlay = useCallback(
+    (briefItems) => {
+      if (briefingPlaying) {
+        if (briefingTimerRef.current) clearInterval(briefingTimerRef.current);
+        briefingTimerRef.current = null;
+        stopSpeech();
+        setBriefingPlaying(false);
+        return;
+      }
+      const script = briefItems.map((b) => `${b.podName}: ${b.title}. ${b.line}`).join(' ');
+      speakText(`Your Castly Daily Audio Briefing. ${script}`);
+      setBriefingPlaying(true);
+      briefingTimerRef.current = setInterval(() => {
+        setBriefingPos((p) => {
+          if (p + 3 >= 360) {
+            if (briefingTimerRef.current) clearInterval(briefingTimerRef.current);
+            briefingTimerRef.current = null;
+            stopSpeech();
+            setBriefingPlaying(false);
+            return 360;
+          }
+          return p + 3;
+        });
+      }, 400);
+    },
+    [briefingPlaying]
+  );
+
+  // Language lesson TTS playback
+  const playLesson = useCallback(() => {
+    if (lessonPlaying) {
+      if (lessonTimerRef.current) clearInterval(lessonTimerRef.current);
+      lessonTimerRef.current = null;
+      stopSpeech();
+      setLessonPlaying(false);
+      return;
+    }
+    const langObj = LANGUAGES_LIST.find((l) => l.id === langId) || LANGUAGES_LIST[0];
+    const lesson = (LESSONS_DATA[langId] || {})[langLevel] || LESSONS_DATA[langId]?.Beginner;
+    if (!lesson) return;
+    const total = lesson.dialogue.length;
+    setLessonPlaying(true);
+    const speakCurrent = (idx) => {
+      const text = lesson.dialogue[idx]?.t?.replace(/\([^)]*\)/g, '').trim();
+      speakText(text, { lang: langObj.speechLang, rate: 0.9 });
+    };
+    speakCurrent(activeLine);
+    lessonTimerRef.current = setInterval(() => {
+      setActiveLine((cur) => {
+        const next = cur + 1;
+        if (next >= total) {
+          if (lessonTimerRef.current) clearInterval(lessonTimerRef.current);
+          lessonTimerRef.current = null;
+          setLessonPlaying(false);
+          return total - 1;
+        }
+        speakCurrent(next);
+        return next;
+      });
+    }, 2800);
+  }, [lessonPlaying, langId, langLevel, activeLine]);
+
+  // Roulette spin
+  const spinRoulette = useCallback(() => {
+    if (spinning) return;
+    setSpinning(true);
+    setRouletteId(null);
+    let count = 0;
+    rouletteTimerRef.current = setInterval(() => {
+      const rand = pods[Math.floor(Math.random() * pods.length)];
+      setRouletteDisplay(rand.name);
+      count += 1;
+      if (count > 12) {
+        clearInterval(rouletteTimerRef.current);
+        rouletteTimerRef.current = null;
+        const pick = pods[Math.floor(Math.random() * pods.length)];
+        setSpinning(false);
+        setRouletteId(pick.id);
+        setRouletteDisplay(pick.name);
+      }
+    }, 100);
+  }, [spinning, pods]);
+
+  // Library / Saves / Collections CRUD
+  const toggleSave = useCallback((key) => {
+    setSaved((prev) => {
+      const next = { ...prev };
+      if (next[key]) delete next[key];
+      else next[key] = true;
+      return next;
+    });
+  }, []);
+
+  const toggleFollow = useCallback((key) => {
+    setFollowing((prev) => {
+      const next = { ...prev };
+      if (next[key]) delete next[key];
+      else next[key] = true;
+      return next;
+    });
+  }, []);
+
+  const toggleEpInCol = useCallback((colId, targetEpId) => {
+    setCollections((prev) =>
+      prev.map((c) => {
+        if (c.id !== colId) return c;
+        const exists = c.items.includes(targetEpId);
+        return { ...c, items: exists ? c.items.filter((x) => x !== targetEpId) : [...c.items, targetEpId] };
+      })
+    );
+  }, []);
+
+  const createCollection = useCallback(
+    (nameRaw, attachEpId = null) => {
+      const name = String(nameRaw || '').trim();
+      if (!name) return;
+      setCollections((prev) => [...prev, { id: `c${Date.now()}`, name, items: attachEpId ? [attachEpId] : [] }]);
+      setNewColName('');
+      toast(attachEpId ? `Created "${name}" and added episode` : `Created "${name}"`);
+    },
+    [toast]
+  );
+
+  const renameCollection = useCallback(
+    (colId, nextName) => {
+      const trimmed = String(nextName || '').trim();
+      if (!trimmed) return;
+      setCollections((prev) => prev.map((c) => (c.id === colId ? { ...c, name: trimmed } : c)));
+      toast(`Renamed collection to "${trimmed}"`);
+    },
+    [toast]
+  );
+
+  const deleteCollection = useCallback(
+    (colId) => {
+      setCollections((prev) => prev.filter((c) => c.id !== colId));
+      toast('Collection deleted');
+    },
+    [toast]
+  );
+
+  // Share utility
+  const shareItem = useCallback(
+    async ({ title, text, hash }) => {
+      const url = typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}${hash || window.location.hash}` : '';
+      try {
+        if (typeof navigator !== 'undefined' && navigator.share) {
+          await navigator.share({ title, text, url });
+          return;
+        }
+        if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(url);
+          toast('Link copied to clipboard');
+          return;
+        }
+      } catch {
+        // user cancelled share or clipboard blocked
+      }
+      toast('Share link ready: ' + (hash || window.location.hash));
+    },
+    [toast]
+  );
+
+  // Reviews + Dynamic rating
+  const addReview = useCallback(
+    (targetPodId) => {
+      const text = reviewDraft.trim();
+      if (!text) {
+        toast('Write a short review before posting');
+        return;
+      }
+      const author = userName.trim() || (userEmail ? userEmail.split('@')[0] : 'You');
+      setReviews((prev) => {
+        const list = prev[targetPodId] || [];
+        return { ...prev, [targetPodId]: [{ who: author, stars: reviewStars, text }, ...list] };
+      });
+      setReviewDraft('');
+      toast('Review posted');
+    },
+    [reviewDraft, reviewStars, userName, userEmail, toast]
+  );
+
+  const deleteReview = useCallback(
+    (targetPodId, idx) => {
+      setReviews((prev) => {
+        const list = (prev[targetPodId] || []).filter((_, i) => i !== idx);
+        return { ...prev, [targetPodId]: list };
+      });
+      toast('Review removed');
+    },
+    [toast]
+  );
+
+  const importOpmlText = useCallback(
+    (xmlText) => {
+      const items = parseOpml(xmlText);
+      if (!items.length) {
+        toast('No valid podcast subscriptions found in OPML');
+        return 0;
+      }
+      const newPods = items.map((it, idx) => ({
+        id: `opml_${Date.now()}_${idx}`,
+        name: it.title,
+        host: 'Imported Subscription',
+        category: 'Podcast',
+        geo: 'United States of America',
+        countryLabel: 'Global',
+        language: 'English',
+        difficulty: 'All levels',
+        dur: 35,
+        freq: 'Weekly',
+        episodes: 1,
+        rating: 4.8,
+        gem: null,
+        growth: 'Imported',
+        topics: ['Podcast'],
+        desc: `Imported from your OPML feed (${it.websiteUrl || it.rssUrl}).`,
+        rssUrl: it.rssUrl,
+        websiteUrl: it.websiteUrl,
+      }));
+      setPods((prev) => {
+        const existingNames = new Set(prev.map((p) => p.name.toLowerCase()));
+        return [...newPods.filter((p) => !existingNames.has(p.name.toLowerCase())), ...prev];
+      });
+      setFollowing((prev) => {
+        const next = { ...prev };
+        newPods.forEach((p) => {
+          next[p.id] = true;
+        });
+        return next;
+      });
+      toast(`Imported ${newPods.length} podcasts from OPML`);
+      return newPods.length;
+    },
+    [toast]
+  );
+
+  const importLibraryBackup = useCallback(
+    (data) => {
+      if (!data || typeof data !== 'object') {
+        toast('Invalid backup JSON file');
+        return false;
+      }
+      if (Array.isArray(data.customPods) && data.customPods.length) {
+        setPods((prev) => {
+          const ids = new Set(prev.map((p) => p.id));
+          return [...data.customPods.filter((p) => !ids.has(p.id)), ...prev];
+        });
+      }
+      if (data.saved) setSaved((prev) => ({ ...prev, ...data.saved }));
+      if (data.following) setFollowing((prev) => ({ ...prev, ...data.following }));
+      if (Array.isArray(data.collections)) setCollections(data.collections);
+      if (data.vocab) setVocab((prev) => ({ ...prev, ...data.vocab }));
+      if (data.reviews) setReviews((prev) => ({ ...prev, ...data.reviews }));
+      toast('Library backup restored');
+      return true;
+    },
+    [toast]
+  );
+
+  const getPodRating = useCallback(
+    (targetPodId) => {
+      const pod = podById[targetPodId];
+      if (!pod) return '4.7';
+      const list = reviews[targetPodId];
+      if (!list || !list.length) return String(pod.rating);
+      const sum = list.reduce((acc, r) => acc + r.stars, 0);
+      // Blend baseline rating with new listener reviews
+      const avg = (pod.rating * 3 + sum) / (3 + list.length);
+      return avg.toFixed(1);
+    },
+    [podById, reviews]
+  );
+
+  // AI handlers
+  const sendChat = useCallback(
+    async (preset) => {
+      const text = (preset !== undefined ? preset : chatDraft).trim();
+      if (!text || chatBusy) return;
+      const ep = episodes[epId];
+      const pod = podById[ep.podId];
+      setChat((prev) => [...prev, { role: 'user', text }]);
+      setChatDraft('');
+      setChatBusy(true);
+      const ctx = `Podcast: ${pod.name}\nEpisode: ${ep.title}\nSummary: ${ep.summary}\nTakeaways:\n- ${ep.takeaways.join('\n- ')}\nTranscript:\n${ep.transcript.map((l) => `${l.who}: ${l.text}`).join('\n')}`;
+      const reply = await queryAiOrFallback({
+        system: 'You answer questions about ONE podcast episode using only the provided context. Be concise (2-4 sentences).',
+        prompt: `${ctx}\n\nQuestion: ${text}`,
+        fallbackFn: () => episodeReply(text, ep, pod),
+      });
+      setChat((prev) => [...prev, { role: 'bot', text: reply }]);
+      setChatBusy(false);
+    },
+    [chatDraft, chatBusy, episodes, epId, podById]
+  );
+
+  const sendAsst = useCallback(
+    async (preset) => {
+      const text = (preset !== undefined ? preset : asstDraft).trim();
+      if (!text || asstBusy) return;
+      setAsst((prev) => [...prev, { role: 'user', text }]);
+      setAsstDraft('');
+      setAsstBusy(true);
+      const scripted = assistantReply(text, pods);
+      const reply = await queryAiOrFallback({
+        system: 'You are Castly, a helpful podcast discovery assistant.',
+        prompt: `Catalog: ${pods.map((p) => p.name).join(', ')}\n\nUser: ${text}`,
+        fallbackFn: () => scripted.text,
+      });
+      setAsst((prev) => [...prev, { role: 'bot', text: reply, actionLabel: scripted.actionLabel, nav: scripted.nav }]);
+      setAsstBusy(false);
+    },
+    [asstDraft, asstBusy, pods]
+  );
+
+  const askCrossShow = useCallback(
+    async (preset) => {
+      const text = (preset !== undefined ? preset : crossQ).trim();
+      if (!text || crossBusy) return;
+      setCrossQ(text);
+      setCrossBusy(true);
+      setCrossAnswer('');
+      setCrossCites([]);
+      const local = synthesizeCrossShow(text, episodes, podById);
+      const sources = local.cites.map((c) => `${c.pod.name} — "${c.episode.title}": ${c.episode.takeaways.join('; ')}`).join('\n');
+      const answer = await queryAiOrFallback({
+        system: 'Synthesise across the provided podcast sources in 3-4 concise sentences.',
+        prompt: `Sources:\n${sources}\n\nQuestion: ${text}`,
+        fallbackFn: () => local.answer,
+      });
+      setCrossAnswer(answer);
+      setCrossCites(local.cites);
+      setCrossBusy(false);
+    },
+    [crossQ, crossBusy, episodes, podById]
+  );
+
+  // Story tour
+  const applyStory = useCallback(
+    (idx) => {
+      clearAllMediaTimers();
+      const step = STORY_STEPS[Math.max(0, Math.min(STORY_STEPS.length - 1, idx))];
+      setScreen(step.screen);
+      if (step.patch?.country !== undefined) setCountry(step.patch.country);
+      if (step.patch?.epId) setEpId(step.patch.epId);
+      if (step.patch?.feature !== undefined) setFeature(step.patch.feature);
+      if (step.query) {
+        setQuery(step.query);
+        setFilters(parseQuery(step.query));
+      }
+      scrollToTop();
+    },
+    [clearAllMediaTimers]
+  );
+
+  const openStory = useCallback(() => {
+    setStoryOpen(true);
+    setStoryStep(0);
+    applyStory(0);
+  }, [applyStory]);
+
+  const storyNav = useCallback(
+    (dir) => {
+      const next = Math.max(0, Math.min(STORY_STEPS.length - 1, storyStep + dir));
+      setStoryStep(next);
+      applyStory(next);
+    },
+    [storyStep, applyStory]
+  );
+
+  // Creator submission (with validation, optional RSS fetch & live insertion into catalog)
+  const submitCreatorShow = useCallback(async () => {
+    const cleanTitle = submitTitle.trim();
+    const cleanUrl = submitUrl.trim();
+    if (!cleanTitle || !cleanUrl) {
+      toast('Please enter both an RSS URL and a show title');
+      return false;
+    }
+    const rssMeta = await inspectRssFeed(cleanUrl);
+    const newId = `custom_${Date.now()}`;
+    const newEpId = `ep_${Date.now()}`;
+    const newPod = {
+      id: newId,
+      name: rssMeta?.title || cleanTitle,
+      host: userName.trim() || 'Independent Creator',
+      category: submitCat,
+      geo: 'United States of America',
+      countryLabel: 'Global',
+      language: 'English',
+      difficulty: 'Beginner',
+      dur: 30,
+      freq: 'Weekly',
+      episodes: rssMeta?.episodes?.length || 1,
+      rating: 4.9,
+      gem: 89,
+      growth: '+45%',
+      topics: [submitCat],
+      desc: rssMeta?.desc || `Submitted via Castly Creator Studio (${cleanUrl}).`,
+      rssUrl: cleanUrl,
+      websiteUrl: rssMeta?.websiteUrl || cleanUrl,
+    };
+    const parsedEps = rssMeta?.episodes?.length
+      ? rssMeta.episodes.map((ep, idx) => ({
+          id: `${newEpId}_${idx}`,
+          podId: newId,
+          title: ep.title,
+          date: ep.date,
+          dur: 1800,
+          listens: '1.2k',
+          difficulty: 'Beginner',
+          summary: ep.summary || `Episode of ${newPod.name}.`,
+          takeaways: ['Direct from creator RSS feed.'],
+          topics: [submitCat],
+          chapters: [{ t: '00:00', label: 'Intro', s: 0 }],
+          guests: [{ name: newPod.host, role: 'Host', mono: mono(newPod.host) || 'CR' }],
+          transcript: [{ who: newPod.host, text: ep.summary || `Welcome to ${newPod.name}.` }],
+          originalEpisodeUrl: ep.originalEpisodeUrl,
+          previewAudioUrl: ep.previewAudioUrl,
+        }))
+      : [
+          {
+            id: newEpId,
+            podId: newId,
+            title: `${newPod.name} — Pilot Episode`,
+            date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+            dur: 1800,
+            listens: '1.2k',
+            difficulty: 'Beginner',
+            summary: `Welcome episode for ${newPod.name} in ${submitCat}.`,
+            takeaways: ['Introduces the show thesis and listener format.', 'Available across Castly discovery and Topic Universe.'],
+            topics: [submitCat],
+            chapters: [{ t: '00:00', label: 'Intro', s: 0 }],
+            guests: [{ name: newPod.host, role: 'Host', mono: mono(newPod.host) || 'CR' }],
+            transcript: [{ who: newPod.host, text: `Welcome to ${newPod.name}! Thanks for discovering us on Castly.` }],
+            originalEpisodeUrl: newPod.websiteUrl,
+          },
+        ];
+
+    setPods((prev) => [newPod, ...prev]);
+    setEpisodes((prev) => {
+      const next = { ...prev };
+      parsedEps.forEach((e) => {
+        next[e.id] = e;
+      });
+      return next;
+    });
+    setPodEpisodesMap((prev) => ({ ...prev, [newId]: parsedEps.map((e) => e.id) }));
+    setCreatorPodId(newId);
+    setSubmitStep(0);
+    setSubmitUrl('');
+    setSubmitTitle('');
+    setCreatorTab('dashboard');
+    toast(`"${newPod.name}" is now live in your Creator Studio!`);
+    return true;
+  }, [submitTitle, submitUrl, submitCat, userName, toast]);
+
+  const updateCreatorProfile = useCallback(
+    ({ name, host, desc }) => {
+      setPods((prev) =>
+        prev.map((p) =>
+          p.id === creatorPodId
+            ? { ...p, name: name.trim() || p.name, host: host.trim() || p.host, desc: desc.trim() || p.desc }
+            : p
+        )
+      );
+      toast('Creator profile updated');
+    },
+    [creatorPodId, toast]
+  );
+
+  const value = {
+    pods,
+    podById,
+    episodes,
+    podEpisodesMap,
+    decoPod,
+    screen,
+    setScreen,
+    go,
+    openPod,
+    openEp,
+    openFeature,
+    query,
+    setQuery,
+    filters,
+    setFilters,
+    runSearch,
+    country,
+    setCountry,
+    podId,
+    epId,
+    feature,
+    setFeature,
+    saved,
+    toggleSave,
+    following,
+    toggleFollow,
+    done,
+    setDone,
+    collections,
+    toggleEpInCol,
+    createCollection,
+    renameCollection,
+    deleteCollection,
+    history,
+    reviews,
+    reviewDraft,
+    setReviewDraft,
+    reviewStars,
+    setReviewStars,
+    addReview,
+    deleteReview,
+    getPodRating,
+    importOpmlText,
+    importLibraryBackup,
+    liveEpisodesLoading,
+    signedIn,
+    setSignedIn,
+    userName,
+    setUserName,
+    userEmail,
+    setUserEmail,
+    authMode,
+    setAuthMode,
+    selectedPlan,
+    setSelectedPlan,
+    onbStep,
+    setOnbStep,
+    interests,
+    setInterests,
+    langsPref,
+    setLangsPref,
+    goals,
+    setGoals,
+    streak,
+    topicL1,
+    setTopicL1,
+    topicL2,
+    setTopicL2,
+    play,
+    togglePlay,
+    stopEpisodePlayer,
+    setPlaySpeed,
+    defaultSpeed,
+    setDefaultSpeed,
+    smartSkipEnabled,
+    setSmartSkipEnabled,
+    seekChapter,
+    seekTrack,
+    transcriptExpanded,
+    setTranscriptExpanded,
+    langId,
+    setLangId: (id) => {
+      clearAllMediaTimers();
+      setLangId(id);
+      setActiveLine(0);
+      setShowTrans(false);
+    },
+    langLevel,
+    setLangLevel: (lv) => {
+      clearAllMediaTimers();
+      setLangLevel(lv);
+      setActiveLine(0);
+      setShowTrans(false);
+    },
+    activeLine,
+    setActiveLine: (i) => {
+      clearAllMediaTimers();
+      setActiveLine(i);
+    },
+    showTrans,
+    setShowTrans,
+    lessonPlaying,
+    playLesson,
+    vocab,
+    toggleVocab: (term) =>
+      setVocab((prev) => {
+        const next = { ...prev };
+        if (next[term]) delete next[term];
+        else next[term] = true;
+        return next;
+      }),
+    mood,
+    setMood,
+    personId,
+    setPersonId,
+    debateId,
+    setDebateId,
+    rouletteId,
+    rouletteDisplay,
+    spinning,
+    spinRoulette,
+    cmpA,
+    setCmpA,
+    cmpB,
+    setCmpB,
+    notesEp,
+    setNotesEp,
+    notesChecks,
+    toggleNoteCheck: (idx) => setNotesChecks((p) => ({ ...p, [idx]: !p[idx] })),
+    cmpPodA,
+    setCmpPodA,
+    cmpPodB,
+    setCmpPodB,
+    explainEp,
+    setExplainEp,
+    explainLevel,
+    setExplainLevel,
+    audioEp,
+    setAudioEp: (id) => {
+      clearAllMediaTimers();
+      setAudioEp(id);
+      setAudioPos(0);
+    },
+    audioPos,
+    audioPlaying,
+    playAudioSum,
+    briefingPlaying,
+    briefingPos,
+    toggleBriefingPlay,
+    mpTopic,
+    setMpTopic,
+    radarFilter,
+    setRadarFilter,
+    topicAlerts,
+    setTopicAlerts,
+    joinedChallenges,
+    setJoinedChallenges,
+    eventRsvps,
+    setEventRsvps,
+    chat,
+    chatDraft,
+    setChatDraft,
+    chatBusy,
+    sendChat,
+    asst,
+    asstDraft,
+    setAsstDraft,
+    asstOpen,
+    setAsstOpen,
+    asstBusy,
+    sendAsst,
+    crossQ,
+    setCrossQ,
+    crossAnswer,
+    crossCites,
+    crossBusy,
+    askCrossShow,
+    libTab,
+    setLibTab,
+    colPickerOpen,
+    colPickerEp,
+    openColPicker: (id) => {
+      setColPickerEp(id);
+      setColPickerOpen(true);
+    },
+    closeColPicker: () => {
+      setColPickerOpen(false);
+      setColPickerEp(null);
+      setNewColName('');
+    },
+    newColName,
+    setNewColName,
+    bookings,
+    bookGuest: (guestId, note) => {
+      setBookings((prev) => ({ ...prev, [guestId]: { note, date: new Date().toLocaleDateString() } }));
+      toast('Booking request sent');
+    },
+    applications,
+    applyJob: (jobId, note) => {
+      setApplications((prev) => ({ ...prev, [jobId]: { note, date: new Date().toLocaleDateString() } }));
+      toast('Application submitted');
+    },
+    creatorPodId,
+    setCreatorPodId,
+    creatorTab,
+    setCreatorTab,
+    submitStep,
+    setSubmitStep,
+    submitUrl,
+    setSubmitUrl,
+    submitTitle,
+    setSubmitTitle,
+    submitCat,
+    setSubmitCat,
+    submitCreatorShow,
+    updateCreatorProfile,
+    storyOpen,
+    storyStep,
+    openStory,
+    closeStory: () => setStoryOpen(false),
+    storyNav,
+    gemsSort,
+    setGemsSort,
+    toastMsg,
+    toast,
+    shareItem,
+    mobileMenuOpen,
+    setMobileMenuOpen,
+  };
+
+  return <CastlyContext.Provider value={value}>{children}</CastlyContext.Provider>;
+}
+
+export function useCastly() {
+  const ctx = useContext(CastlyContext);
+  if (!ctx) throw new Error('useCastly must be used inside CastlyProvider');
+  return ctx;
+}
