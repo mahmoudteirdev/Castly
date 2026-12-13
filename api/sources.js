@@ -50,7 +50,7 @@ async function queryItunes(term, country, limit) {
   return (data?.results || []).map((item) => {
     const title = item.collectionName || item.trackName || 'Untitled Podcast';
     const host = item.artistName || 'Creator';
-    const desc = `${item.primaryGenreName || 'Podcast'} by ${host} (${item.trackCount || 0} episodes).`;
+    const genre = item.primaryGenreName || 'Podcast';
     return {
       id: `itunes_${item.collectionId}`,
       itunesId: item.collectionId,
@@ -58,10 +58,10 @@ async function queryItunes(term, country, limit) {
       sources: ['Apple Podcasts'],
       name: title,
       host,
-      category: item.primaryGenreName || 'Podcast',
+      category: genre,
       geo: item.country || country,
       countryLabel: item.country || country,
-      language: detectAndNormalizeLanguage({ rawLang: '', title, desc, host, countryIso: item.country || country }),
+      language: detectAndNormalizeLanguage({ rawLang: '', title, desc: genre, host, countryIso: item.country || country }),
       difficulty: 'All levels',
       dur: 35,
       freq: 'Series',
@@ -69,8 +69,8 @@ async function queryItunes(term, country, limit) {
       rating: 4.7,
       gem: null,
       growth: 'Live',
-      topics: Array.isArray(item.genres) ? item.genres.slice(0, 4) : [item.primaryGenreName || 'Podcast'],
-      desc,
+      topics: Array.isArray(item.genres) ? item.genres.slice(0, 4) : [genre],
+      desc: '',
       artworkUrl: item.artworkUrl600 || item.artworkUrl100 || '',
       appleUrl: item.collectionViewUrl || '',
       rssUrl: item.feedUrl || '',

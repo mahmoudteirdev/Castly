@@ -9,10 +9,10 @@ import { loadPersistedState, savePersistedState } from '../utils/storage';
 import { buildHash, parseHash } from '../utils/router';
 import { speakText, stopSpeech } from '../utils/audioEngine';
 import { assistantReply, episodeReply, queryAiOrFallback, synthesizeCrossShow } from '../utils/aiClient';
-import { inspectRssFeed, lookupLiveEpisodes } from '../utils/podcastApi';
+import { fetchAllPodcastEpisodes, inspectRssFeed, lookupLiveEpisodes } from '../utils/podcastApi';
 import { classifyEpisodeAccess } from '../utils/rssHelpers';
 import { parseOpml } from '../utils/opml';
-import { createTranslator } from '../i18n/translations';
+import { createTranslator, translateCategory } from '../i18n/translations';
 import { localizeCountry, localizeDuration, localizeFrequency, localizeGrowth, localizeLanguage } from '../utils/languageUtils';
 
 const CastlyContext = createContext(null);
@@ -184,6 +184,7 @@ export function CastlyProvider({ children }) {
   const htmlAudioRef = useRef(null);
   const htmlAudioEpRef = useRef(null);
   const pendingSeekRef = useRef(null);
+  const fullLoadedPodsRef = useRef(new Set());
 
   const podById = useMemo(() => {
     const map = {};
@@ -200,7 +201,12 @@ export function CastlyProvider({ children }) {
       const c = cover(idx >= 0 ? idx : 0);
       const displayName = lang === 'ar' && p.nameAr ? p.nameAr : p.name;
       const displayHost = lang === 'ar' && p.hostAr ? p.hostAr : p.host;
-      const displayDesc = lang === 'ar' && p.descAr ? p.descAr : p.desc;
+      const rawDesc = lang === 'ar' && p.descAr ? p.descAr : p.desc;
+      const displayDesc =
+        rawDesc ||
+        (lang === 'ar'
+          ? `${translateCategory('ar', p.category)} · ${displayHost} · ${p.episodes || 1} حلقة`
+          : `${p.category} · ${displayHost} (${p.episodes || 1} episodes)`);
       return {
         ...p,
         name: displayName,
@@ -302,13 +308,30 @@ export function CastlyProvider({ children }) {
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);
 
-  // Persist key user data to localStorage
+  // Persist key user data to localStorage (cap huge live episode dumps so quota stays safe)
   useEffect(() => {
+    const compactEpisodes = {};
+    const keepIds = new Set([
+      ...Object.keys(INITIAL_EPISODES),
+      ...history,
+      ...Object.keys(saved).filter((k) => k.startsWith('ep:')).map((k) => k.slice(3)),
+    ]);
+    collections.forEach((c) => c.items.forEach((id) => keepIds.add(id)));
+    Object.keys(episodes).forEach((id) => {
+      if (keepIds.has(id) || !episodes[id]?.isLive) {
+        compactEpisodes[id] = episodes[id];
+      }
+    });
+    const compactMap = {};
+    Object.keys(podEpisodesMap).forEach((pid) => {
+      compactMap[pid] = (podEpisodesMap[pid] || []).slice(0, 20);
+    });
+
     savePersistedState({
       lang,
       pods,
-      episodes,
-      podEpisodesMap,
+      episodes: compactEpisodes,
+      podEpisodesMap: compactMap,
       saved,
       following,
       done,
@@ -432,34 +455,14 @@ export function CastlyProvider({ children }) {
         setPodId(livePod.id);
         setScreen('podcast');
         scrollToTop();
-        if ((livePod.itunesId || livePod.rssUrl) && !podEpisodesMap[livePod.id]?.length) {
+        const existingIds = podEpisodesMap[livePod.id] || [];
+        const needsFull = !fullLoadedPodsRef.current.has(livePod.id) && existingIds.length < (livePod.episodes || 25);
+        if ((livePod.itunesId || livePod.rssUrl) && (existingIds.length === 0 || needsFull)) {
           setLiveEpisodesLoading(true);
-          const loader = livePod.itunesId
-            ? lookupLiveEpisodes(livePod.itunesId, livePod)
-            : inspectRssFeed(livePod.rssUrl).then((r) =>
-                (r?.episodes || []).map((ep, idx) => ({
-                  id: `rss_ep_${livePod.id}_${idx}`,
-                  podId: livePod.id,
-                  isLive: true,
-                  title: ep.title,
-                  date: ep.date,
-                  dur: ep.durationSec || 1800,
-                  listens: 'Live',
-                  difficulty: 'All levels',
-                  summary: ep.summary || `Episode of ${livePod.name}.`,
-                  takeaways: [ep.summary || `Available on ${livePod.name}.`],
-                  topics: livePod.topics || ['Podcast'],
-                  chapters: [{ t: '00:00', label: 'Start', s: 0 }],
-                  guests: [{ name: livePod.host || 'Host', role: 'Host', mono: 'H' }],
-                  transcript: [{ who: livePod.host || 'Show Notes', text: ep.summary || '' }],
-                  originalEpisodeUrl: ep.originalEpisodeUrl,
-                  previewAudioUrl: ep.previewAudioUrl,
-                  accessType: ep.accessType || classifyEpisodeAccess({ previewAudioUrl: ep.previewAudioUrl, isLive: true, title: ep.title, summary: ep.summary }),
-                }))
-              );
-          loader
+          fetchAllPodcastEpisodes(livePod)
             .then((eps) => {
               if (!eps.length) return;
+              fullLoadedPodsRef.current.add(livePod.id);
               setEpisodes((prev) => {
                 const next = { ...prev };
                 eps.forEach((e) => {
@@ -478,11 +481,14 @@ export function CastlyProvider({ children }) {
       setScreen('podcast');
       scrollToTop();
       const targetPod = podById[idOrObj];
-      if (targetPod?.itunesId && (!podEpisodesMap[idOrObj]?.length || podEpisodesMap[idOrObj].length <= 1)) {
+      const existingIds = podEpisodesMap[idOrObj] || [];
+      const needsFull = !fullLoadedPodsRef.current.has(idOrObj) && (existingIds.length <= 1 || existingIds.length < Math.min(200, targetPod?.episodes || 0));
+      if ((targetPod?.itunesId || targetPod?.rssUrl) && needsFull) {
         setLiveEpisodesLoading(true);
-        lookupLiveEpisodes(targetPod.itunesId, targetPod)
+        fetchAllPodcastEpisodes(targetPod)
           .then((eps) => {
             if (!eps.length) return;
+            fullLoadedPodsRef.current.add(idOrObj);
             setEpisodes((prev) => {
               const next = { ...prev };
               eps.forEach((e) => {

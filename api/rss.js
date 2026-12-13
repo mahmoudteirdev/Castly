@@ -26,7 +26,7 @@ export default async function handler(req, res) {
     const desc = pickTag(channelSection, 'description').replace(/<[^>]+>/g, ' ').trim();
     const channelLocked = /<podcast:locked[^>]*>\s*yes\s*<\/podcast:locked>/i.test(channelSection);
 
-    const itemBlocks = [...xml.matchAll(/<item[\s>]([\s\S]*?)<\/item>/gi)].slice(0, 15);
+    const itemBlocks = [...xml.matchAll(/<item[\s>]([\s\S]*?)<\/item>/gi)].slice(0, 1500);
     const episodes = itemBlocks.map((b, idx) => {
       const body = b[1];
       const epTitle = pickTag(body, 'title') || `Episode ${idx + 1}`;
@@ -34,7 +34,10 @@ export default async function handler(req, res) {
       const enclosureMatch = body.match(/<enclosure[^>]+url=["']([^"']+)["']/i);
       const previewAudioUrl = enclosureMatch ? enclosureMatch[1] : '';
       const durationSec = parseItunesDuration(pickTag(body, 'itunes:duration')) || 1800;
-      const summary = pickTag(body, 'description').replace(/<[^>]+>/g, ' ').trim().slice(0, 420);
+      const pubDateRaw = pickTag(body, 'pubDate');
+      const parsedMs = pubDateRaw ? Date.parse(pubDateRaw) : NaN;
+      const releaseMs = Number.isFinite(parsedMs) ? parsedMs : 0;
+      const summary = pickTag(body, 'description').replace(/<[^>]+>/g, ' ').trim().slice(0, 360);
       const accessType = classifyEpisodeAccess({
         previewAudioUrl,
         locked: channelLocked,
@@ -50,7 +53,9 @@ export default async function handler(req, res) {
         previewAudioUrl,
         durationSec,
         accessType,
-        date: pickTag(body, 'pubDate') || 'Recent',
+        releaseDate: pubDateRaw || '',
+        releaseMs,
+        date: pubDateRaw || 'Recent',
         summary,
       };
     });

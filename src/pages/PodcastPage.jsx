@@ -1,7 +1,8 @@
-import React from 'react';
-import { ExternalLink, Share2, Star, Trash2 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ExternalLink, Search, Share2, Star, Trash2 } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
 import { buildOriginalLinks } from '../utils/podcastApi';
+import { filterEpisodes, formatEpisodeDate, sortEpisodes } from '../utils/rssHelpers';
 import CoverArt from '../components/CoverArt';
 import { translateCategory } from '../i18n/translations';
 
@@ -40,24 +41,52 @@ export default function PodcastPage() {
   const isFollowing = !!following[pod.id];
   const isSaved = !!saved[`pod:${pod.id}`];
 
+  const [epSort, setEpSort] = useState('newest');
+  const [epQuery, setEpQuery] = useState('');
+  const [epLimit, setEpLimit] = useState(25);
+
+  useEffect(() => {
+    setEpQuery('');
+    setEpLimit(25);
+  }, [pod.id]);
+
   const epIds = podEpisodesMap[pod.id] || [];
-  const podEpisodes = epIds
-    .map((id, i) => {
-      const e = episodes[id];
-      if (!e) return null;
-      const epTitle = lang === 'ar' && e.titleAr ? e.titleAr : e.title;
-      const epSummary = lang === 'ar' && e.summaryAr ? e.summaryAr : e.summary;
-      return {
-        id,
-        num: String(epIds.length - i).padStart(2, '0'),
-        title: epTitle,
-        date: e.date,
-        durLabel: t('podcast.minUnit', { n: Math.round(e.dur / 60) }),
-        summary: epSummary,
-        originalEpisodeUrl: e.originalEpisodeUrl,
-      };
-    })
-    .filter(Boolean);
+  const allPodEpisodes = useMemo(
+    () =>
+      epIds
+        .map((id, idx) => {
+          const e = episodes[id];
+          if (!e) return null;
+          const epTitle = lang === 'ar' && e.titleAr ? e.titleAr : e.title;
+          const epSummary = lang === 'ar' && e.summaryAr ? e.summaryAr : e.summary;
+          return {
+            id,
+            idx,
+            title: epTitle,
+            dur: e.dur || 1800,
+            releaseDate: e.releaseDate || '',
+            releaseMs: e.releaseMs || 0,
+            date: formatEpisodeDate(e.date, e.releaseMs, lang),
+            durLabel: t('podcast.minUnit', { n: Math.round((e.dur || 1800) / 60) }),
+            summary: epSummary,
+            originalEpisodeUrl: e.originalEpisodeUrl,
+          };
+        })
+        .filter(Boolean),
+    [epIds, episodes, lang, t]
+  );
+
+  const sortedFilteredEpisodes = useMemo(() => {
+    const filtered = filterEpisodes(allPodEpisodes, epQuery);
+    const sorted = sortEpisodes(filtered, epSort);
+    return sorted.map((ep, i) => ({
+      ...ep,
+      num: String(epSort === 'oldest' ? i + 1 : sorted.length - i).padStart(2, '0'),
+    }));
+  }, [allPodEpisodes, epQuery, epSort]);
+
+  const podEpisodes = sortedFilteredEpisodes.slice(0, epLimit);
+  const remainingEps = Math.max(0, sortedFilteredEpisodes.length - podEpisodes.length);
 
   const podSimilar = pods
     .filter((p) => p.id !== pod.id && p.topics.some((tp) => pod.topics.includes(tp)))
@@ -167,7 +196,54 @@ export default function PodcastPage() {
 
       <section className="pa-container pa-split-aside" style={{ paddingTop: 32, paddingBottom: 48 }}>
         <div>
-          <h4 style={{ marginBottom: 14 }}>{t('podcast.episodesTitle')}</h4>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+            <h4 style={{ margin: 0 }}>
+              {t('podcast.episodesTitle')}
+              {allPodEpisodes.length > 0 ? ` (${sortedFilteredEpisodes.length})` : ''}
+            </h4>
+
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <div style={{ position: 'relative' }}>
+                <input
+                  className="input"
+                  aria-label={t('podcast.filterPlaceholder')}
+                  placeholder={t('podcast.filterPlaceholder')}
+                  value={epQuery}
+                  onChange={(e) => {
+                    setEpQuery(e.target.value);
+                    setEpLimit(25);
+                  }}
+                  style={{ width: 175, height: 34, fontSize: 13, paddingInlineStart: 28 }}
+                />
+                <Search
+                  size={13}
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    insetInlineStart: 9,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    color: 'var(--color-neutral-500)',
+                    pointerEvents: 'none',
+                  }}
+                />
+              </div>
+
+              <select
+                aria-label={t('podcast.sortLabel')}
+                className="input"
+                value={epSort}
+                onChange={(e) => setEpSort(e.target.value)}
+                style={{ width: 'auto', height: 34, fontSize: 13, padding: '0 10px' }}
+              >
+                <option value="newest">{t('podcast.sortNewest')}</option>
+                <option value="oldest">{t('podcast.sortOldest')}</option>
+                <option value="shortest">{t('podcast.sortShortest')}</option>
+                <option value="longest">{t('podcast.sortLongest')}</option>
+              </select>
+            </div>
+          </div>
+
           {liveEpisodesLoading && podEpisodes.length === 0 && (
             <p className="text-muted" style={{ fontSize: 14 }}>
               {t('podcast.loadingEpisodes')}
@@ -185,7 +261,7 @@ export default function PodcastPage() {
                   alignItems: 'center',
                 }}
               >
-                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15, color: 'var(--color-neutral-500)', width: 28, flex: 'none' }}>
+                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15, color: 'var(--color-neutral-500)', width: 34, flex: 'none' }}>
                   {ep.num}
                 </div>
                 <button
@@ -194,11 +270,11 @@ export default function PodcastPage() {
                   style={{ flex: 1, minWidth: 0, textAlign: 'start' }}
                   onClick={() => openEp(ep.id)}
                 >
-                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>{ep.title}</div>
+                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }} dir="auto">{ep.title}</div>
                   <div className="text-muted" style={{ fontSize: 13 }}>
                     {ep.date} · {ep.durLabel}
                   </div>
-                  <p className="card-body" style={{ margin: '6px 0 0' }}>
+                  <p className="card-body" style={{ margin: '6px 0 0' }} dir="auto">
                     {ep.summary}
                   </p>
                 </button>
@@ -221,6 +297,23 @@ export default function PodcastPage() {
               </div>
             ))}
           </div>
+
+          {!liveEpisodesLoading && sortedFilteredEpisodes.length === 0 && (
+            <p className="text-muted" style={{ fontSize: 14, padding: '16px 0' }}>
+              {epQuery ? t('podcast.noMatchEps') : t('podcast.noEpisodes')}
+            </p>
+          )}
+
+          {remainingEps > 0 && (
+            <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
+              <button type="button" className="btn btn-secondary" onClick={() => setEpLimit((n) => n + 25)}>
+                {t('podcast.showMoreEps', { n: Math.min(25, remainingEps), remaining: remainingEps })}
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={() => setEpLimit(sortedFilteredEpisodes.length)}>
+                {t('podcast.showAllEps', { count: sortedFilteredEpisodes.length })}
+              </button>
+            </div>
+          )}
 
           <div style={{ borderTop: '2px solid var(--color-divider)', marginTop: 28, paddingTop: 24 }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 16 }}>

@@ -154,4 +154,18 @@ describe('Castly App end-to-end UI flows', () => {
     expect(screen.getByText('Signal & Noise')).toBeInTheDocument();
     expect(screen.queryByText('فنجان مع عبدالرحمن أبومالح')).not.toBeInTheDocument();
   });
+
+  it('renders episode sorting & filter controls on PodcastPage', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Signal & Noise/i }));
+
+    const sortSelect = screen.getByLabelText('Sort');
+    expect(sortSelect).toBeInTheDocument();
+    fireEvent.change(sortSelect, { target: { value: 'shortest' } });
+    expect(sortSelect.value).toBe('shortest');
+
+    const filterInput = screen.getByLabelText('Filter episodes…');
+    fireEvent.change(filterInput, { target: { value: 'Agents' } });
+    expect(screen.getByText(/Agents/i)).toBeInTheDocument();
+  });
 });

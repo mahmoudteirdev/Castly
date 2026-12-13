@@ -41,3 +41,47 @@ export function classifyEpisodeAccess({ previewAudioUrl = '', locked = false, is
   }
   return 'tts';
 }
+
+export function sortEpisodes(list, mode = 'newest') {
+  if (!Array.isArray(list)) return [];
+  const copy = list.slice();
+  const timeOf = (ep) => {
+    if (typeof ep.releaseMs === 'number' && ep.releaseMs > 0) return ep.releaseMs;
+    const parsed = ep.releaseDate ? Date.parse(ep.releaseDate) : ep.date ? Date.parse(ep.date) : NaN;
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  const durOf = (ep) => (typeof ep.dur === 'number' && ep.dur > 0 ? ep.dur : 0);
+
+  if (mode === 'oldest') {
+    return copy.sort((a, b) => timeOf(a) - timeOf(b) || (b.idx ?? 0) - (a.idx ?? 0));
+  }
+  if (mode === 'shortest') {
+    return copy.sort((a, b) => durOf(a) - durOf(b));
+  }
+  if (mode === 'longest') {
+    return copy.sort((a, b) => durOf(b) - durOf(a));
+  }
+  // 'newest' default
+  return copy.sort((a, b) => timeOf(b) - timeOf(a) || (a.idx ?? 0) - (b.idx ?? 0));
+}
+
+export function filterEpisodes(list, query = '') {
+  if (!Array.isArray(list)) return [];
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return list;
+  return list.filter((ep) => `${ep.title || ''} ${ep.summary || ''}`.toLowerCase().includes(q));
+}
+
+export function formatEpisodeDate(rawDate, releaseMs, uiLang = 'en') {
+  const ms = typeof releaseMs === 'number' && releaseMs > 0 ? releaseMs : rawDate ? Date.parse(rawDate) : NaN;
+  if (!Number.isFinite(ms)) return rawDate || (uiLang === 'ar' ? 'حديث' : 'Recent');
+  try {
+    return new Date(ms).toLocaleDateString(uiLang === 'ar' ? 'ar-EG' : 'en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  } catch {
+    return rawDate || '';
+  }
+}

@@ -76,7 +76,7 @@ export async function searchLivePodcasts(term, { country = 'US', limit = 10, sig
   return list.map((item) => {
     const title = item.collectionName || item.trackName || 'Untitled Podcast';
     const host = item.artistName || 'Independent Creator';
-    const desc = `${item.primaryGenreName || 'Podcast'} by ${host} (${item.trackCount || 0} episodes).`;
+    const genre = item.primaryGenreName || 'Podcast';
     return {
       id: `itunes_${item.collectionId}`,
       itunesId: item.collectionId,
@@ -84,10 +84,10 @@ export async function searchLivePodcasts(term, { country = 'US', limit = 10, sig
       sources: ['Apple Podcasts'],
       name: title,
       host,
-      category: item.primaryGenreName || 'Podcast',
+      category: genre,
       geo: item.country || country,
       countryLabel: item.country || country,
-      language: detectAndNormalizeLanguage({ rawLang: '', title, desc, host, countryIso: item.country || country }),
+      language: detectAndNormalizeLanguage({ rawLang: '', title, desc: genre, host, countryIso: item.country || country }),
       difficulty: 'All levels',
       dur: 35,
       freq: 'Series',
@@ -95,8 +95,8 @@ export async function searchLivePodcasts(term, { country = 'US', limit = 10, sig
       rating: 4.7,
       gem: null,
       growth: 'Live',
-      topics: Array.isArray(item.genres) ? item.genres.slice(0, 4) : [item.primaryGenreName || 'Podcast'],
-      desc,
+      topics: Array.isArray(item.genres) ? item.genres.slice(0, 4) : [genre],
+      desc: '',
       artworkUrl: item.artworkUrl600 || item.artworkUrl100 || '',
       appleUrl: item.collectionViewUrl || '',
       rssUrl: item.feedUrl || '',
@@ -204,8 +204,8 @@ export async function fetchCountryTopCharts(countryIso = 'US', fallbackTerm = 'p
   return searchLivePodcasts(fallbackTerm, { country: hasAppleChart ? countryIso || 'US' : '', limit, signal });
 }
 
-export async function lookupLiveEpisodes(itunesId, pod) {
-  const url = `https://itunes.apple.com/lookup?id=${encodeURIComponent(itunesId)}&entity=podcastEpisode&limit=12`;
+export async function lookupLiveEpisodes(itunesId, pod, { limit = 200 } = {}) {
+  const url = `https://itunes.apple.com/lookup?id=${encodeURIComponent(itunesId)}&entity=podcastEpisode&limit=${limit}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`iTunes Lookup HTTP ${res.status}`);
   const data = await res.json();
@@ -213,12 +213,13 @@ export async function lookupLiveEpisodes(itunesId, pod) {
   const episodesOnly = results.filter((r) => r.wrapperType === 'podcastEpisode' || r.kind === 'podcast-episode');
 
   return episodesOnly.map((ep) => {
-    const cleanDesc = stripHtml(ep.description || ep.shortDescription || '') || `Episode of ${pod?.name || 'this podcast'}.`;
+    const cleanDesc = stripHtml(ep.description || ep.shortDescription || '') || '';
     const sentences = cleanDesc
-      .split(/(?<=[.!?])\s+/)
+      .split(/(?<=[.!?؟])\s+/)
       .map((s) => s.trim())
       .filter((s) => s.length > 15);
     const durSec = ep.trackTimeMillis ? Math.max(60, Math.round(ep.trackTimeMillis / 1000)) : 1800;
+    const releaseMs = ep.releaseDate ? Date.parse(ep.releaseDate) || 0 : 0;
     const dateStr = ep.releaseDate
       ? new Date(ep.releaseDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
       : 'Recent';
@@ -228,16 +229,18 @@ export async function lookupLiveEpisodes(itunesId, pod) {
       podId: pod?.id || `itunes_${itunesId}`,
       isLive: true,
       title: ep.trackName || 'Untitled Episode',
+      releaseDate: ep.releaseDate || '',
+      releaseMs,
       date: dateStr,
       dur: durSec,
       listens: 'Live',
       difficulty: pod?.difficulty || 'All levels',
       summary: cleanDesc.slice(0, 420),
-      takeaways: sentences.slice(0, 3).length ? sentences.slice(0, 3) : [cleanDesc.slice(0, 180)],
+      takeaways: sentences.slice(0, 3).length ? sentences.slice(0, 3) : cleanDesc ? [cleanDesc.slice(0, 180)] : [],
       topics: pod?.topics || ['Podcast'],
       chapters: [{ t: '00:00', label: 'Start', s: 0 }],
       guests: [{ name: pod?.host || 'Host', role: 'Podcast Host', mono: 'H' }],
-      transcript: [{ who: pod?.host || 'Show Notes', text: cleanDesc }],
+      transcript: cleanDesc ? [{ who: pod?.host || 'Show Notes', text: cleanDesc }] : [],
       originalEpisodeUrl: ep.trackViewUrl || pod?.appleUrl || '',
       previewAudioUrl: ep.episodeUrl || '',
       accessType: classifyEpisodeAccess({
@@ -258,4 +261,50 @@ export async function inspectRssFeed(rssUrl) {
   } catch {
     return null;
   }
+}
+
+export async function fetchAllPodcastEpisodes(pod) {
+  if (!pod) return [];
+  const tasks = [];
+  if (pod.rssUrl) {
+    tasks.push(inspectRssFeed(pod.rssUrl).catch(() => null));
+  } else {
+    tasks.push(Promise.resolve(null));
+  }
+  if (pod.itunesId) {
+    tasks.push(lookupLiveEpisodes(pod.itunesId, pod, { limit: 200 }).catch(() => []));
+  } else {
+    tasks.push(Promise.resolve([]));
+  }
+
+  const [rssData, itunesEps] = await Promise.all(tasks);
+  const rssEps = Array.isArray(rssData?.episodes)
+    ? rssData.episodes.map((ep, idx) => ({
+        id: `rss_ep_${pod.id}_${idx}`,
+        podId: pod.id,
+        isLive: true,
+        title: ep.title,
+        releaseDate: ep.releaseDate || '',
+        releaseMs: ep.releaseMs || 0,
+        date: ep.date,
+        dur: ep.durationSec || 1800,
+        listens: 'Live',
+        difficulty: pod.difficulty || 'All levels',
+        summary: ep.summary || '',
+        takeaways: ep.summary ? [ep.summary] : [],
+        topics: pod.topics || ['Podcast'],
+        chapters: [{ t: '00:00', label: 'Start', s: 0 }],
+        guests: [{ name: pod.host || 'Host', role: 'Host', mono: 'H' }],
+        transcript: ep.summary ? [{ who: pod.host || 'Show Notes', text: ep.summary }] : [],
+        originalEpisodeUrl: ep.originalEpisodeUrl || pod.appleUrl || '',
+        previewAudioUrl: ep.previewAudioUrl || '',
+        accessType: ep.accessType || classifyEpisodeAccess({ previewAudioUrl: ep.previewAudioUrl, isLive: true, title: ep.title, summary: ep.summary }),
+      }))
+    : [];
+
+  // Prefer whichever source returned the complete catalog (RSS gives 100% of feed even >200)
+  if (rssEps.length >= itunesEps.length && rssEps.length > 0) {
+    return rssEps;
+  }
+  return itunesEps;
 }

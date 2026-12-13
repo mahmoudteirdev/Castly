@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyEpisodeAccess, parseItunesDuration } from '../rssHelpers';
+import { classifyEpisodeAccess, filterEpisodes, formatEpisodeDate, parseItunesDuration, sortEpisodes } from '../rssHelpers';
 import { createTranslator } from '../../i18n/translations';
 
 describe('rssHelpers', () => {
@@ -27,5 +27,26 @@ describe('i18n translator', () => {
     expect(tEn('home.gemsScore', { score: 94 })).toBe('Gem score 94');
     expect(tAr('home.gemsScore', { score: 94 })).toBe('تقييم العمق 94');
     expect(tAr('nav.discover')).toBe('استكشف');
+  });
+});
+
+describe('episode sorting & filtering', () => {
+  const sample = [
+    { id: '1', title: 'Pilot Intro', summary: 'First chat', releaseMs: 1000, dur: 900 },
+    { id: '2', title: 'Deep AI Dive', summary: 'Long episode', releaseMs: 3000, dur: 3600 },
+    { id: '3', title: 'Quick Tip', summary: 'Short note', releaseMs: 2000, dur: 300 },
+  ];
+
+  it('sorts episodes by newest, oldest, shortest, and longest', () => {
+    expect(sortEpisodes(sample, 'newest').map((e) => e.id)).toEqual(['2', '3', '1']);
+    expect(sortEpisodes(sample, 'oldest').map((e) => e.id)).toEqual(['1', '3', '2']);
+    expect(sortEpisodes(sample, 'shortest').map((e) => e.id)).toEqual(['3', '1', '2']);
+    expect(sortEpisodes(sample, 'longest').map((e) => e.id)).toEqual(['2', '1', '3']);
+  });
+
+  it('filters episodes and formats Arabic/English dates', () => {
+    expect(filterEpisodes(sample, 'quick').map((e) => e.id)).toEqual(['3']);
+    expect(formatEpisodeDate('', Date.UTC(2026, 11, 9), 'en')).toContain('2026');
+    expect(formatEpisodeDate('', Date.UTC(2026, 11, 9), 'ar')).toContain('٢٠٢٦');
   });
 });
