@@ -1,8 +1,9 @@
-import React from 'react';
-import { ArrowRight, TrendingUp } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowRight, ExternalLink, TrendingUp } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
 import { ATLAS_TILE_KEYS, COUNTRY_STATS } from '../data/atlas';
 import { HOME_TOPICS, topicNorm } from '../data/topics';
+import { fetchCountryTopCharts } from '../utils/podcastApi';
 
 const EXAMPLE_CHIPS = [
   'I want to learn AI from beginner to advanced',
@@ -42,7 +43,20 @@ export default function HomePage() {
     ? `Because you follow ${interestList.slice(0, 2).join(' & ')}`
     : 'Popular with new listeners';
 
-  const trending = ['signal', 'operator', 'coldcases'].map((id) => decoPod(podById[id])).filter(Boolean);
+  const [liveTrending, setLiveTrending] = useState([]);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetchCountryTopCharts('US', 'technology startups science', { limit: 3, signal: ctrl.signal })
+      .then((list) => {
+        if (list.length) setLiveTrending(list.slice(0, 3));
+      })
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, []);
+
+  const curatedTrending = ['signal', 'operator', 'coldcases'].map((id) => decoPod(podById[id])).filter(Boolean);
+  const trending = liveTrending.length ? liveTrending.map(decoPod) : curatedTrending;
   const hiddenGems = pods
     .filter((p) => p.gem)
     .slice()
@@ -159,7 +173,10 @@ export default function HomePage() {
 
       <section className="pa-container" style={{ paddingTop: 36, paddingBottom: 36 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 8 }}>
-          <h3 style={{ margin: 0 }}>Trending now</h3>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+            <h3 style={{ margin: 0 }}>Trending now</h3>
+            {liveTrending.length > 0 && <span className="tag tag-accent">Live Charts</span>}
+          </div>
           <span className="text-muted" style={{ fontSize: 13 }}>
             Across 92 countries this week
           </span>
@@ -167,17 +184,22 @@ export default function HomePage() {
 
         <div className="pa-grid-3">
           {trending.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="card elev-sm pa-btn-reset"
-              style={{ textAlign: 'left' }}
-              onClick={() => openPod(item.id)}
-            >
-              <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                <div style={{ width: 60, height: 60, flex: 'none', display: 'grid', placeItems: 'center', background: item.coverBg }}>
-                  <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 20, color: item.coverFg }}>{item.mono}</span>
-                </div>
+            <div key={item.id} className="card elev-sm">
+              <button
+                type="button"
+                className="pa-btn-reset"
+                style={{ display: 'flex', gap: 12, alignItems: 'center', textAlign: 'left' }}
+                onClick={() => openPod(item.isLive ? item : item.id)}
+              >
+                {item.artworkUrl ? (
+                  <div className="grayscale" style={{ width: 60, height: 60, flex: 'none', overflow: 'hidden' }}>
+                    <img src={item.artworkUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  </div>
+                ) : (
+                  <div style={{ width: 60, height: 60, flex: 'none', display: 'grid', placeItems: 'center', background: item.coverBg }}>
+                    <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 20, color: item.coverFg }}>{item.mono}</span>
+                  </div>
+                )}
                 <div style={{ minWidth: 0 }}>
                   <div className="card-kicker">{item.category}</div>
                   <div className="card-title">{item.name}</div>
@@ -185,16 +207,27 @@ export default function HomePage() {
                     {item.host} · {item.countryLabel}
                   </div>
                 </div>
-              </div>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              </button>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                 <span className="tag tag-neutral">{item.difficulty}</span>
-                <span className="tag tag-neutral">{item.durLabel}</span>
+                <span className="tag tag-neutral">{item.isLive ? `${item.episodes} eps` : item.durLabel}</span>
                 <span className="tag tag-accent" style={{ gap: 4 }}>
                   <TrendingUp size={12} aria-hidden="true" />
                   {item.growth}
                 </span>
+                {item.appleUrl && (
+                  <a
+                    href={item.appleUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Open ${item.name} original podcast`}
+                    style={{ marginLeft: 'auto', color: 'var(--color-accent)', display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 800, textDecoration: 'none' }}
+                  >
+                    Original <ExternalLink size={11} aria-hidden="true" />
+                  </a>
+                )}
               </div>
-            </button>
+            </div>
           ))}
         </div>
       </section>

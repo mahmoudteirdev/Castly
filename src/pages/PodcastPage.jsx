@@ -70,11 +70,14 @@ export default function PodcastPage() {
   const links = buildOriginalLinks(pod);
   const primaryOriginalUrl = links.websiteUrl || links.appleUrl;
   const platforms = [
-    { label: 'Apple Podcasts', url: links.appleUrl },
     ...(links.websiteUrl ? [{ label: 'Official Website', url: links.websiteUrl }] : []),
-    ...(links.rssUrl ? [{ label: 'Official RSS Feed', url: links.rssUrl }] : []),
+    { label: 'Apple Podcasts', url: links.appleUrl },
     { label: 'Spotify', url: links.spotifyUrl },
     { label: 'YouTube', url: links.youtubeUrl },
+    { label: 'Pocket Casts', url: links.pocketCastsUrl },
+    { label: 'Overcast', url: links.overcastUrl },
+    { label: 'Podcast Index', url: links.podcastIndexUrl },
+    ...(links.rssUrl ? [{ label: 'Official RSS Feed', url: links.rssUrl }] : []),
   ];
 
   const hasCustomReviews = Array.isArray(reviews[pod.id]) && reviews[pod.id].length > 0;

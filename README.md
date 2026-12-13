@@ -37,11 +37,14 @@
 ```mermaid
 flowchart LR
   User["Listener / Browser"] --> App["Castly React SPA (Vite)"]
-  App -->|"Natural Search & Country Lookup"| ITunes["iTunes Search & Lookup API"]
+  App -->|"Multi-Source Search & Charts"| Sources["/api/sources & /api/charts"]
+  Sources --> Apple["Apple Podcasts + Top Charts"]
+  Sources --> PI["Podcast Index (4M+ Shows)"]
+  Sources --> Fyyd["Fyyd Open Directory"]
   App -->|"RSS Feed & Website Link"| RSS["/api/rss (Vercel Serverless)"]
-  App -->|"Episode Chat & Cross-Show AI"| AI["/api/ai (LLM or Grounded Fallback)"]
-  App -->|"Persist Library, Collections & Reviews"| Store[("localStorage")]
-  App -->|"Redirect to Original Show"| Original["Original Podcast Platforms (Apple / RSS / Spotify / YouTube)"]
+  App -->|"Optional Summary / Chat"| AI["/api/ai (LLM or Local Fallback)"]
+  App -->|"Persist Library & Preferences"| Store[("localStorage")]
+  App -->|"Redirect to Original Show"| Original["Official Site / Apple / Spotify / YouTube / RSS / Pocket Casts / Overcast"]
 ```
 
 ---
@@ -62,7 +65,7 @@ project:
 architecture:
   framework: React 18 + Vite 6
   visualization: D3.js + TopoJSON (world-atlas)
-  apis: iTunes Search & Lookup API + Vercel Serverless (/api/ai, /api/rss)
+  apis: Apple Search & Charts + Podcast Index + Fyyd + Vercel Serverless (/api/ai, /api/rss, /api/sources, /api/charts)
   persistence: Browser localStorage + OPML/JSON Import & Export
 
 key_capabilities:
@@ -132,6 +135,8 @@ cp .env.example .env.local
 
 | Variable | Description | Required |
 |---|---|---|
+| `PODCASTINDEX_KEY` | Free API key from `api.podcastindex.org` (4M+ shows) | Optional |
+| `PODCASTINDEX_SECRET` | Free API secret from `api.podcastindex.org` | Optional |
 | `GEMINI_API_KEY` | Google Gemini API key for `/api/ai` | Optional |
 | `OPENAI_API_KEY` | OpenAI API key for `/api/ai` | Optional |
 | `ANTHROPIC_API_KEY` | Anthropic API key for `/api/ai` | Optional |

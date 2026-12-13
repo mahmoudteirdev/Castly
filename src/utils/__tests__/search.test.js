@@ -4,7 +4,7 @@ import { INITIAL_EPISODES } from '../../data/episodes';
 import { computeResults, matchDur, parseQuery } from '../search';
 import { buildHash, parseHash } from '../router';
 import { episodeReply, explainText, synthesizeCrossShow } from '../aiClient';
-import { buildOriginalLinks } from '../podcastApi';
+import { buildOriginalLinks, deduplicateShows } from '../podcastApi';
 import { parseOpml } from '../opml';
 
 describe('search & query parsing', () => {
@@ -86,15 +86,32 @@ describe('AI fallback utilities', () => {
 });
 
 describe('original podcast routing & OPML parsing', () => {
-  it('builds verified original links for curated and live shows', () => {
+  it('builds verified original links across all major podcast platforms', () => {
     const liveLinks = buildOriginalLinks({
       name: 'Syntax',
+      itunesId: 1253186678,
       appleUrl: 'https://podcasts.apple.com/us/podcast/syntax/id1253186678',
       rssUrl: 'https://feed.syntax.fm/rss',
+      websiteUrl: 'https://syntax.fm',
     });
+    expect(liveLinks.websiteUrl).toBe('https://syntax.fm');
     expect(liveLinks.appleUrl).toBe('https://podcasts.apple.com/us/podcast/syntax/id1253186678');
     expect(liveLinks.rssUrl).toBe('https://feed.syntax.fm/rss');
     expect(liveLinks.spotifyUrl).toContain('open.spotify.com');
+    expect(liveLinks.youtubeUrl).toContain('youtube.com');
+    expect(liveLinks.pocketCastsUrl).toContain('pca.st');
+    expect(liveLinks.overcastUrl).toBe('https://overcast.fm/itunes1253186678');
+    expect(liveLinks.podcastIndexUrl).toContain('podcastindex.org');
+  });
+
+  it('deduplicates shows returned by multiple podcast sources and merges source tags', () => {
+    const apple = [{ name: 'Syntax', rssUrl: 'https://feed.syntax.fm/rss', appleUrl: 'https://apple.co/1', sources: ['Apple Podcasts'] }];
+    const fyyd = [{ name: 'Syntax', rssUrl: 'https://feed.syntax.fm/rss/', websiteUrl: 'https://syntax.fm', sources: ['Fyyd'] }];
+    const merged = deduplicateShows([apple, fyyd]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0].sources).toEqual(['Apple Podcasts', 'Fyyd']);
+    expect(merged[0].websiteUrl).toBe('https://syntax.fm');
+    expect(merged[0].appleUrl).toBe('https://apple.co/1');
   });
 
   it('parses OPML podcast subscriptions cleanly', () => {

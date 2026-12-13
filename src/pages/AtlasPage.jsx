@@ -4,7 +4,7 @@ import AtlasMap from '../components/AtlasMap';
 import { useCastly } from '../context/CastlyContext';
 import { ATLAS_QUICK_COUNTRIES, CITY_MAP, COUNTRY_STATS } from '../data/atlas';
 import { topicNorm } from '../data/topics';
-import { searchLivePodcasts } from '../utils/podcastApi';
+import { fetchCountryTopCharts } from '../utils/podcastApi';
 
 export default function AtlasPage() {
   const { pods, decoPod, country, setCountry, openPod, runSearch } = useCastly();
@@ -30,7 +30,7 @@ export default function AtlasPage() {
     const ctrl = new AbortController();
     const iso = COUNTRY_STATS[country]?.iso || 'US';
     const term = COUNTRY_STATS[country]?.topics?.[0] || COUNTRY_STATS[country]?.label || country;
-    searchLivePodcasts(term, { country: iso, limit: 3, signal: ctrl.signal })
+    fetchCountryTopCharts(iso, term, { limit: 4, signal: ctrl.signal })
       .then((list) => setLiveCountryPods(list))
       .catch(() => {});
     return () => ctrl.abort();

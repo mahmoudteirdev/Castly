@@ -3,7 +3,7 @@ import { ExternalLink } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
 import { FILTER_DIFFICULTIES, FILTER_DURATIONS, FILTER_LANGUAGES, FILTER_TOPICS } from '../data/topics';
 import { computeResults } from '../utils/search';
-import { buildOriginalLinks, searchLivePodcasts } from '../utils/podcastApi';
+import { buildOriginalLinks, searchAllSources } from '../utils/podcastApi';
 
 export default function SearchPage() {
   const { pods, decoPod, query, filters, setFilters, openPod } = useCastly();
@@ -21,7 +21,7 @@ export default function SearchPage() {
     }
     const ctrl = new AbortController();
     setLiveStatus('loading');
-    searchLivePodcasts(clean, { limit: 6, signal: ctrl.signal })
+    searchAllSources(clean, { limit: 8, signal: ctrl.signal })
       .then((list) => {
         setLiveResults(list);
         setLiveStatus('ready');
@@ -199,22 +199,26 @@ export default function SearchPage() {
                         <img src={livePod.artworkUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                       </div>
                     )}
-                    <button
-                      type="button"
-                      className="pa-btn-reset"
-                      style={{ flex: 1, minWidth: 0, textAlign: 'left' }}
-                      onClick={() => openPod(livePod)}
-                    >
-                      <div className="card-kicker">
-                        {livePod.category} · {livePod.host}
-                      </div>
-                      <div className="card-title" style={{ fontSize: 17 }}>
-                        {livePod.name}
-                      </div>
-                      <div className="card-meta">{livePod.episodes} episodes · Live directory</div>
-                    </button>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <button
+                        type="button"
+                        className="pa-btn-reset"
+                        style={{ width: '100%', textAlign: 'left' }}
+                        onClick={() => openPod(livePod)}
+                      >
+                        <div className="card-kicker">
+                          {livePod.category} · {livePod.host}
+                        </div>
+                        <div className="card-title" style={{ fontSize: 17 }}>
+                          {livePod.name}
+                        </div>
+                        <div className="card-meta" style={{ marginBottom: 4 }}>
+                          {livePod.episodes} episodes · {(livePod.sources || ['Live Directory']).join(' + ')}
+                        </div>
+                      </button>
+                    </div>
                     <a
-                      href={livePod.appleUrl}
+                      href={buildOriginalLinks(livePod).websiteUrl || buildOriginalLinks(livePod).appleUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn btn-primary"

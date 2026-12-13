@@ -7,12 +7,14 @@ Castly is a React SPA built with Vite and deployed on Vercel with serverless end
 ```mermaid
 flowchart LR
   User["Listener / Browser"] --> SPA["Castly React SPA (Vite + React 18)"]
-  SPA -->|"Natural Search & Country Lookup"| ITUNES["iTunes Search & Lookup API"]
+  SPA -->|"Multi-Source Search & Charts"| SRC["/api/sources & /api/charts"]
+  SRC --> ITUNES["Apple Podcasts & Top Charts (No Key)"]
+  SRC --> PI["Podcast Index 4M+ Shows (Free Key)"]
+  SRC --> FYYD["Fyyd Open Directory (No Key)"]
   SPA -->|"RSS Feed & Website Link"| RSS["/api/rss (Vercel Serverless)"]
-  SPA -->|"Episode Chat / Cross-Show AI"| AI["/api/ai (Gemini / OpenAI / Anthropic)"]
-  AI -->|"No Key Configured"| FALLBACK["Grounded Local Transcript Engine"]
+  SPA -->|"Optional Episode Summary / Chat"| AI["/api/ai (Gemini / OpenAI or Local Fallback)"]
   SPA -->|"Persist Library, Collections & Reviews"| LS[("localStorage")]
-  SPA -->|"Redirect to Original Podcast"| ORIG["Original Show & Episode Platforms"]
+  SPA -->|"Redirect to Original Podcast"| ORIG["Official Site / Apple / Spotify / YouTube / RSS / Pocket Casts / Overcast"]
 ```
 
 ---

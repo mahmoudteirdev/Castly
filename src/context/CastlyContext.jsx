@@ -357,9 +357,31 @@ export function CastlyProvider({ children }) {
         setPodId(livePod.id);
         setScreen('podcast');
         scrollToTop();
-        if (livePod.itunesId && !podEpisodesMap[livePod.id]?.length) {
+        if ((livePod.itunesId || livePod.rssUrl) && !podEpisodesMap[livePod.id]?.length) {
           setLiveEpisodesLoading(true);
-          lookupLiveEpisodes(livePod.itunesId, livePod)
+          const loader = livePod.itunesId
+            ? lookupLiveEpisodes(livePod.itunesId, livePod)
+            : inspectRssFeed(livePod.rssUrl).then((r) =>
+                (r?.episodes || []).map((ep, idx) => ({
+                  id: `rss_ep_${livePod.id}_${idx}`,
+                  podId: livePod.id,
+                  isLive: true,
+                  title: ep.title,
+                  date: ep.date,
+                  dur: 1800,
+                  listens: 'Live',
+                  difficulty: 'All levels',
+                  summary: ep.summary || `Episode of ${livePod.name}.`,
+                  takeaways: [ep.summary || `Available on ${livePod.name}.`],
+                  topics: livePod.topics || ['Podcast'],
+                  chapters: [{ t: '00:00', label: 'Start', s: 0 }],
+                  guests: [{ name: livePod.host || 'Host', role: 'Host', mono: 'H' }],
+                  transcript: [{ who: livePod.host || 'Show Notes', text: ep.summary || '' }],
+                  originalEpisodeUrl: ep.originalEpisodeUrl,
+                  previewAudioUrl: ep.previewAudioUrl,
+                }))
+              );
+          loader
             .then((eps) => {
               if (!eps.length) return;
               setEpisodes((prev) => {
