@@ -14,6 +14,7 @@ import { classifyEpisodeAccess } from '../utils/rssHelpers';
 import { parseOpml } from '../utils/opml';
 import { createTranslator, translateCategory } from '../i18n/translations';
 import { localizeCountry, localizeDuration, localizeFrequency, localizeGrowth, localizeLanguage } from '../utils/languageUtils';
+import { loadCloudUserState, saveCloudUserState, supabase } from '../utils/supabase';
 
 const CastlyContext = createContext(null);
 
@@ -67,6 +68,8 @@ export function CastlyProvider({ children }) {
   const [reviews, setReviews] = useState(() => persisted?.reviews || INITIAL_REVIEWS);
 
   // Auth & profile state
+  const [cloudUserId, setCloudUserId] = useState(null);
+  const cloudReadyRef = useRef(false);
   const [signedIn, setSignedIn] = useState(() => Boolean(persisted?.signedIn));
   const [userName, setUserName] = useState(() => persisted?.userName || '');
   const [userEmail, setUserEmail] = useState(() => persisted?.userEmail || '');
@@ -307,6 +310,72 @@ export function CastlyProvider({ children }) {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);
+
+  // Hydrate & listen to Supabase Auth session + cloud library sync
+  useEffect(() => {
+    if (!supabase) return undefined;
+    let active = true;
+
+    const applySession = async (session) => {
+      if (!active) return;
+      if (!session?.user) {
+        setCloudUserId(null);
+        cloudReadyRef.current = false;
+        return;
+      }
+      const user = session.user;
+      setCloudUserId(user.id);
+      setSignedIn(true);
+      if (user.email) setUserEmail(user.email);
+      const metaName = user.user_metadata?.full_name || user.email?.split('@')[0] || '';
+      if (metaName) setUserName(metaName);
+
+      const cloudState = await loadCloudUserState(user.id);
+      if (!active) return;
+      if (cloudState) {
+        if (cloudState.saved) setSaved((prev) => ({ ...prev, ...cloudState.saved }));
+        if (cloudState.following) setFollowing((prev) => ({ ...prev, ...cloudState.following }));
+        if (Array.isArray(cloudState.collections) && cloudState.collections.length) setCollections(cloudState.collections);
+        if (Array.isArray(cloudState.history) && cloudState.history.length) setHistory(cloudState.history);
+        if (cloudState.interests) setInterests((prev) => ({ ...prev, ...cloudState.interests }));
+        if (cloudState.langsPref) setLangsPref((prev) => ({ ...prev, ...cloudState.langsPref }));
+        if (cloudState.goals) setGoals((prev) => ({ ...prev, ...cloudState.goals }));
+        if (typeof cloudState.defaultSpeed === 'number') setDefaultSpeed(cloudState.defaultSpeed);
+        if (cloudState.lang === 'ar' || cloudState.lang === 'en') setLang(cloudState.lang);
+      }
+      cloudReadyRef.current = true;
+    };
+
+    supabase.auth.getSession().then(({ data }) => applySession(data?.session)).catch(() => {});
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      applySession(session);
+    });
+
+    return () => {
+      active = false;
+      sub?.subscription?.unsubscribe();
+    };
+  }, []);
+
+  // Debounced cloud library sync when authenticated with Supabase
+  useEffect(() => {
+    if (!supabase || !cloudUserId || !cloudReadyRef.current) return undefined;
+    const timer = setTimeout(() => {
+      saveCloudUserState(cloudUserId, {
+        lang,
+        saved,
+        following,
+        collections,
+        history,
+        interests,
+        langsPref,
+        goals,
+        streak,
+        defaultSpeed,
+      });
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [cloudUserId, lang, saved, following, collections, history, interests, langsPref, goals, streak, defaultSpeed]);
 
   // Persist key user data to localStorage (cap huge live episode dumps so quota stays safe)
   useEffect(() => {
@@ -1381,8 +1450,21 @@ export function CastlyProvider({ children }) {
     [creatorPodId, toast]
   );
 
+  const signOutUser = useCallback(async () => {
+    try {
+      if (supabase) await supabase.auth.signOut();
+    } catch {
+      // ignore
+    }
+    setCloudUserId(null);
+    cloudReadyRef.current = false;
+    setSignedIn(false);
+  }, []);
+
   const value = {
     lang,
+    cloudUserId,
+    signOutUser,
     setLang,
     toggleLang,
     t,

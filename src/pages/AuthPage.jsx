@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useCastly } from '../context/CastlyContext';
+import { supabase } from '../utils/supabase';
 
 export default function AuthPage() {
   const {
@@ -20,6 +21,8 @@ export default function AuthPage() {
 
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
 
   const isSignup = authMode === 'signup';
   const authTitle = isSignup
@@ -30,19 +33,70 @@ export default function AuthPage() {
       ? 'مرحباً بعودتك'
       : 'Welcome back';
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const emailClean = userEmail.trim();
     if (!emailClean || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailClean)) {
-      setError('Please enter a valid email address.');
+      setError(lang === 'ar' ? 'يرجى إدخال بريد إلكتروني صحيح.' : 'Please enter a valid email address.');
       return;
     }
     if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+      setError(lang === 'ar' ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.' : 'Password must be at least 6 characters.');
       return;
     }
     setError('');
+    setNotice('');
     const derivedName = userName.trim() || emailClean.split('@')[0];
+
+    if (supabase) {
+      setBusy(true);
+      try {
+        if (isSignup) {
+          const { data, error: authErr } = await supabase.auth.signUp({
+            email: emailClean,
+            password,
+            options: { data: { full_name: derivedName } },
+          });
+          if (authErr) {
+            setError(authErr.message);
+            return;
+          }
+          if (!data?.session) {
+            setNotice(
+              lang === 'ar'
+                ? 'تم إرسال رسالة تأكيد إلى بريدك الإلكتروني. فعّل الحساب ثم سجّل الدخول.'
+                : 'Confirmation link sent to your email. Verify your inbox, then sign in.'
+            );
+            return;
+          }
+          setUserName(derivedName);
+          setUserEmail(emailClean);
+          setSignedIn(true);
+          setOnbStep(0);
+          go('onboarding');
+          toast(lang === 'ar' ? 'تم إنشاء حسابك بنجاح' : `Account ready (${selectedPlan} plan)`);
+        } else {
+          const { data, error: authErr } = await supabase.auth.signInWithPassword({
+            email: emailClean,
+            password,
+          });
+          if (authErr) {
+            setError(authErr.message);
+            return;
+          }
+          const finalName = data?.user?.user_metadata?.full_name || derivedName;
+          setUserName(finalName);
+          setUserEmail(emailClean);
+          setSignedIn(true);
+          go('home');
+          toast(lang === 'ar' ? `أهلاً بعودتك، ${finalName}` : `Welcome back, ${finalName}`);
+        }
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
     setUserName(derivedName);
     setUserEmail(emailClean);
     setSignedIn(true);
@@ -178,11 +232,23 @@ export default function AuthPage() {
             </div>
           )}
 
-          <button type="submit" className="btn btn-primary btn-block">
-            {isSignup ? (lang === 'ar' ? 'إنشاء الحساب ←' : 'Create account →') : lang === 'ar' ? 'تسجيل الدخول ←' : 'Sign in →'}
+          {notice && (
+            <div role="status" style={{ color: 'var(--color-text)', background: 'var(--color-accent-100)', padding: '10px 12px', fontSize: 13, marginBottom: 14, fontWeight: 600 }}>
+              {notice}
+            </div>
+          )}
+
+          <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
+            {busy ? (lang === 'ar' ? 'جاري الاتصال…' : 'Connecting…') : isSignup ? (lang === 'ar' ? 'إنشاء الحساب ←' : 'Create account →') : lang === 'ar' ? 'تسجيل الدخول ←' : 'Sign in →'}
           </button>
           <p className="text-muted" style={{ fontSize: 12, marginTop: 16 }}>
-            Saved locally in your browser session.
+            {supabase
+              ? lang === 'ar'
+                ? 'حسابك ومكتبتك متزامنان سحابياً عبر Supabase.'
+                : 'Synced securely to your cloud account.'
+              : lang === 'ar'
+                ? 'محفوظ محلياً في جلسة المتصفح.'
+                : 'Saved locally in your browser session.'}
           </p>
         </form>
       </div>

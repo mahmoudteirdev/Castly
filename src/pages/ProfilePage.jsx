@@ -8,7 +8,8 @@ export default function ProfilePage() {
     t,
     userName,
     userEmail,
-    setSignedIn,
+    cloudUserId,
+    signOutUser,
     go,
     setOnbStep,
     streak,
@@ -82,16 +83,19 @@ export default function ProfilePage() {
               Member since 2026
             </div>
             <h1 style={{ color: 'var(--color-bg)', fontSize: 38, margin: '0 0 4px' }}>{displayName}</h1>
-            <div style={{ opacity: 0.72, fontSize: 14 }}>{userEmail || 'Local session'}</div>
+            <div style={{ opacity: 0.72, fontSize: 14 }}>
+              {userEmail || (lang === 'ar' ? 'جلسة محلية' : 'Local session')}
+              {cloudUserId ? (lang === 'ar' ? ' · مزامنة سحابية نشطة' : ' · Cloud sync active') : ''}
+            </div>
           </div>
           <button
             type="button"
             className="btn btn-secondary"
             style={{ borderColor: 'var(--color-neutral-500)', color: 'var(--color-bg)' }}
             onClick={() => {
-              setSignedIn(false);
+              signOutUser();
               go('home');
-              toast('Signed out');
+              toast(lang === 'ar' ? 'تم تسجيل الخروج' : 'Signed out');
             }}
           >
             {t('profile.signOut')}
