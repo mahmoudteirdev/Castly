@@ -110,7 +110,7 @@ export default function PodcastPage() {
 
           <div style={{ flex: 1, minWidth: 260 }}>
             <div style={{ color: 'var(--color-accent-400)', fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 8 }}>
-              {translateCategory(lang, pod.category)} · {pod.countryLabel} {pod.isLive ? `· ${t('podcast.liveDir')}` : ''}
+              {translateCategory(lang, pod.category)} · {pod.countryLabel}
             </div>
             <h1 dir="auto" style={{ color: 'var(--color-bg)', fontSize: 46, margin: '0 0 8px' }}>{pod.name}</h1>
             <p dir="auto" style={{ opacity: 0.78, maxWidth: 560, margin: '0 0 16px' }}>{pod.desc}</p>

@@ -224,7 +224,6 @@ export default function SearchPage() {
             <div style={{ marginTop: 32 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
                 <h4 style={{ margin: 0 }}>{t('search.liveTitle')}</h4>
-                <span className="tag tag-accent">{t('podcast.liveDir')}</span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {filteredLiveResults.map((livePod, idx) => {
@@ -247,7 +246,7 @@ export default function SearchPage() {
                         </div>
                         <div className="card-meta" style={{ marginBottom: 4, flexWrap: 'wrap' }}>
                           <span className="tag tag-neutral">{localizeLanguage(lang, livePod.language)}</span>
-                          <span>{livePod.episodes} · {(livePod.sources || ['Live Directory']).join(' + ')} · {localizeCountry(lang, livePod.countryLabel)}</span>
+                          <span>{livePod.episodes} {t('podcast.meta.episodes')} · {localizeCountry(lang, livePod.countryLabel)}</span>
                         </div>
                       </button>
                     </div>

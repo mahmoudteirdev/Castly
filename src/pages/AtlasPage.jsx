@@ -53,12 +53,12 @@ export default function AtlasPage() {
         <h2 style={{ margin: 0 }}>{t('atlas.kicker')}</h2>
         <div className="text-muted" style={{ fontSize: 14 }}>
           {lang === 'ar'
-            ? `${coveredCountriesCount} دولة مفهرسة بدقة · ${curatedTotalCount} برنامجاً منسّقاً + تصنيفات Apple و Podcast Index الحية`
-            : `${coveredCountriesCount} verified countries mapped · ${curatedTotalCount} curated shows + live Apple & Podcast Index feeds`}
+            ? `${coveredCountriesCount} دولة · القوائم الأسبوعية`
+            : `${coveredCountriesCount} countries · Weekly charts`}
         </div>
       </div>
       <p className="text-muted" style={{ fontSize: 15, marginBottom: 20, maxWidth: 680 }}>
-        {t('atlas.title')} — {t('atlas.sub')}
+        {t('atlas.sub')}
       </p>
 
       <div className="pa-atlas-layout">
@@ -68,27 +68,20 @@ export default function AtlasPage() {
           {country ? (
             <div>
               <div className="card-kicker" style={{ marginBottom: 2 }}>
-                {lang === 'ar' ? 'الدولة المختارة' : 'Selected region'}
+                {lang === 'ar' ? 'الدولة المختارة' : 'Selected country'}
               </div>
               <h3 style={{ margin: '0 0 4px' }}>{countryLabel}</h3>
               <div className="text-muted" style={{ fontSize: 13, marginBottom: 16 }}>
-                {cStat ? (lang === 'ar' ? cStat.langsAr : cStat.langs) : lang === 'ar' ? 'دليل إقليمي' : 'Regional directory'}
-                {' · '}
-                {cPods.length > 0
-                  ? `${cPods.length} ${lang === 'ar' ? 'منسّق' : 'curated'}`
-                  : lang === 'ar'
-                    ? '0 منسّق محلياً'
-                    : '0 locally curated'}
-                {liveCountryPods.length > 0 ? ` · ${liveCountryPods.length} ${lang === 'ar' ? 'حي' : 'live'}` : ''}
+                {cStat ? (lang === 'ar' ? cStat.langsAr : cStat.langs) : lang === 'ar' ? 'القوائم الإقليمية' : 'Regional shows'}
               </div>
 
               <div className="pa-grid-2-tight" style={{ marginBottom: 18 }}>
                 <div style={{ background: 'var(--color-bg)', padding: '10px 12px', border: '1px solid var(--color-divider)' }}>
-                  <div className="card-kicker">{lang === 'ar' ? 'برامج منسّقة' : 'Curated'}</div>
+                  <div className="card-kicker">{lang === 'ar' ? 'مختارات المحررين' : "Editor's Picks"}</div>
                   <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 20 }}>{cPods.length}</div>
                 </div>
                 <div style={{ background: 'var(--color-bg)', padding: '10px 12px', border: '1px solid var(--color-divider)' }}>
-                  <div className="card-kicker">{lang === 'ar' ? 'نتائج إقليمية حية' : 'Live feed'}</div>
+                  <div className="card-kicker">{lang === 'ar' ? 'الأكثر استماعاً' : 'Top Charts'}</div>
                   <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 20 }}>
                     {loadingLive ? '…' : liveCountryPods.length}
                   </div>
@@ -209,8 +202,8 @@ export default function AtlasPage() {
               {!loadingLive && cPods.length === 0 && liveCountryPods.length === 0 && (
                 <p className="text-muted" style={{ fontSize: 13, marginTop: 12 }}>
                   {lang === 'ar'
-                    ? 'لم تتوفر نتائج إقليمية مباشرة لهذه الدولة حالياً.'
-                    : 'No live regional directory results available for this country right now.'}
+                    ? 'لا توجد برامج مسجّلة لهذه الدولة حالياً.'
+                    : 'No shows loaded for this country right now.'}
                 </p>
               )}
 

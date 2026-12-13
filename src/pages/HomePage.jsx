@@ -95,7 +95,7 @@ export default function HomePage() {
         key: k,
         label: lang === 'ar' ? st.labelAr : st.label,
         sub: lang === 'ar' ? st.langsAr : st.langs,
-        badge: curatedInCountry > 0 ? `${curatedInCountry} ${lang === 'ar' ? 'منسّق' : 'curated'}` : st.hasAppleChart ? (lang === 'ar' ? 'تصنيف حي' : 'Live Chart') : (lang === 'ar' ? 'دليل حي' : 'Live'),
+        badge: curatedInCountry > 0 ? `${curatedInCountry} ${lang === 'ar' ? 'مختارة' : 'featured'}` : st.hasAppleChart ? (lang === 'ar' ? 'قوائم الأسبوع' : 'Weekly Charts') : (lang === 'ar' ? 'برامج الدولة' : 'Shows'),
       };
     })
     .filter(Boolean);
@@ -266,9 +266,7 @@ export default function HomePage() {
               {t('home.atlasTitleLine2')}
             </h2>
             <p style={{ opacity: 0.78, maxWidth: 420, fontSize: 16 }}>
-              {lang === 'ar'
-                ? `${Object.keys(COUNTRY_STATS).length} دولة مفهرسة بدقة جغرافية مع تصنيفات عربية وعالمية حية.`
-                : `${Object.keys(COUNTRY_STATS).length} countries mapped with live Apple Storefront charts and Podcast Index directories.`}
+              {t('home.atlasSub')}
             </p>
             <button type="button" className="btn btn-primary" style={{ marginTop: 20 }} onClick={() => go('map')}>
               {t('home.atlasBtn')}

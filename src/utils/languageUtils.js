@@ -185,9 +185,10 @@ const FREQ_AR = {
 };
 
 const GROWTH_AR = {
-  Live: 'مباشر',
-  'Top Chart': 'أعلى التصنيفات',
-  Imported: 'مستورد',
+  Live: 'رائج',
+  'Top Chart': 'الأكثر استماعاً',
+  Trending: 'الأكثر رواجاً',
+  Imported: 'مضاف',
 };
 
 /**

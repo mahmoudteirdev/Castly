@@ -140,16 +140,16 @@ export default function AtlasMap({ selectedCountry, onSelectCountry }) {
   const legend =
     lang === 'ar'
       ? [
-          { label: 'تصنيف حي + منسّق', color: 'var(--color-accent-600)' },
-          { label: 'مغطّى عربياً / منسّق', color: 'var(--color-accent-500)' },
-          { label: 'تصنيف Apple حي', color: 'var(--color-accent-300)' },
-          { label: 'انقر للاستكشاف', color: 'var(--color-neutral-300)' },
+          { label: 'مختارات وقوائم محلية', color: 'var(--color-accent-600)' },
+          { label: 'المشهد العربي', color: 'var(--color-accent-500)' },
+          { label: 'قوائم الدول', color: 'var(--color-accent-300)' },
+          { label: 'استكشف', color: 'var(--color-neutral-300)' },
         ]
       : [
-          { label: 'Live Chart + Curated', color: 'var(--color-accent-600)' },
-          { label: 'Curated / Arab Scene', color: 'var(--color-accent-500)' },
-          { label: 'Live Apple Storefront', color: 'var(--color-accent-300)' },
-          { label: 'Click to explore', color: 'var(--color-neutral-300)' },
+          { label: 'Featured & Charts', color: 'var(--color-accent-600)' },
+          { label: 'Arab Scene', color: 'var(--color-accent-500)' },
+          { label: 'Regional Charts', color: 'var(--color-accent-300)' },
+          { label: 'Explore', color: 'var(--color-neutral-300)' },
         ];
 
   return (
@@ -187,9 +187,9 @@ export default function AtlasMap({ selectedCountry, onSelectCountry }) {
             {hoverInfo.name}
             {hoverInfo.langs ? ` · ${hoverInfo.langs}` : ''}
             {hoverInfo.count > 0
-              ? ` · ${hoverInfo.count} ${lang === 'ar' ? 'منسّق' : 'curated'}`
+              ? ` · ${hoverInfo.count} ${lang === 'ar' ? 'برامج مختارة' : 'featured'}`
               : hoverInfo.hasLive
-                ? ` · ${lang === 'ar' ? 'متجر حي' : 'Live charts'}`
+                ? ` · ${lang === 'ar' ? 'قوائم الدول' : 'Top charts'}`
                 : ''}
           </div>
         )}
