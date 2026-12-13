@@ -6,7 +6,13 @@ const isTestMode = import.meta.env.MODE === 'test';
 
 export const supabase =
   !isTestMode && supabaseUrl && supabaseKey
-    ? createClient(supabaseUrl, supabaseKey)
+    ? createClient(supabaseUrl, supabaseKey, {
+        auth: {
+          flowType: 'pkce',
+          detectSessionInUrl: true,
+          persistSession: true,
+        },
+      })
     : null;
 
 export async function loadCloudUserState(userId) {
