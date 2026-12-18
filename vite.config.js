@@ -11,6 +11,7 @@ export default defineConfig({
           'vendor-icons': ['lucide-react'],
           'vendor-atlas': ['d3', 'topojson-client', 'world-atlas/countries-110m.json'],
           'vendor-three': ['three'],
+          'vendor-supabase': ['@supabase/supabase-js'],
         },
       },
     },

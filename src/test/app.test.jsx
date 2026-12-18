@@ -22,24 +22,24 @@ describe('Castly App end-to-end UI flows', () => {
     expect(screen.getByText('AI, Simply')).toBeInTheDocument();
   });
 
-  it('validates Auth sign in and preserves user greeting on Home', () => {
+  it('validates Auth sign in and preserves user greeting on Home', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    fireEvent.click(screen.getByRole('button', { name: /Sign in →/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Sign in →/i }));
     expect(screen.getByRole('alert')).toHaveTextContent(/valid email/i);
 
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'sara@castly.dev' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } });
     fireEvent.click(screen.getByRole('button', { name: /Sign in →/i }));
 
-    expect(screen.getByText(/Good to see you, sara\./i)).toBeInTheDocument();
+    expect(await screen.findByText(/Good to see you, sara\./i)).toBeInTheDocument();
   });
 
-  it('supports Library collection creation and deletion', () => {
+  it('supports Library collection creation and deletion', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Library/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Collections · 2/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Collections · 2/i }));
 
     const input = screen.getByLabelText('New collection name');
     fireEvent.change(input, { target: { value: 'Deep Tech Picks' } });
@@ -75,10 +75,10 @@ describe('Castly App end-to-end UI flows', () => {
     expect(screen.getByText('Highest level reached')).toBeInTheDocument();
   });
 
-  it('allows posting and deleting reviews on Podcast page', () => {
+  it('allows posting and deleting reviews on Podcast page', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Signal & Noise/i }));
-    expect(screen.getByText(/4\.9/i)).toBeInTheDocument();
+    expect(await screen.findByText(/4\.9/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Listen to Original Podcast/i })).toBeInTheDocument();
 
     const revInput = screen.getByLabelText('Write a review');
@@ -126,12 +126,13 @@ describe('Castly App end-to-end UI flows', () => {
     expect(document.documentElement.dir).toBe('ltr');
   });
 
-  it('renders episode player access badge and -15s/+15s controls', () => {
+  it('renders episode player access badge and -15s/+15s controls', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Signal & Noise/i }));
-    fireEvent.click(screen.getAllByRole('button', { name: /Open Player & AI/i })[0]);
+    const openBtns = await screen.findAllByRole('button', { name: /Open Player & AI/i });
+    fireEvent.click(openBtns[0]);
 
-    expect(screen.getByRole('button', { name: 'Rewind 15 seconds' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Rewind 15 seconds' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Forward 15 seconds' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mute audio' })).toBeInTheDocument();
     expect(screen.getByText(/AI Voice Brief/i)).toBeInTheDocument();
@@ -155,11 +156,11 @@ describe('Castly App end-to-end UI flows', () => {
     expect(screen.queryByText('فنجان مع عبدالرحمن أبومالح')).not.toBeInTheDocument();
   });
 
-  it('renders episode sorting & filter controls on PodcastPage', () => {
+  it('renders episode sorting & filter controls on PodcastPage', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Signal & Noise/i }));
 
-    const sortSelect = screen.getByLabelText('Sort');
+    const sortSelect = await screen.findByLabelText('Sort');
     expect(sortSelect).toBeInTheDocument();
     fireEvent.change(sortSelect, { target: { value: 'shortest' } });
     expect(sortSelect.value).toBe('shortest');

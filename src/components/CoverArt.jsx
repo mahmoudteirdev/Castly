@@ -19,6 +19,10 @@ export default function CoverArt({ artworkUrl, mono, coverBg, coverFg, size = 60
         <img
           src={artworkUrl}
           alt={alt}
+          width={size}
+          height={size}
+          loading="lazy"
+          decoding="async"
           style={{ width: '100%', height: '100%', objectFit: 'cover' }}
           onError={() => setImgFailed(true)}
         />
