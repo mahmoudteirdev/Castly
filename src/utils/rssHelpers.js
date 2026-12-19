@@ -72,6 +72,37 @@ export function filterEpisodes(list, query = '') {
   return list.filter((ep) => `${ep.title || ''} ${ep.summary || ''}`.toLowerCase().includes(q));
 }
 
+export function extractYouTubeId(input = '') {
+  const s = String(input || '');
+  if (!s) return '';
+  const patterns = [
+    /(?:https?:\/\/)?(?:www\.|m\.)?youtube\.com\/watch\?(?:[^"'\s<]*&)?v=([a-zA-Z0-9_-]{11})/i,
+    /(?:https?:\/\/)?(?:www\.)?youtu\.be\/([a-zA-Z0-9_-]{11})/i,
+    /(?:https?:\/\/)?(?:www\.)?youtube(?:-nocookie)?\.com\/embed\/([a-zA-Z0-9_-]{11})/i,
+    /(?:https?:\/\/)?(?:www\.)?youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/i,
+  ];
+  for (const re of patterns) {
+    const m = s.match(re);
+    if (m && m[1]) return m[1];
+  }
+  return '';
+}
+
+const VIDEO_EXT_RE = /\.(mp4|m4v|webm|mov|ogv)(?:[?#]|$)/i;
+
+export function detectMediaType({ enclosureType = '', url = '', contentType = '' } = {}) {
+  const mime = String(enclosureType || '').trim().toLowerCase();
+  const cType = String(contentType || '').trim().toLowerCase();
+  const cleanUrl = String(url || '').trim();
+  if (mime.startsWith('video/') || cType === 'video' || VIDEO_EXT_RE.test(cleanUrl)) {
+    return 'video';
+  }
+  if (mime.startsWith('audio/') || /^https?:\/\//i.test(cleanUrl)) {
+    return 'audio';
+  }
+  return 'none';
+}
+
 export function formatEpisodeDate(rawDate, releaseMs, uiLang = 'en') {
   const ms = typeof releaseMs === 'number' && releaseMs > 0 ? releaseMs : rawDate ? Date.parse(rawDate) : NaN;
   if (!Number.isFinite(ms)) return rawDate || (uiLang === 'ar' ? 'حديث' : 'Recent');

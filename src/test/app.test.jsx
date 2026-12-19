@@ -135,6 +135,7 @@ describe('Castly App end-to-end UI flows', () => {
     expect(await screen.findByRole('button', { name: 'Rewind 15 seconds' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Forward 15 seconds' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mute audio' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cast to TV or speaker' })).toBeInTheDocument();
     expect(screen.getByText(/AI Voice Brief/i)).toBeInTheDocument();
   });
 

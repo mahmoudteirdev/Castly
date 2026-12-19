@@ -1,4 +1,4 @@
-import { classifyEpisodeAccess, parseItunesDuration } from '../src/utils/rssHelpers.js';
+import { classifyEpisodeAccess, detectMediaType, extractYouTubeId, parseItunesDuration } from '../src/utils/rssHelpers.js';
 
 export default async function handler(req, res) {
   const feedUrl = String(req.query?.url || '').trim();
@@ -31,13 +31,22 @@ export default async function handler(req, res) {
       const body = b[1];
       const epTitle = pickTag(body, 'title') || `Episode ${idx + 1}`;
       const epLink = pickTag(body, 'link');
-      const enclosureMatch = body.match(/<enclosure[^>]+url=["']([^"']+)["']/i);
-      const previewAudioUrl = enclosureMatch ? enclosureMatch[1] : '';
+      const enclosureTagMatch = body.match(/<enclosure[^>]*>/i);
+      const enclosureTag = enclosureTagMatch ? enclosureTagMatch[0] : '';
+      const enclosureUrlMatch = enclosureTag.match(/url=["']([^"']+)["']/i);
+      const enclosureTypeMatch = enclosureTag.match(/type=["']([^"']+)["']/i);
+      const previewAudioUrl = enclosureUrlMatch ? enclosureUrlMatch[1] : '';
+      const enclosureType = enclosureTypeMatch ? enclosureTypeMatch[1] : '';
       const durationSec = parseItunesDuration(pickTag(body, 'itunes:duration')) || 1800;
       const pubDateRaw = pickTag(body, 'pubDate');
       const parsedMs = pubDateRaw ? Date.parse(pubDateRaw) : NaN;
       const releaseMs = Number.isFinite(parsedMs) ? parsedMs : 0;
-      const summary = pickTag(body, 'description').replace(/<[^>]+>/g, ' ').trim().slice(0, 360);
+      const rawDesc = pickTag(body, 'description');
+      const rawContent = pickTag(body, 'content:encoded');
+      const summary = rawDesc.replace(/<[^>]+>/g, ' ').trim().slice(0, 360);
+      const mediaType = detectMediaType({ enclosureType, url: previewAudioUrl });
+      const videoUrl = mediaType === 'video' ? previewAudioUrl : '';
+      const youtubeId = extractYouTubeId(`${epLink} ${rawDesc} ${rawContent}`);
       const accessType = classifyEpisodeAccess({
         previewAudioUrl,
         locked: channelLocked,
@@ -51,6 +60,10 @@ export default async function handler(req, res) {
         title: epTitle,
         originalEpisodeUrl: epLink || websiteUrl || feedUrl,
         previewAudioUrl,
+        enclosureType,
+        mediaType,
+        videoUrl,
+        youtubeId,
         durationSec,
         accessType,
         releaseDate: pubDateRaw || '',

@@ -1,4 +1,4 @@
-import { classifyEpisodeAccess } from './rssHelpers';
+import { classifyEpisodeAccess, detectMediaType, extractYouTubeId } from './rssHelpers';
 import { detectAndNormalizeLanguage } from './languageUtils';
 
 export function buildOriginalLinks(pod) {
@@ -243,6 +243,18 @@ export async function lookupLiveEpisodes(itunesId, pod, { limit = 200 } = {}) {
       transcript: cleanDesc ? [{ who: pod?.host || 'Show Notes', text: cleanDesc }] : [],
       originalEpisodeUrl: ep.trackViewUrl || pod?.appleUrl || '',
       previewAudioUrl: ep.episodeUrl || '',
+      mediaType: detectMediaType({
+        url: ep.episodeUrl || '',
+        contentType: ep.episodeContentType || '',
+      }),
+      videoUrl:
+        detectMediaType({
+          url: ep.episodeUrl || '',
+          contentType: ep.episodeContentType || '',
+        }) === 'video'
+          ? ep.episodeUrl || ''
+          : '',
+      youtubeId: extractYouTubeId(`${ep.trackViewUrl || ''} ${cleanDesc}`),
       accessType: classifyEpisodeAccess({
         previewAudioUrl: ep.episodeUrl || '',
         isLive: true,
@@ -298,6 +310,10 @@ export async function fetchAllPodcastEpisodes(pod) {
         transcript: ep.summary ? [{ who: pod.host || 'Show Notes', text: ep.summary }] : [],
         originalEpisodeUrl: ep.originalEpisodeUrl || pod.appleUrl || '',
         previewAudioUrl: ep.previewAudioUrl || '',
+        enclosureType: ep.enclosureType || '',
+        mediaType: ep.mediaType || detectMediaType({ enclosureType: ep.enclosureType, url: ep.previewAudioUrl }),
+        videoUrl: ep.videoUrl || (ep.mediaType === 'video' ? ep.previewAudioUrl || '' : ''),
+        youtubeId: ep.youtubeId || extractYouTubeId(`${ep.originalEpisodeUrl || ''} ${ep.summary || ''}`),
         accessType: ep.accessType || classifyEpisodeAccess({ previewAudioUrl: ep.previewAudioUrl, isLive: true, title: ep.title, summary: ep.summary }),
       }))
     : [];

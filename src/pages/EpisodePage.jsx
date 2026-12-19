@@ -1,7 +1,8 @@
-import React, { Suspense, lazy, useState } from 'react';
-import { Activity, Bookmark, ExternalLink, FolderPlus, Lock, Pause, Play, Radio, RotateCcw, RotateCw, Share2, Volume2, VolumeX } from 'lucide-react';
+import React, { Suspense, lazy, useRef, useState } from 'react';
+import { Activity, Bookmark, Cast, ExternalLink, FolderPlus, Lock, Pause, Play, Radio, RotateCcw, RotateCw, Share2, Video, Volume2, VolumeX } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
 const AudioVisualizer3D = lazy(() => import('../components/AudioVisualizer3D'));
+import VideoPlayer from '../components/VideoPlayer';
 import { topicNorm } from '../data/topics';
 import { buildOriginalLinks } from '../utils/podcastApi';
 import { classifyEpisodeAccess } from '../utils/rssHelpers';
@@ -11,6 +12,8 @@ import ErrorBoundary from '../components/ErrorBoundary';
 
 export default function EpisodePage() {
   const [show3DVis, setShow3DVis] = useState(true);
+  const [mediaView, setMediaView] = useState('video');
+  const videoElRef = useRef(null);
   const {
     lang,
     t,
@@ -23,6 +26,7 @@ export default function EpisodePage() {
     togglePlay,
     setPlaySpeed,
     toggleMute,
+    castActiveMedia,
     skipBy,
     smartSkipEnabled,
     setSmartSkipEnabled,
@@ -35,6 +39,7 @@ export default function EpisodePage() {
     openColPicker,
     shareItem,
     runSearch,
+    toast,
     chat,
     chatDraft,
     setChatDraft,
@@ -43,6 +48,8 @@ export default function EpisodePage() {
   } = useCastly();
 
   const ep = episodes[epId] || episodes.agents;
+  const hasVideo = Boolean(ep?.videoUrl || ep?.youtubeId);
+  const showingVideo = hasVideo && mediaView === 'video';
   const epPod = decoPod(podById[ep.podId]);
   const epTitle = lang === 'ar' && ep.titleAr ? ep.titleAr : ep.title;
   const epSummary = lang === 'ar' && ep.summaryAr ? ep.summaryAr : ep.summary;
@@ -98,12 +105,64 @@ export default function EpisodePage() {
                 {accessType === 'exclusive' ? <Lock size={12} aria-hidden="true" /> : <Radio size={12} aria-hidden="true" />}
                 <span>{accessBadgeText}</span>
               </span>
+              {hasVideo && (
+                <span className="tag tag-neutral" style={{ gap: 5, fontSize: 12, fontWeight: 700 }}>
+                  <Video size={12} aria-hidden="true" />
+                  <span>{t('episode.videoBadge')}</span>
+                </span>
+              )}
+              {hasVideo && (
+                <div style={{ display: 'inline-flex', border: '1px solid var(--color-divider)', marginInlineStart: 'auto' }}>
+                  <button
+                    type="button"
+                    className="pa-btn-reset"
+                    style={{
+                      padding: '4px 10px',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      background: showingVideo ? 'var(--color-text)' : 'var(--color-bg)',
+                      color: showingVideo ? 'var(--color-bg)' : 'var(--color-text)',
+                    }}
+                    onClick={() => setMediaView('video')}
+                  >
+                    {t('episode.watchVideo')}
+                  </button>
+                  <button
+                    type="button"
+                    className="pa-btn-reset"
+                    style={{
+                      padding: '4px 10px',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      background: !showingVideo ? 'var(--color-text)' : 'var(--color-bg)',
+                      color: !showingVideo ? 'var(--color-bg)' : 'var(--color-text)',
+                    }}
+                    onClick={() => setMediaView('audio')}
+                  >
+                    {t('episode.audioOnly')}
+                  </button>
+                </div>
+              )}
               {play.status === 'loading' && (
                 <span className="text-muted" style={{ fontSize: 12 }}>
                   {t('episode.loadingAudio')}
                 </span>
               )}
             </div>
+
+            {showingVideo && (
+              <VideoPlayer
+                videoUrl={ep.videoUrl}
+                youtubeId={ep.youtubeId}
+                poster={epPod.artworkUrl || ''}
+                title={epTitle}
+                lang={lang}
+                onMediaRef={(el) => {
+                  videoElRef.current = el;
+                }}
+                onToast={toast}
+              />
+            )}
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
               <button
@@ -213,9 +272,20 @@ export default function EpisodePage() {
                 <Activity size={13} aria-hidden="true" />
                 <span>{lang === 'ar' ? 'موجة 3D' : '3D Wave'}</span>
               </button>
+
+              <button
+                type="button"
+                className="pa-chip"
+                style={{ fontSize: 12 }}
+                aria-label={t('episode.castAria')}
+                onClick={() => castActiveMedia(showingVideo ? videoElRef.current : null)}
+              >
+                <Cast size={13} aria-hidden="true" />
+                <span>{t('episode.cast')}</span>
+              </button>
             </div>
 
-            {show3DVis && (
+            {show3DVis && !showingVideo && (
               <ErrorBoundary fallback={null}>
                 <Suspense fallback={null}>
                   <AudioVisualizer3D playing={play.playing} speed={play.speed} lang={lang} />

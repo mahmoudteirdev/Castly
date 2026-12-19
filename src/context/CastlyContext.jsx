@@ -11,6 +11,7 @@ import { speakText, stopSpeech } from '../utils/audioEngine';
 import { assistantReply, episodeReply, queryAiOrFallback, synthesizeCrossShow } from '../utils/aiClient';
 import { fetchAllPodcastEpisodes, inspectRssFeed, lookupLiveEpisodes } from '../utils/podcastApi';
 import { classifyEpisodeAccess } from '../utils/rssHelpers';
+import { promptCastMedia } from '../utils/castUtils';
 import { parseOpml } from '../utils/opml';
 import { createTranslator, translateCategory } from '../i18n/translations';
 import { localizeCountry, localizeDuration, localizeFrequency, localizeGrowth, localizeLanguage } from '../utils/languageUtils';
@@ -888,6 +889,26 @@ export function CastlyProvider({ children }) {
     });
   }, []);
 
+  const castActiveMedia = useCallback(
+    async (mediaOverride) => {
+      const target = mediaOverride || htmlAudioRef.current;
+      if (!target) {
+        toast(t('episode.castNoMedia'));
+        return false;
+      }
+      const res = await promptCastMedia(target);
+      if (res.ok) {
+        toast(t('episode.castOpened'));
+        return true;
+      }
+      if (res.reason === 'unsupported' || res.reason === 'error') {
+        toast(t('episode.castUnsupported'));
+      }
+      return false;
+    },
+    [t, toast]
+  );
+
   const seekChapter = useCallback((sec) => {
     pendingSeekRef.current = sec;
     if (htmlAudioRef.current && htmlAudioRef.current.readyState >= 1) {
@@ -1397,6 +1418,10 @@ export function CastlyProvider({ children }) {
           transcript: [{ who: newPod.host, text: ep.summary || `Welcome to ${newPod.name}.` }],
           originalEpisodeUrl: ep.originalEpisodeUrl,
           previewAudioUrl: ep.previewAudioUrl,
+          enclosureType: ep.enclosureType || '',
+          mediaType: ep.mediaType || 'audio',
+          videoUrl: ep.videoUrl || '',
+          youtubeId: ep.youtubeId || '',
           accessType: ep.accessType || classifyEpisodeAccess({ previewAudioUrl: ep.previewAudioUrl, isLive: true, title: ep.title, summary: ep.summary }),
         }))
       : [
@@ -1543,6 +1568,7 @@ export function CastlyProvider({ children }) {
     setPlaySpeed,
     setVolume,
     toggleMute,
+    castActiveMedia,
     skipBy,
     defaultSpeed,
     setDefaultSpeed,

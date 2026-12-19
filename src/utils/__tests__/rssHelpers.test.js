@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyEpisodeAccess, filterEpisodes, formatEpisodeDate, parseItunesDuration, sortEpisodes } from '../rssHelpers';
+import { classifyEpisodeAccess, detectMediaType, extractYouTubeId, filterEpisodes, formatEpisodeDate, parseItunesDuration, sortEpisodes } from '../rssHelpers';
 import { createTranslator } from '../../i18n/translations';
 
 describe('rssHelpers', () => {
@@ -48,5 +48,23 @@ describe('episode sorting & filtering', () => {
     expect(filterEpisodes(sample, 'quick').map((e) => e.id)).toEqual(['3']);
     expect(formatEpisodeDate('', Date.UTC(2026, 11, 9), 'en')).toContain('2026');
     expect(formatEpisodeDate('', Date.UTC(2026, 11, 9), 'ar')).toContain('٢٠٢٦');
+  });
+});
+
+describe('video detection helpers', () => {
+  it('detects video vs audio vs none accurately', () => {
+    expect(detectMediaType({ enclosureType: 'video/mp4', url: 'https://cdn.example.com/ep' })).toBe('video');
+    expect(detectMediaType({ url: 'https://cdn.example.com/ep.webm?token=1' })).toBe('video');
+    expect(detectMediaType({ contentType: 'video', url: 'https://cdn.example.com/stream' })).toBe('video');
+    expect(detectMediaType({ enclosureType: 'audio/mpeg', url: 'https://cdn.example.com/ep.mp3' })).toBe('audio');
+    expect(detectMediaType({ url: '' })).toBe('none');
+  });
+
+  it('extracts YouTube video IDs from watch, short, embed, and shorts URLs', () => {
+    expect(extractYouTubeId('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
+    expect(extractYouTubeId('https://youtu.be/dQw4w9WgXcQ?t=42')).toBe('dQw4w9WgXcQ');
+    expect(extractYouTubeId('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
+    expect(extractYouTubeId('https://www.youtube.com/shorts/dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
+    expect(extractYouTubeId('https://example.com/podcast')).toBe('');
   });
 });
