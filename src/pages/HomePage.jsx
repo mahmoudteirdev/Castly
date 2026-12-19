@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, ExternalLink, TrendingUp } from 'lucide-react';
+import { ArrowRight, ExternalLink, TrendingUp, Video } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
 import { ATLAS_TILE_KEYS_AR, ATLAS_TILE_KEYS_EN, COUNTRY_STATS } from '../data/atlas';
 import { HOME_TOPICS, topicNorm } from '../data/topics';
@@ -232,6 +232,12 @@ export default function HomePage() {
               </button>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                 <span className="tag tag-outline">{item.languageLabel || item.language}</span>
+                {item.hasVideo && (
+                  <span className="tag tag-neutral" style={{ gap: 4 }}>
+                    <Video size={11} aria-hidden="true" />
+                    <span>{t('episode.videoShort')}</span>
+                  </span>
+                )}
                 <span className="tag tag-neutral">{item.isLive ? t('home.epsShort', { n: item.episodes }) : item.durLabel}</span>
                 <span className="tag tag-accent" style={{ gap: 4 }}>
                   <TrendingUp size={12} aria-hidden="true" />

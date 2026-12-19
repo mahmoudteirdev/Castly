@@ -288,39 +288,49 @@ export async function fetchAllPodcastEpisodes(pod) {
   } else {
     tasks.push(Promise.resolve([]));
   }
+  if (pod.videoFeedUrl) {
+    tasks.push(inspectRssFeed(pod.videoFeedUrl).catch(() => null));
+  } else {
+    tasks.push(Promise.resolve(null));
+  }
 
-  const [rssData, itunesEps] = await Promise.all(tasks);
-  const rssEps = Array.isArray(rssData?.episodes)
-    ? rssData.episodes.map((ep, idx) => ({
-        id: `rss_ep_${pod.id}_${idx}`,
-        podId: pod.id,
-        isLive: true,
-        title: ep.title,
-        releaseDate: ep.releaseDate || '',
-        releaseMs: ep.releaseMs || 0,
-        date: ep.date,
-        dur: ep.durationSec || 1800,
-        listens: 'Live',
-        difficulty: pod.difficulty || 'All levels',
-        summary: ep.summary || '',
-        takeaways: ep.summary ? [ep.summary] : [],
-        topics: pod.topics || ['Podcast'],
-        chapters: [{ t: '00:00', label: 'Start', s: 0 }],
-        guests: [{ name: pod.host || 'Host', role: 'Host', mono: 'H' }],
-        transcript: ep.summary ? [{ who: pod.host || 'Show Notes', text: ep.summary }] : [],
-        originalEpisodeUrl: ep.originalEpisodeUrl || pod.appleUrl || '',
-        previewAudioUrl: ep.previewAudioUrl || '',
-        enclosureType: ep.enclosureType || '',
-        mediaType: ep.mediaType || detectMediaType({ enclosureType: ep.enclosureType, url: ep.previewAudioUrl }),
-        videoUrl: ep.videoUrl || (ep.mediaType === 'video' ? ep.previewAudioUrl || '' : ''),
-        youtubeId: ep.youtubeId || extractYouTubeId(`${ep.originalEpisodeUrl || ''} ${ep.summary || ''}`),
-        accessType: ep.accessType || classifyEpisodeAccess({ previewAudioUrl: ep.previewAudioUrl, isLive: true, title: ep.title, summary: ep.summary }),
-      }))
+  const [rssData, itunesEps, videoFeedData] = await Promise.all(tasks);
+  const mapRssEp = (ep, idx, prefix = 'rss_ep') => ({
+    id: `${prefix}_${pod.id}_${idx}`,
+    podId: pod.id,
+    isLive: true,
+    title: ep.title,
+    releaseDate: ep.releaseDate || '',
+    releaseMs: ep.releaseMs || 0,
+    date: ep.date,
+    dur: ep.durationSec || 1800,
+    listens: 'Live',
+    difficulty: pod.difficulty || 'All levels',
+    summary: ep.summary || '',
+    takeaways: ep.summary ? [ep.summary] : [],
+    topics: pod.topics || ['Podcast'],
+    chapters: [{ t: '00:00', label: 'Start', s: 0 }],
+    guests: [{ name: pod.host || 'Host', role: 'Host', mono: 'H' }],
+    transcript: ep.summary ? [{ who: pod.host || 'Show Notes', text: ep.summary }] : [],
+    originalEpisodeUrl: ep.originalEpisodeUrl || pod.appleUrl || '',
+    previewAudioUrl: ep.previewAudioUrl || '',
+    enclosureType: ep.enclosureType || '',
+    mediaType: ep.mediaType || detectMediaType({ enclosureType: ep.enclosureType, url: ep.previewAudioUrl }),
+    videoUrl: ep.videoUrl || (ep.mediaType === 'video' ? ep.previewAudioUrl || '' : ''),
+    youtubeId: ep.youtubeId || extractYouTubeId(`${ep.originalEpisodeUrl || ''} ${ep.summary || ''}`),
+    accessType: ep.accessType || classifyEpisodeAccess({ previewAudioUrl: ep.previewAudioUrl, isLive: true, title: ep.title, summary: ep.summary }),
+  });
+
+  const rssEps = Array.isArray(rssData?.episodes) ? rssData.episodes.map((ep, idx) => mapRssEp(ep, idx, 'rss_ep')) : [];
+  const videoEps = Array.isArray(videoFeedData?.episodes)
+    ? videoFeedData.episodes.filter((ep) => ep.videoUrl || ep.youtubeId).map((ep, idx) => mapRssEp(ep, idx, 'vid_ep'))
     : [];
 
-  // Prefer whichever source returned the complete catalog (RSS gives 100% of feed even >200)
-  if (rssEps.length >= itunesEps.length && rssEps.length > 0) {
-    return rssEps;
+  // Prefer whichever source returned the complete catalog; prepend verified video episodes when audio feed lacks video
+  const baseEps = rssEps.length >= itunesEps.length && rssEps.length > 0 ? rssEps : itunesEps;
+  const baseHasVideo = baseEps.some((ep) => ep.videoUrl || ep.youtubeId);
+  if (videoEps.length > 0 && !baseHasVideo) {
+    return [...videoEps, ...baseEps];
   }
-  return itunesEps;
+  return baseEps;
 }

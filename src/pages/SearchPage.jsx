@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Video } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
 import { FILTER_DIFFICULTIES, FILTER_DURATIONS, FILTER_LANGUAGES, FILTER_TOPICS } from '../data/topics';
 import { computeResults } from '../utils/search';
@@ -13,9 +13,11 @@ export default function SearchPage() {
   const { lang, t, pods, decoPod, query, filters, setFilters, openPod } = useCastly();
   const [liveResults, setLiveResults] = useState([]);
   const [liveStatus, setLiveStatus] = useState('idle');
+  const [videoOnly, setVideoOnly] = useState(false);
 
   const preferredLanguage = lang === 'ar' ? 'Arabic' : null;
-  const results = computeResults(pods, query, filters, { preferredLanguage }).map(decoPod);
+  const rawResults = computeResults(pods, query, filters, { preferredLanguage }).map(decoPod);
+  const results = videoOnly ? rawResults.filter((item) => item.hasVideo) : rawResults;
 
   useEffect(() => {
     const clean = String(query || '').trim();
@@ -75,7 +77,7 @@ export default function SearchPage() {
         {filteredLiveResults.length > 0 ? ` ${t('search.liveFound', { count: filteredLiveResults.length })}` : ''}
       </div>
 
-      {/* Explicit Arabic vs English Separation Tabs */}
+      {/* Explicit Arabic vs English Separation Tabs + Video Only filter */}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
         {scopeTabs.map((tab) => {
           const active = filters.language === tab.val;
@@ -91,6 +93,16 @@ export default function SearchPage() {
             </button>
           );
         })}
+        <button
+          type="button"
+          className={videoOnly ? 'btn btn-primary' : 'btn btn-secondary'}
+          style={{ fontSize: 13, padding: '7px 14px', gap: 6 }}
+          aria-pressed={videoOnly}
+          onClick={() => setVideoOnly((v) => !v)}
+        >
+          <Video size={14} aria-hidden="true" />
+          <span>{t('episode.videoOnly')}</span>
+        </button>
       </div>
 
       {detectedChips.length > 0 && (
@@ -198,6 +210,12 @@ export default function SearchPage() {
                     </p>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       <span className="tag tag-accent">{item.languageLabel || localizeLanguage(lang, item.language)}</span>
+                      {item.hasVideo && (
+                        <span className="tag tag-neutral" style={{ gap: 4 }}>
+                          <Video size={11} aria-hidden="true" />
+                          <span>{t('episode.videoShort')}</span>
+                        </span>
+                      )}
                       <span className="tag tag-neutral">{translateCategory(lang, item.difficulty)}</span>
                       <span className="tag tag-neutral">{item.durLabel}</span>
                       <span className="tag tag-outline">{item.episodes} {t('podcast.meta.episodes')}</span>

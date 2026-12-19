@@ -170,4 +170,16 @@ describe('Castly App end-to-end UI flows', () => {
     fireEvent.change(filterInput, { target: { value: 'Agents' } });
     expect(screen.getByText(/Agents/i)).toBeInTheDocument();
   });
+
+  it('filters Search results to Video Only podcasts', async () => {
+    render(<App />);
+    const discoverBtns = screen.getAllByRole('button', { name: 'Discover' });
+    fireEvent.click(discoverBtns[discoverBtns.length - 1]);
+    const videoBtn = await screen.findByRole('button', { name: 'Video Only' });
+    fireEvent.click(videoBtn);
+
+    expect(screen.getByText('This Week in Tech (Video)')).toBeInTheDocument();
+    expect(screen.getByText('بودكاست بدون ورق')).toBeInTheDocument();
+    expect(screen.queryByText('Cold Cases Daily')).not.toBeInTheDocument();
+  });
 });

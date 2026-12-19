@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Search, Share2, Star, Trash2 } from 'lucide-react';
+import { ExternalLink, Search, Share2, Star, Trash2, Video } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
 import { buildOriginalLinks } from '../utils/podcastApi';
 import { filterEpisodes, formatEpisodeDate, sortEpisodes } from '../utils/rssHelpers';
@@ -138,8 +138,14 @@ export default function PodcastPage() {
           />
 
           <div style={{ flex: 1, minWidth: 260 }}>
-            <div style={{ color: 'var(--color-accent-400)', fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 8 }}>
-              {translateCategory(lang, pod.category)} · {pod.countryLabel}
+            <div style={{ color: 'var(--color-accent-400)', fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span>{translateCategory(lang, pod.category)} · {pod.countryLabel}</span>
+              {pod.hasVideo && (
+                <span className="tag tag-accent" style={{ gap: 4, fontSize: 11, letterSpacing: 0, textTransform: 'none' }}>
+                  <Video size={11} aria-hidden="true" />
+                  <span>{t('episode.videoPodcast')}</span>
+                </span>
+              )}
             </div>
             <h1 dir="auto" style={{ color: 'var(--color-bg)', fontSize: 46, margin: '0 0 8px' }}>{pod.name}</h1>
             <p dir="auto" style={{ opacity: 0.78, maxWidth: 560, margin: '0 0 16px' }}>{pod.desc}</p>
@@ -270,7 +276,15 @@ export default function PodcastPage() {
                   style={{ flex: 1, minWidth: 0, textAlign: 'start' }}
                   onClick={() => openEp(ep.id)}
                 >
-                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }} dir="auto">{ep.title}</div>
+                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }} dir="auto">
+                    <span>{ep.title}</span>
+                    {(ep.videoUrl || ep.youtubeId) && (
+                      <span className="tag tag-accent" style={{ gap: 4, fontSize: 11, fontWeight: 700 }}>
+                        <Video size={11} aria-hidden="true" />
+                        <span>{t('episode.videoShort')}</span>
+                      </span>
+                    )}
+                  </div>
                   <div className="text-muted" style={{ fontSize: 13 }}>
                     {ep.date} · {ep.durLabel}
                   </div>
