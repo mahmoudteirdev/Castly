@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useCastly } from '../context/CastlyContext';
+import { createPhrase } from '../i18n/phrases';
 import { supabase } from '../utils/supabase';
 
 export default function AuthPage() {
@@ -18,6 +19,7 @@ export default function AuthPage() {
     go,
     toast,
   } = useCastly();
+  const tr = createPhrase(lang);
 
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -103,10 +105,10 @@ export default function AuthPage() {
     if (isSignup) {
       setOnbStep(0);
       go('onboarding');
-      toast(`Account ready (${selectedPlan} plan)`);
+      toast('Account ready ({plan} plan)', { plan: selectedPlan });
     } else {
       go('home');
-      toast(`Welcome back, ${derivedName}`);
+      toast('Welcome back, {name}', { name: derivedName });
     }
   };
 
@@ -142,30 +144,30 @@ export default function AuthPage() {
       <div className="pa-grid-2" style={{ gap: 0, border: '2px solid var(--color-text)' }}>
         <div style={{ background: 'var(--color-text)', color: 'var(--color-bg)', padding: 44 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 28 }}>
-            <span style={{ display: 'inline-grid', placeItems: 'center', width: 26, height: 26, background: 'var(--color-accent)', color: 'var(--color-bg)', fontSize: 15 }}>
+            <span style={{ display: 'inline-grid', placeItems: 'center', width: 26, height: 26, background: 'var(--color-accent)', color: 'var(--color-bg)', fontSize: 'var(--text-base)', fontWeight: 700 }}>
               C
             </span>
-            <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, letterSpacing: '0.02em' }}>CASTLY</span>
+            <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700 }}>CASTLY</span>
           </div>
-          <h2 style={{ color: 'var(--color-bg)', fontSize: 32, margin: '0 0 14px' }}>The Intelligence Layer for Podcasts.</h2>
-          <p style={{ opacity: 0.78, fontSize: 15, maxWidth: 340 }}>
-            Save what matters, follow people across shows, build learning paths, and let Castly find the episodes worth your time.
+          <h2 style={{ color: 'var(--color-bg)', fontSize: 'var(--text-xl)', margin: '0 0 14px' }}>{tr('The Intelligence Layer for Podcasts.')}</h2>
+          <p style={{ opacity: 0.78, fontSize: 'var(--text-base)', maxWidth: 340 }}>
+            {tr('Save what matters, follow people across shows, build learning paths, and let Castly find the episodes worth your time.')}
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 28 }}>
-            <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 14, opacity: 0.85 }}>
-              <span style={{ color: 'var(--color-accent-400)' }}>✦</span> Personalized discovery feed
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 'var(--text-base)', opacity: 0.85 }}>
+              {tr('Personalized discovery feed')}
             </div>
-            <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 14, opacity: 0.85 }}>
-              <span style={{ color: 'var(--color-accent-400)' }}>✦</span> Collections &amp; learning paths
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 'var(--text-base)', opacity: 0.85 }}>
+              {tr('Collections & learning paths')}
             </div>
-            <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 14, opacity: 0.85 }}>
-              <span style={{ color: 'var(--color-accent-400)' }}>✦</span> AI chat with any episode
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 'var(--text-base)', opacity: 0.85 }}>
+              {tr('AI chat with any episode')}
             </div>
           </div>
         </div>
 
         <form style={{ padding: 44 }} onSubmit={handleSubmit}>
-          <div style={{ display: 'flex', gap: 0, border: '2px solid var(--color-divider)', marginBottom: 24 }}>
+          <div style={{ display: 'flex', gap: 0, border: '1px solid var(--color-divider)', marginBottom: 24 }}>
             <button
               type="button"
               className="pa-btn-reset"
@@ -174,8 +176,8 @@ export default function AuthPage() {
                 textAlign: 'center',
                 padding: 10,
                 fontFamily: 'var(--font-heading)',
-                fontWeight: 800,
-                fontSize: 13,
+                fontWeight: 700,
+                fontSize: 'var(--text-sm)',
                 background: !isSignup ? 'var(--color-text)' : 'transparent',
                 color: !isSignup ? 'var(--color-bg)' : 'var(--color-text)',
               }}
@@ -194,8 +196,8 @@ export default function AuthPage() {
                 textAlign: 'center',
                 padding: 10,
                 fontFamily: 'var(--font-heading)',
-                fontWeight: 800,
-                fontSize: 13,
+                fontWeight: 700,
+                fontSize: 'var(--text-sm)',
                 background: isSignup ? 'var(--color-text)' : 'transparent',
                 color: isSignup ? 'var(--color-bg)' : 'var(--color-text)',
               }}
@@ -212,7 +214,7 @@ export default function AuthPage() {
 
           <button
             type="button"
-            className="btn btn-outline btn-block"
+            className="btn btn-secondary btn-block"
             disabled={busy}
             onClick={handleGoogleSignIn}
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 18 }}
@@ -228,7 +230,7 @@ export default function AuthPage() {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
             <div style={{ flex: 1, height: 1, background: 'var(--color-divider)' }} />
-            <span className="text-muted" style={{ fontSize: 12, fontWeight: 600 }}>
+            <span className="text-muted" style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>
               {lang === 'ar' ? 'أو بالبريد الإلكتروني' : 'or with email'}
             </span>
             <div style={{ flex: 1, height: 1, background: 'var(--color-divider)' }} />
@@ -242,7 +244,7 @@ export default function AuthPage() {
               <input
                 id="auth-name"
                 className="input"
-                placeholder="Alex Rivera"
+                placeholder={tr('Alex Rivera')}
                 value={userName}
                 onChange={(e) => setUserName(e.target.value)}
               />
@@ -278,13 +280,13 @@ export default function AuthPage() {
           </div>
 
           {error && (
-            <div role="alert" style={{ color: 'var(--color-accent-700)', fontSize: 13, marginBottom: 14, fontWeight: 600 }}>
+            <div role="alert" style={{ color: 'var(--color-accent-700)', fontSize: 'var(--text-sm)', marginBottom: 14, fontWeight: 600 }}>
               {error}
             </div>
           )}
 
           {notice && (
-            <div role="status" style={{ color: 'var(--color-text)', background: 'var(--color-accent-100)', padding: '10px 12px', fontSize: 13, marginBottom: 14, fontWeight: 600 }}>
+            <div role="status" style={{ color: 'var(--color-text)', background: 'var(--color-accent-100)', padding: '10px 12px', fontSize: 'var(--text-sm)', marginBottom: 14, fontWeight: 600 }}>
               {notice}
             </div>
           )}
@@ -292,7 +294,7 @@ export default function AuthPage() {
           <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
             {busy ? (lang === 'ar' ? 'جاري الاتصال…' : 'Connecting…') : isSignup ? (lang === 'ar' ? 'إنشاء الحساب ←' : 'Create account →') : lang === 'ar' ? 'تسجيل الدخول ←' : 'Sign in →'}
           </button>
-          <p className="text-muted" style={{ fontSize: 12, marginTop: 16 }}>
+          <p className="text-muted" style={{ fontSize: 'var(--text-sm)', marginTop: 16 }}>
             {supabase
               ? lang === 'ar'
                 ? 'حسابك ومكتبتك متزامنان سحابياً عبر Supabase.'

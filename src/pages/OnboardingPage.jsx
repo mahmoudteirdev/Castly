@@ -1,5 +1,7 @@
 import React from 'react';
 import { useCastly } from '../context/CastlyContext';
+import { createPhrase } from '../i18n/phrases';
+import { localizeLanguage } from '../utils/languageUtils';
 
 const INTEREST_OPTS = [
   'Artificial Intelligence', 'Startups', 'Science', 'Psychology', 'News', 'True Crime',
@@ -23,6 +25,7 @@ export default function OnboardingPage() {
     userName,
     go,
   } = useCastly();
+  const tr = createPhrase(lang);
 
   const toggleMap = (setter, key) => {
     setter((prev) => {
@@ -33,7 +36,7 @@ export default function OnboardingPage() {
     });
   };
 
-  const greetName = userName.trim().split(' ')[0] || 'friend';
+  const greetName = userName.trim().split(' ')[0] || tr('friend');
   const interestTags = Object.keys(interests);
 
   return (
@@ -44,14 +47,14 @@ export default function OnboardingPage() {
         ))}
       </div>
       <div className="card-kicker" style={{ marginBottom: 24 }}>
-        Step {onbStep + 1} of 4
+        {tr('Step {n} of 4', { n: onbStep + 1 })}
       </div>
 
       {onbStep === 0 && (
         <div>
-          <h1 style={{ fontSize: 36, margin: '0 0 8px' }}>What are you into?</h1>
-          <p className="text-muted" style={{ fontSize: 15, marginBottom: 24 }}>
-            Pick a few topics — we&apos;ll tune your feed around them.
+          <h1 style={{ fontSize: 'var(--text-xl)', margin: '0 0 8px' }}>{tr('What are you into?')}</h1>
+          <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 24 }}>
+            {tr("Pick a few topics — we'll tune your feed around them.")}
           </p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             {INTEREST_OPTS.map((t) => {
@@ -62,7 +65,7 @@ export default function OnboardingPage() {
                   type="button"
                   className="pa-chip"
                   style={{
-                    fontSize: 14,
+                    fontSize: 'var(--text-base)',
                     padding: '10px 16px',
                     borderColor: on ? 'var(--color-accent)' : 'var(--color-divider)',
                     background: on ? 'var(--color-accent-100)' : 'var(--color-surface)',
@@ -70,7 +73,7 @@ export default function OnboardingPage() {
                   }}
                   onClick={() => toggleMap(setInterests, t)}
                 >
-                  {t}
+                  {tr(t)}
                 </button>
               );
             })}
@@ -80,9 +83,9 @@ export default function OnboardingPage() {
 
       {onbStep === 1 && (
         <div>
-          <h1 style={{ fontSize: 36, margin: '0 0 8px' }}>Which languages?</h1>
-          <p className="text-muted" style={{ fontSize: 15, marginBottom: 24 }}>
-            We map 41 languages across 92 countries.
+          <h1 style={{ fontSize: 'var(--text-xl)', margin: '0 0 8px' }}>{tr('Which languages?')}</h1>
+          <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 24 }}>
+            {tr('We map 41 languages across 92 countries.')}
           </p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             {LANG_OPTS.map((l) => {
@@ -93,7 +96,7 @@ export default function OnboardingPage() {
                   type="button"
                   className="pa-chip"
                   style={{
-                    fontSize: 14,
+                    fontSize: 'var(--text-base)',
                     padding: '10px 16px',
                     borderColor: on ? 'var(--color-accent)' : 'var(--color-divider)',
                     background: on ? 'var(--color-accent-100)' : 'var(--color-surface)',
@@ -101,7 +104,7 @@ export default function OnboardingPage() {
                   }}
                   onClick={() => toggleMap(setLangsPref, l)}
                 >
-                  {l}
+                  {localizeLanguage(lang, l)}
                 </button>
               );
             })}
@@ -111,9 +114,9 @@ export default function OnboardingPage() {
 
       {onbStep === 2 && (
         <div>
-          <h1 style={{ fontSize: 36, margin: '0 0 8px' }}>What&apos;s your goal?</h1>
-          <p className="text-muted" style={{ fontSize: 15, marginBottom: 24 }}>
-            This shapes what Castly recommends first.
+          <h1 style={{ fontSize: 'var(--text-xl)', margin: '0 0 8px' }}>{tr("What's your goal?")}</h1>
+          <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 24 }}>
+            {tr('This shapes what Castly recommends first.')}
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {GOAL_OPTS.map((g) => {
@@ -124,7 +127,7 @@ export default function OnboardingPage() {
                   type="button"
                   className="pa-chip"
                   style={{
-                    fontSize: 15,
+                    fontSize: 'var(--text-base)',
                     padding: '14px 18px',
                     borderColor: on ? 'var(--color-accent)' : 'var(--color-divider)',
                     background: on ? 'var(--color-accent-100)' : 'var(--color-surface)',
@@ -132,7 +135,7 @@ export default function OnboardingPage() {
                   }}
                   onClick={() => toggleMap(setGoals, g)}
                 >
-                  {g}
+                  {tr(g)}
                 </button>
               );
             })}
@@ -142,17 +145,16 @@ export default function OnboardingPage() {
 
       {onbStep === 3 && (
         <div>
-          <div style={{ fontSize: 44, marginBottom: 8 }}>✦</div>
-          <h1 style={{ fontSize: 36, margin: '0 0 8px' }}>You&apos;re all set, {greetName}.</h1>
-          <p className="text-muted" style={{ fontSize: 15, marginBottom: 24 }}>
-            Your feed is tuned to your interests. You can change these anytime in your profile.
+          <h1 style={{ fontSize: 'var(--text-xl)', margin: '0 0 8px' }}>{tr("You're all set, {name}.", { name: greetName })}</h1>
+          <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 24 }}>
+            {tr('Your feed is tuned to your interests. You can change these anytime in your profile.')}
           </p>
           <div className="card">
-            <div className="card-kicker">Your interests</div>
+            <div className="card-kicker">{tr('Your interests')}</div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {(interestTags.length ? interestTags : ['No topics selected yet']).map((t) => (
                 <span key={t} className="tag tag-accent">
-                  {t}
+                  {tr(t)}
                 </span>
               ))}
             </div>

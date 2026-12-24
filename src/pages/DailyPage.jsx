@@ -68,35 +68,27 @@ export default function DailyPage() {
 
   return (
     <div className="pa-screen pa-page">
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-        <div>
-          <div className="card-kicker">{todayLabel}</div>
-          <h2 style={{ margin: 0 }}>{t('daily.title')}</h2>
-        </div>
-        <span className="text-muted" style={{ fontSize: 14 }}>
-          {t('daily.sub')}
-        </span>
-      </div>
-      <div className="hr" />
+      <h2 style={{ margin: 0 }}>{t('daily.title')}</h2>
+      <div className="text-muted" style={{ marginBottom: 32 }}>{todayLabel}</div>
 
       <div style={{ marginBottom: 32 }}>
-        <h4 style={{ marginBottom: 14 }}>{t('daily.recShows')}</h4>
+        <h3 style={{ marginBottom: 14 }}>{t('daily.recShows')}</h3>
         <div className="pa-grid-3">
           {dailyPods.map((item) => (
             <button
               key={item.id}
               type="button"
-              className="card elev-sm pa-btn-reset"
+              className="card pa-btn-reset"
               style={{ textAlign: 'start' }}
               onClick={() => openPod(item.id)}
             >
               <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                <div style={{ width: 52, height: 52, flex: 'none', display: 'grid', placeItems: 'center', background: item.coverBg }}>
-                  <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 18, color: item.coverFg }}>{item.mono}</span>
+                <div style={{ width: 72, height: 72, flex: 'none', display: 'grid', placeItems: 'center', background: item.coverBg }}>
+                  <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-md)', color: item.coverFg }}>{item.mono}</span>
                 </div>
                 <div>
-                  <div className="card-kicker">{translateCategory(lang, item.category)}</div>
-                  <div className="card-title">{item.name}</div>
+                  <div className="card-title" dir="auto">{item.name}</div>
+                  <div className="card-meta">{translateCategory(lang, item.category)}</div>
                 </div>
               </div>
               <p className="card-body">{item.reason}</p>
@@ -106,7 +98,7 @@ export default function DailyPage() {
       </div>
 
       <div style={{ marginBottom: 32 }}>
-        <h4 style={{ marginBottom: 14 }}>{t('daily.recEpisodes')}</h4>
+        <h3 style={{ marginBottom: 14 }}>{t('daily.recEpisodes')}</h3>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {dailyEps.map((ep) => (
             <button
@@ -123,12 +115,12 @@ export default function DailyPage() {
               }}
               onClick={() => openEp(ep.id)}
             >
-              <div style={{ width: 44, height: 44, flex: 'none', display: 'grid', placeItems: 'center', background: ep.coverBg }}>
-                <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 14, color: ep.coverFg }}>{ep.mono}</span>
+              <div style={{ width: 56, height: 56, flex: 'none', display: 'grid', placeItems: 'center', background: ep.coverBg }}>
+                <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)', color: ep.coverFg }}>{ep.mono}</span>
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15 }}>{ep.title}</div>
-                <div className="text-muted" style={{ fontSize: 13 }}>
+                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }} dir="auto">{ep.title}</div>
+                <div className="text-muted" style={{ fontSize: 'var(--text-sm)' }} dir="auto">
                   {ep.podName} · {ep.durLabel}
                 </div>
               </div>
@@ -144,7 +136,7 @@ export default function DailyPage() {
         <button
           type="button"
           className="card pa-btn-reset"
-          style={{ borderInlineStart: '3px solid var(--color-accent)', textAlign: 'start' }}
+          style={{ textAlign: 'start' }}
           onClick={() => openPod('ramallah')}
         >
           <div className="card-kicker">{lang === 'ar' ? 'جوهرة اليوم' : 'Hidden gem of the day'}</div>

@@ -1,19 +1,37 @@
+import { fetchPublic } from './_guard.js';
 import { classifyEpisodeAccess, detectMediaType, extractYouTubeId, parseItunesDuration } from '../src/utils/rssHelpers.js';
+
+/** Reads a feed; with `limit` it stops downloading once that many episodes have arrived. */
+async function readFeed(response, limit) {
+  if (!limit) return response.text();
+  const decoder = new TextDecoder();
+  let xml = '';
+  let count = 0;
+  for await (const bytes of response.body) {
+    const from = Math.max(0, xml.length - 6); // a closing tag can be split between two chunks
+    xml += decoder.decode(bytes, { stream: true });
+    count += (xml.slice(from).match(/<\/item>/gi) || []).length;
+    if (count >= limit) break;
+  }
+  return xml;
+}
 
 export default async function handler(req, res) {
   const feedUrl = String(req.query?.url || '').trim();
+  const limit = Math.min(1500, Math.max(0, parseInt(req.query?.limit, 10) || 0));
   if (!feedUrl || !/^https?:\/\//i.test(feedUrl)) {
     return res.status(400).json({ error: 'Valid http(s) RSS URL is required' });
   }
 
   try {
-    const response = await fetch(feedUrl, {
+    const response = await fetchPublic(feedUrl, {
+      signal: AbortSignal.timeout(20000),
       headers: { 'User-Agent': 'Castly/1.0 (+https://github.com/mahmoudteirdev/Castly)' },
     });
     if (!response.ok) {
       return res.status(502).json({ error: `Upstream RSS returned ${response.status}` });
     }
-    const xml = await response.text();
+    const xml = await readFeed(response, limit);
     const isAtom = /<feed[\s>]/i.test(xml) && /<entry[\s>]/i.test(xml);
     const channelSection = xml.split(isAtom ? /<entry[\s>]/i : /<item[\s>]/i)[0] || xml;
     const decodeCdata = (s) => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').trim();
@@ -60,7 +78,7 @@ export default async function handler(req, res) {
         };
       });
     } else {
-      const itemBlocks = [...xml.matchAll(/<item[\s>]([\s\S]*?)<\/item>/gi)].slice(0, 1500);
+      const itemBlocks = [...xml.matchAll(/<item[\s>]([\s\S]*?)<\/item>/gi)].slice(0, limit || 1500);
       episodes = itemBlocks.map((b, idx) => {
         const body = b[1];
         const epTitle = pickTag(body, 'title') || `Episode ${idx + 1}`;
@@ -108,6 +126,7 @@ export default async function handler(req, res) {
       });
     }
 
+    if (episodes.length) res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600');
     return res.status(200).json({ title, websiteUrl, desc, locked: channelLocked, episodes });
   } catch (err) {
     return res.status(502).json({ error: err.message });

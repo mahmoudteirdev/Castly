@@ -1,9 +1,10 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { Box, ExternalLink, Globe, Map as MapIcon } from 'lucide-react';
+import { ArrowSquareOut, Cube, MapTrifold } from '../components/icons';
 import AtlasMap from '../components/AtlasMap';
 import ErrorBoundary from '../components/ErrorBoundary';
 const AtlasGlobe3D = lazy(() => import('../components/AtlasGlobe3D'));
 import { useCastly } from '../context/CastlyContext';
+import { createPhrase } from '../i18n/phrases';
 import {
   ATLAS_QUICK_COUNTRIES_AR,
   ATLAS_QUICK_COUNTRIES_EN,
@@ -17,6 +18,7 @@ import { translateCategory } from '../i18n/translations';
 
 export default function AtlasPage() {
   const { lang, t, pods, decoPod, country, setCountry, openPod, runSearch } = useCastly();
+  const tr = createPhrase(lang);
   const [liveCountryPods, setLiveCountryPods] = useState([]);
   const [loadingLive, setLoadingLive] = useState(false);
   const [viewMode, setViewMode] = useState('3d');
@@ -51,7 +53,7 @@ export default function AtlasPage() {
   const curatedTotalCount = pods.length;
 
   return (
-    <div className="pa-screen" style={{ maxWidth: 1400, margin: '0 auto', padding: '28px 32px 56px' }}>
+    <div className="pa-screen pa-page" style={{ maxWidth: 1400 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 6 }}>
         <h2 style={{ margin: 0 }}>{t('atlas.kicker')}</h2>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -64,14 +66,14 @@ export default function AtlasPage() {
                 alignItems: 'center',
                 gap: 6,
                 padding: '6px 12px',
-                fontSize: 12,
+                fontSize: 'var(--text-sm)',
                 fontWeight: 700,
                 background: viewMode === '2d' ? 'var(--color-text)' : 'var(--color-bg)',
                 color: viewMode === '2d' ? 'var(--color-bg)' : 'var(--color-text)',
               }}
               onClick={() => setViewMode('2d')}
             >
-              <MapIcon size={13} aria-hidden="true" />
+              <MapTrifold size={16} aria-hidden="true" />
               <span>{lang === 'ar' ? 'خريطة 2D' : '2D Map'}</span>
             </button>
             <button
@@ -82,25 +84,25 @@ export default function AtlasPage() {
                 alignItems: 'center',
                 gap: 6,
                 padding: '6px 12px',
-                fontSize: 12,
+                fontSize: 'var(--text-sm)',
                 fontWeight: 700,
-                background: viewMode === '3d' ? 'var(--color-accent)' : 'var(--color-bg)',
+                background: viewMode === '3d' ? 'var(--color-text)' : 'var(--color-bg)',
                 color: viewMode === '3d' ? 'var(--color-bg)' : 'var(--color-text)',
               }}
               onClick={() => setViewMode('3d')}
             >
-              <Box size={13} aria-hidden="true" />
+              <Cube size={16} aria-hidden="true" />
               <span>{lang === 'ar' ? 'كرة أرضية 3D' : '3D Globe'}</span>
             </button>
           </div>
-          <div className="text-muted" style={{ fontSize: 14 }}>
+          <div className="text-muted" style={{ fontSize: 'var(--text-base)' }}>
             {lang === 'ar'
               ? `${coveredCountriesCount} دولة · القوائم الأسبوعية`
               : `${coveredCountriesCount} countries · Weekly charts`}
           </div>
         </div>
       </div>
-      <p className="text-muted" style={{ fontSize: 15, marginBottom: 20, maxWidth: 680 }}>
+      <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 20, maxWidth: 680 }}>
         {t('atlas.sub')}
       </p>
 
@@ -124,39 +126,23 @@ export default function AtlasPage() {
         <aside style={{ background: 'var(--color-surface)', padding: 22, minHeight: 520 }}>
           {country ? (
             <div>
-              <div className="card-kicker" style={{ marginBottom: 2 }}>
-                {lang === 'ar' ? 'الدولة المختارة' : 'Selected country'}
-              </div>
               <h3 style={{ margin: '0 0 4px' }}>{countryLabel}</h3>
-              <div className="text-muted" style={{ fontSize: 13, marginBottom: 16 }}>
+              <div className="text-muted" style={{ fontSize: 'var(--text-sm)', marginBottom: 16 }}>
                 {cStat ? (lang === 'ar' ? cStat.langsAr : cStat.langs) : lang === 'ar' ? 'القوائم الإقليمية' : 'Regional shows'}
               </div>
 
-              <div className="pa-grid-2-tight" style={{ marginBottom: 18 }}>
-                <div style={{ background: 'var(--color-bg)', padding: '10px 12px', border: '1px solid var(--color-divider)' }}>
-                  <div className="card-kicker">{lang === 'ar' ? 'مختارات المحررين' : "Editor's Picks"}</div>
-                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 20 }}>{cPods.length}</div>
-                </div>
-                <div style={{ background: 'var(--color-bg)', padding: '10px 12px', border: '1px solid var(--color-divider)' }}>
-                  <div className="card-kicker">{lang === 'ar' ? 'الأكثر استماعاً' : 'Top Charts'}</div>
-                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 20 }}>
-                    {loadingLive ? '…' : liveCountryPods.length}
-                  </div>
-                </div>
-              </div>
 
               {cStat && cStat.topics.length > 0 && (
                 <>
-                  <div className="card-kicker" style={{ marginBottom: 8 }}>
+                  <h4>
                     {t('atlas.topTopics')}
-                  </div>
+                  </h4>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 20 }}>
                     {cStat.topics.map((tp) => (
                       <button
                         key={tp}
                         type="button"
-                        className="tag tag-neutral pa-btn-reset"
-                        style={{ padding: '4px 10px' }}
+                        className="pa-chip"
                         onClick={() =>
                           runSearch(tp, {
                             topic: topicNorm(tp),
@@ -175,9 +161,9 @@ export default function AtlasPage() {
 
               {cPods.length > 0 && (
                 <>
-                  <div className="card-kicker" style={{ marginBottom: 8 }}>
+                  <h4>
                     {t('atlas.curatedFallback')}
-                  </div>
+                  </h4>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 16 }}>
                     {cPods.map((item) => (
                       <button
@@ -194,12 +180,12 @@ export default function AtlasPage() {
                         }}
                         onClick={() => openPod(item.id)}
                       >
-                        <div style={{ width: 38, height: 38, flex: 'none', display: 'grid', placeItems: 'center', background: item.coverBg }}>
-                          <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, color: item.coverFg }}>{item.mono}</span>
+                        <div style={{ width: 48, height: 48, flex: 'none', display: 'grid', placeItems: 'center', background: item.coverBg }}>
+                          <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-sm)', color: item.coverFg }}>{item.mono}</span>
                         </div>
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 14 }}>{item.name}</div>
-                          <div className="text-muted" style={{ fontSize: 12 }}>
+                          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }} dir="auto">{item.name}</div>
+                          <div className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
                             {translateCategory(lang, item.category)} · {localizeLanguage(lang, item.language)} · {localizeDuration(lang, item.dur)}
                           </div>
                         </div>
@@ -210,16 +196,16 @@ export default function AtlasPage() {
               )}
 
               {loadingLive && (
-                <p className="text-muted" style={{ fontSize: 13 }}>
+                <p className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
                   {t('atlas.loading')}
                 </p>
               )}
 
               {liveCountryPods.length > 0 && (
                 <div style={{ marginTop: 12 }}>
-                  <div className="card-kicker" style={{ marginBottom: 8 }}>
+                  <h4>
                     {t('atlas.liveDirTitle', { country: countryLabel })}
-                  </div>
+                  </h4>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     {liveCountryPods.map((lp) => (
                       <div
@@ -232,10 +218,10 @@ export default function AtlasPage() {
                           style={{ flex: 1, minWidth: 0, textAlign: 'start' }}
                           onClick={() => openPod(lp)}
                         >
-                          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-sm)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {lp.name}
                           </div>
-                          <div className="text-muted" style={{ fontSize: 11 }}>
+                          <div className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
                             {lp.host} · {localizeLanguage(lang, lp.language)}
                           </div>
                         </button>
@@ -244,10 +230,10 @@ export default function AtlasPage() {
                             href={lp.appleUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            aria-label={`Open ${lp.name} on original platform`}
+                            aria-label={tr('Open {name} on original platform', { name: lp.name })}
                             className="text-muted"
                           >
-                            <ExternalLink size={13} />
+                            <ArrowSquareOut size={16} />
                           </a>
                         )}
                       </div>
@@ -257,30 +243,23 @@ export default function AtlasPage() {
               )}
 
               {!loadingLive && cPods.length === 0 && liveCountryPods.length === 0 && (
-                <p className="text-muted" style={{ fontSize: 13, marginTop: 12 }}>
+                <p className="text-muted" style={{ fontSize: 'var(--text-sm)', marginTop: 12 }}>
                   {lang === 'ar'
                     ? 'لا توجد برامج مسجّلة لهذه الدولة حالياً.'
                     : 'No shows loaded for this country right now.'}
                 </p>
               )}
 
-              <button type="button" className="btn btn-ghost" style={{ marginTop: 16, fontSize: 12 }} onClick={() => setCountry(null)}>
+              <button type="button" className="btn btn-ghost" style={{ marginTop: 16, fontSize: 'var(--text-sm)' }} onClick={() => setCountry(null)}>
                 {lang === 'ar' ? '→ مسح اختيار الدولة' : '← Clear country selection'}
               </button>
             </div>
           ) : (
             <div style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', textAlign: 'start' }}>
-              <div style={{ marginBottom: 10, color: 'var(--color-accent)' }}>
-                <Globe size={34} aria-hidden="true" />
-              </div>
               <h4 style={{ margin: '0 0 6px' }}>{lang === 'ar' ? 'اختر دولة' : 'Pick a country'}</h4>
-              <p className="text-muted" style={{ fontSize: 14 }}>
+              <p className="text-muted" style={{ fontSize: 'var(--text-base)' }}>
                 {t('atlas.selectPrompt')}
               </p>
-              <div className="hr" style={{ margin: '20px 0' }} />
-              <div className="card-kicker" style={{ marginBottom: 10 }}>
-                {lang === 'ar' ? 'دول عربية وعالمية سريعة' : 'Quick jump'}
-              </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {quickCountries.map(([geo, label]) => (
                   <button key={geo} type="button" className="pa-chip" onClick={() => setCountry(geo)}>

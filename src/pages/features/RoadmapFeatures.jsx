@@ -1,9 +1,12 @@
 import React from 'react';
 import { useCastly } from '../../context/CastlyContext';
+import { createPhrase } from '../../i18n/phrases';
+import { localizeLanguage } from '../../utils/languageUtils';
 import { LEARNING_LEVELS } from '../../data/learning';
 
 export default function RoadmapFeature({ route }) {
   const {
+    lang,
     episodes,
     openEp,
     openPod,
@@ -24,6 +27,7 @@ export default function RoadmapFeature({ route }) {
     eventRsvps,
     setEventRsvps,
   } = useCastly();
+  const tr = createPhrase(lang);
 
   if (route === 'smartskip') {
     const skips = [
@@ -33,20 +37,20 @@ export default function RoadmapFeature({ route }) {
     ];
     return (
       <div className="pa-page" style={{ maxWidth: 860 }}>
-        <h2 style={{ margin: '0 0 4px' }}>Smart Skip</h2>
+        <h2 style={{ margin: '0 0 4px' }}>{tr('Smart Skip')}</h2>
         <p className="text-muted" style={{ marginBottom: 20 }}>
-          Auto-detected ads, intros, and tangents on &quot;How AI Agents Actually Work&quot; — saving 4m 55s.
+          {tr('Auto-detected ads, intros, and tangents on "How AI Agents Actually Work" — saving 4m 55s.')}
         </p>
-        <div style={{ border: '2px solid var(--color-text)', padding: 20 }}>
+        <div style={{ borderTop: '2px solid var(--color-text)' }}>
           {skips.map((s) => (
             <div key={s.seg} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid var(--color-divider)' }}>
               <div>
-                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800 }}>{s.label}</div>
-                <div className="text-muted" style={{ fontSize: 12 }}>
+                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700 }}>{tr(s.label)}</div>
+                <div className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
                   {s.seg}
                 </div>
               </div>
-              <span className="tag tag-accent">Skipped {s.saved}</span>
+              <span className="tag tag-accent">{tr('Skipped {time}', { time: tr(s.saved) })}</span>
             </div>
           ))}
           <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
@@ -58,17 +62,17 @@ export default function RoadmapFeature({ route }) {
                 openEp('agents');
               }}
             >
-              Listen with Smart Skip →
+              {tr('Listen with Smart Skip →')}
             </button>
             <button
               type="button"
               className="btn btn-secondary"
               onClick={() => {
                 setSmartSkipEnabled(!smartSkipEnabled);
-                toast(`Smart Skip ${!smartSkipEnabled ? 'enabled' : 'disabled'}`);
+                toast(!smartSkipEnabled ? 'Smart Skip enabled' : 'Smart Skip disabled');
               }}
             >
-              {smartSkipEnabled ? '✓ Smart Skip Active' : 'Enable Smart Skip'}
+              {tr(smartSkipEnabled ? '✓ Smart Skip Active' : 'Enable Smart Skip')}
             </button>
           </div>
         </div>
@@ -84,18 +88,18 @@ export default function RoadmapFeature({ route }) {
     ];
     return (
       <div className="pa-page" style={{ maxWidth: 920 }}>
-        <h2 style={{ margin: '0 0 4px' }}>Podcast Time Machine</h2>
+        <h2 style={{ margin: '0 0 4px' }}>{tr('Podcast Time Machine')}</h2>
         <p className="text-muted" style={{ marginBottom: 24 }}>
-          How Artificial Intelligence &amp; Agents were discussed over five years.
+          {tr('How Artificial Intelligence & Agents were discussed over five years.')}
         </p>
         <div className="pa-grid-3-tight">
           {eras.map((e) => (
             <div key={e.year} style={{ background: 'var(--color-bg)', padding: 22 }}>
-              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 32, color: 'var(--color-accent)' }}>{e.year}</div>
-              <div className="card-kicker" style={{ margin: '8px 0' }}>
+              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-md)' }}>{e.year}</div>
+              <div className="card-kicker" style={{ margin: '8px 0' }} dir="auto">
                 {e.show}
               </div>
-              <p style={{ margin: 0, fontSize: 15 }}>{e.thesis}</p>
+              <p style={{ margin: 0, fontSize: 'var(--text-base)' }}>{tr(e.thesis)}</p>
             </div>
           ))}
         </div>
@@ -107,25 +111,27 @@ export default function RoadmapFeature({ route }) {
     const isClips = route === 'clips';
     return (
       <div className="pa-page" style={{ maxWidth: 860 }}>
-        <h2 style={{ margin: '0 0 4px' }}>{isClips ? 'Castly Clips' : 'Podcast Moments'}</h2>
+        <h2 style={{ margin: '0 0 4px' }}>{tr(isClips ? 'Castly Clips' : 'Podcast Moments')}</h2>
         <p className="text-muted" style={{ marginBottom: 20 }}>
-          {isClips
-            ? 'Shareable audio highlights extracted from top episodes.'
-            : 'The single highest-signal 60 seconds from each episode.'}
+          {tr(
+            isClips
+              ? 'Shareable audio highlights extracted from top episodes.'
+              : 'The single highest-signal 60 seconds from each episode.'
+          )}
         </p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {['agents', 'startups', 'llm'].map((id) => {
             const ep = episodes[id];
             return (
-              <div key={id} className="card elev-sm">
-                <div className="card-kicker">{ep.title}</div>
-                <p style={{ margin: 0, fontSize: 15 }}>&ldquo;{ep.transcript[0]?.text}&rdquo;</p>
+              <div key={id} className="card">
+                <div className="card-kicker" dir="auto">{ep.title}</div>
+                <p style={{ margin: 0, fontSize: 'var(--text-base)' }} dir="auto">&ldquo;{ep.transcript[0]?.text}&rdquo;</p>
                 <div style={{ display: 'flex', gap: 10 }}>
                   <button type="button" className="btn btn-primary" onClick={() => openEp(id)}>
-                    Play moment →
+                    {tr('Play moment →')}
                   </button>
                   <button type="button" className="btn btn-secondary" onClick={() => toast('Clip link copied')}>
-                    Share clip
+                    {tr('Share clip')}
                   </button>
                 </div>
               </div>
@@ -144,9 +150,9 @@ export default function RoadmapFeature({ route }) {
     ];
     return (
       <div className="pa-page" style={{ maxWidth: 860 }}>
-        <h2 style={{ margin: '0 0 4px' }}>Listening Speed Intelligence</h2>
+        <h2 style={{ margin: '0 0 4px' }}>{tr('Listening Speed Intelligence')}</h2>
         <p className="text-muted" style={{ marginBottom: 20 }}>
-          Recommended playback speed per show based on speech density and your goals.
+          {tr('Recommended playback speed per show based on speech density and your goals.')}
         </p>
         <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
           {[0.9, 1, 1.25, 1.5].map((sp) => {
@@ -162,7 +168,7 @@ export default function RoadmapFeature({ route }) {
                 }}
                 onClick={() => {
                   setPlaySpeed(sp);
-                  toast(`Default playback speed set to ${label}`);
+                  toast('Default playback speed set to {speed}', { speed: label });
                 }}
               >
                 {label}
@@ -173,10 +179,10 @@ export default function RoadmapFeature({ route }) {
         <div className="pa-grid-3">
           {suggestions.map((s) => (
             <div key={s.show} className="card">
-              <div className="card-kicker">{s.lang}</div>
-              <div className="card-title">{s.show}</div>
-              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 28, color: 'var(--color-accent)' }}>{s.ideal}</div>
-              <p className="card-body">{s.reason}</p>
+              <div className="card-kicker">{localizeLanguage(lang, s.lang)}</div>
+              <div className="card-title" dir="auto">{s.show}</div>
+              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-md)' }}>{s.ideal}</div>
+              <p className="card-body">{tr(s.reason)}</p>
             </div>
           ))}
         </div>
@@ -187,17 +193,17 @@ export default function RoadmapFeature({ route }) {
   if (route === 'streaks' || route === 'challenges') {
     return (
       <div className="pa-page" style={{ maxWidth: 860 }}>
-        <h2 style={{ margin: '0 0 4px' }}>{route === 'streaks' ? 'Learning Streaks' : 'Podcast Challenges'}</h2>
+        <h2 style={{ margin: '0 0 4px' }}>{tr(route === 'streaks' ? 'Learning Streaks' : 'Podcast Challenges')}</h2>
         <div className="pa-grid-2" style={{ marginTop: 20 }}>
-          <div className="card elev-md">
-            <div className="card-kicker">Current streak</div>
-            <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 48, color: 'var(--color-accent)' }}>{streak} days</div>
-            <p className="card-body">{Object.keys(done).length} learning-path episodes completed.</p>
+          <div className="card">
+            <div className="card-kicker">{tr('Current streak')}</div>
+            <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-2xl)' }}>{tr('{n} days', { n: streak })}</div>
+            <p className="card-body">{tr('{n} learning-path episodes completed.', { n: Object.keys(done).length })}</p>
           </div>
-          <div className="card elev-md">
-            <div className="card-kicker">Weekly challenge</div>
-            <div className="card-title">3 Countries in 7 Days</div>
-            <p className="card-body">Listen to one episode each from Germany, Japan, and Palestine.</p>
+          <div className="card">
+            <div className="card-kicker">{tr('Weekly challenge')}</div>
+            <div className="card-title">{tr('3 Countries in 7 Days')}</div>
+            <p className="card-body">{tr('Listen to one episode each from Germany, Japan, and Palestine.')}</p>
             <button
               type="button"
               className="btn btn-primary"
@@ -207,7 +213,7 @@ export default function RoadmapFeature({ route }) {
                 toast(next ? 'Joined 3 Countries challenge!' : 'Left challenge');
               }}
             >
-              {joinedChallenges['3-countries'] ? '✓ Joined' : 'Join challenge'}
+              {tr(joinedChallenges['3-countries'] ? '✓ Joined' : 'Join challenge')}
             </button>
           </div>
         </div>
@@ -225,19 +231,19 @@ export default function RoadmapFeature({ route }) {
     ];
     return (
       <div className="pa-page" style={{ maxWidth: 820 }}>
-        <h2 style={{ margin: '0 0 4px' }}>Podcast DNA</h2>
+        <h2 style={{ margin: '0 0 4px' }}>{tr('Podcast DNA')}</h2>
         <p className="text-muted" style={{ marginBottom: 24 }}>
-          Your taste fingerprint across {history.length} listened episodes and {picked.length || 3} core topics.
+          {tr('Your taste fingerprint across {n} listened episodes and {m} core topics.', { n: history.length, m: picked.length || 3 })}
         </p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {dnaBars.map((b) => (
             <div key={b.label}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, fontFamily: 'var(--font-heading)', fontWeight: 800 }}>
-                <span>{b.label}</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, fontFamily: 'var(--font-heading)', fontWeight: 700 }}>
+                <span>{tr(b.label)}</span>
                 <span>{b.v}%</span>
               </div>
               <div style={{ height: 12, background: 'var(--color-neutral-300)' }}>
-                <div style={{ height: '100%', background: 'var(--color-accent)', width: `${b.v}%` }} />
+                <div style={{ height: '100%', background: 'var(--color-text)', width: `${b.v}%` }} />
               </div>
             </div>
           ))}
@@ -249,23 +255,22 @@ export default function RoadmapFeature({ route }) {
   if (route === 'collab') {
     return (
       <div className="pa-page" style={{ maxWidth: 920 }}>
-        <h2 style={{ margin: '0 0 4px' }}>Creator Collaboration Discovery</h2>
+        <h2 style={{ margin: '0 0 4px' }}>{tr('Creator Collaboration Discovery')}</h2>
         <p className="text-muted" style={{ marginBottom: 24 }}>
-          Hosts and guests bridging multiple shows across the atlas.
+          {tr('Hosts and guests bridging multiple shows across the atlas.')}
         </p>
         <div className="pa-grid-2">
           {[
             { pair: 'Dana Whitfield × Dr. Chen Wu', shows: ['signal', 'aisimply'], note: 'Co-appearances on LLM fundamentals and production agents.' },
             { pair: 'Marcus Reed × Sofia Alvarez', shows: ['operator', 'maple'], note: 'Cross-border startup funding & bootstrapping perspectives.' },
           ].map((c) => (
-            <div key={c.pair} className="card elev-sm">
-              <div className="card-kicker">Shared episodes</div>
-              <div className="card-title">{c.pair}</div>
-              <p className="card-body">{c.note}</p>
+            <div key={c.pair} className="card">
+              <div className="card-title" dir="auto">{c.pair}</div>
+              <p className="card-body">{tr(c.note)}</p>
               <div style={{ display: 'flex', gap: 8 }}>
                 {c.shows.map((id) => (
                   <button key={id} type="button" className="btn btn-secondary" onClick={() => openPod(id)}>
-                    {pods.find((p) => p.id === id)?.name} →
+                    {pods.find((p) => p.id === id)?.name} {lang === 'ar' ? '←' : '→'}
                   </button>
                 ))}
               </div>
@@ -280,25 +285,25 @@ export default function RoadmapFeature({ route }) {
     const topics = ['Artificial Intelligence', 'Startups', 'Science', 'Language', 'Society'];
     return (
       <div className="pa-page" style={{ maxWidth: 760 }}>
-        <h2 style={{ margin: '0 0 4px' }}>Smart Topic Alerts</h2>
+        <h2 style={{ margin: '0 0 4px' }}>{tr('Smart Topic Alerts')}</h2>
         <p className="text-muted" style={{ marginBottom: 20 }}>
-          Get notified only when a high-signal episode drops in your selected topics.
+          {tr('Get notified only when a high-signal episode drops in your selected topics.')}
         </p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {topics.map((t) => {
             const on = !!topicAlerts[t];
             return (
               <div key={t} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', border: '1px solid var(--color-divider)' }}>
-                <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800 }}>{t}</span>
+                <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700 }}>{tr(t)}</span>
                 <button
                   type="button"
                   className={on ? 'btn btn-primary' : 'btn btn-secondary'}
                   onClick={() => {
                     setTopicAlerts((m) => ({ ...m, [t]: !m[t] }));
-                    toast(`${t} alerts ${on ? 'paused' : 'enabled'}`);
+                    toast(on ? '{topic} alerts paused' : '{topic} alerts enabled', { topic: tr(t) });
                   }}
                 >
-                  {on ? '✓ Active' : 'Enable alert'}
+                  {tr(on ? '✓ Active' : 'Enable alert')}
                 </button>
               </div>
             );
@@ -312,26 +317,26 @@ export default function RoadmapFeature({ route }) {
     const firstLevel = LEARNING_LEVELS[0].steps;
     return (
       <div className="pa-page" style={{ maxWidth: 880 }}>
-        <h2 style={{ margin: '0 0 4px' }}>{route === 'journeys' ? 'Guided Podcast Journeys' : 'Actionable Learning'}</h2>
+        <h2 style={{ margin: '0 0 4px' }}>{tr(route === 'journeys' ? 'Guided Podcast Journeys' : 'Actionable Learning')}</h2>
         <p className="text-muted" style={{ marginBottom: 20 }}>
-          {route === 'journeys'
-            ? 'Curated multi-show paths through one big idea.'
-            : 'Concrete takeaways and next steps distilled from every episode.'}
+          {tr(
+            route === 'journeys'
+              ? 'Curated multi-show paths through one big idea.'
+              : 'Concrete takeaways and next steps distilled from every episode.'
+          )}
         </p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {firstLevel.map((st, idx) => (
+          {firstLevel.map((st) => (
             <button
               key={st.id}
               type="button"
-              className="card elev-sm pa-btn-reset"
-              style={{ textAlign: 'left' }}
+              className="card pa-btn-reset"
+              style={{ textAlign: 'start' }}
               onClick={() => openEp(st.ep)}
             >
-              <div className="card-kicker">
-                Step {idx + 1} · {st.podcast}
-              </div>
-              <div className="card-title">{st.title}</div>
-              <p className="card-body">{episodes[st.ep]?.takeaways[0]}</p>
+              <div className="card-title" dir="auto">{st.title}</div>
+              <div className="card-meta">{st.podcast}</div>
+              <p className="card-body" dir="auto">{episodes[st.ep]?.takeaways[0]}</p>
             </button>
           ))}
         </div>
@@ -347,9 +352,9 @@ export default function RoadmapFeature({ route }) {
   ];
   return (
     <div className="pa-page" style={{ maxWidth: 880 }}>
-      <h2 style={{ margin: '0 0 4px' }}>Podcast Events</h2>
+      <h2 style={{ margin: '0 0 4px' }}>{tr('Podcast Events')}</h2>
       <p className="text-muted" style={{ marginBottom: 20 }}>
-        Live recordings, listening clubs, and creator meetups.
+        {tr('Live recordings, listening clubs, and creator meetups.')}
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {events.map((ev) => {
@@ -357,10 +362,10 @@ export default function RoadmapFeature({ route }) {
           return (
             <div key={ev.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 18, border: '1px solid var(--color-divider)', flexWrap: 'wrap', gap: 12 }}>
               <div>
-                <div className="card-kicker">{ev.city}</div>
-                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 17 }}>{ev.title}</div>
-                <div className="text-muted" style={{ fontSize: 13 }}>
-                  Hosted by {ev.host}
+                <div className="card-kicker">{tr(ev.city)}</div>
+                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-md)' }}>{tr(ev.title)}</div>
+                <div className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
+                  {tr('Hosted by {name}', { name: ev.host })}
                 </div>
               </div>
               <button
@@ -368,10 +373,10 @@ export default function RoadmapFeature({ route }) {
                 className={going ? 'btn btn-primary' : 'btn btn-secondary'}
                 onClick={() => {
                   setEventRsvps((r) => ({ ...r, [ev.id]: !r[ev.id] }));
-                  toast(going ? 'RSVP cancelled' : `RSVP confirmed for ${ev.title}`);
+                  toast(going ? 'RSVP cancelled' : 'RSVP confirmed for {title}', { title: tr(ev.title) });
                 }}
               >
-                {going ? '✓ Going' : 'RSVP'}
+                {tr(going ? '✓ Going' : 'RSVP')}
               </button>
             </div>
           );

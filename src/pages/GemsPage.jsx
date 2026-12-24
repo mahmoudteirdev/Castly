@@ -1,5 +1,6 @@
 import React from 'react';
 import { useCastly } from '../context/CastlyContext';
+import { translateCategory } from '../i18n/translations';
 
 export default function GemsPage() {
   const { lang, t, pods, decoPod, gemsSort, setGemsSort, openPod } = useCastly();
@@ -27,21 +28,20 @@ export default function GemsPage() {
     <div className="pa-screen pa-page">
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginBottom: 6, flexWrap: 'wrap' }}>
         <h2 style={{ margin: 0 }}>{t('home.gemsTitle')}</h2>
-        <span className="tag tag-accent">{t('home.gemsTag')}</span>
       </div>
-      <p className="text-muted" style={{ fontSize: 15, marginBottom: 20, maxWidth: 640 }}>
+      <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 20, maxWidth: 640 }}>
         {t('gems.sub')}
       </p>
 
-      <div style={{ display: 'inline-flex', border: '2px solid var(--color-divider)', marginBottom: 24 }}>
+      <div style={{ display: 'inline-flex', border: '1px solid var(--color-divider)', marginBottom: 24 }}>
         <button
           type="button"
           className="pa-btn-reset"
           style={{
             padding: '8px 18px',
             fontFamily: 'var(--font-heading)',
-            fontWeight: 800,
-            fontSize: 13,
+            fontWeight: 700,
+            fontSize: 'var(--text-sm)',
             background: gemsSort === 'gem' ? 'var(--color-text)' : 'transparent',
             color: gemsSort === 'gem' ? 'var(--color-bg)' : 'var(--color-text)',
           }}
@@ -55,8 +55,8 @@ export default function GemsPage() {
           style={{
             padding: '8px 18px',
             fontFamily: 'var(--font-heading)',
-            fontWeight: 800,
-            fontSize: 13,
+            fontWeight: 700,
+            fontSize: 'var(--text-sm)',
             background: gemsSort === 'growth' ? 'var(--color-text)' : 'transparent',
             color: gemsSort === 'growth' ? 'var(--color-bg)' : 'var(--color-text)',
           }}
@@ -84,38 +84,27 @@ export default function GemsPage() {
             onClick={() => openPod(item.id)}
           >
             <div
-              style={{
-                width: 56,
-                height: 56,
-                flex: 'none',
-                display: 'grid',
-                placeItems: 'center',
-                background: 'var(--color-accent)',
-                color: 'var(--color-bg)',
-                fontFamily: 'var(--font-heading)',
-                fontWeight: 800,
-                fontSize: 20,
-              }}
+              style={{ width: 56, flex: 'none', fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-xl)', lineHeight: 1 }}
             >
               {item.gem}
             </div>
             <div style={{ flex: 1, minWidth: 220 }}>
-              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 18 }}>{item.name}</div>
-              <div className="text-muted" style={{ fontSize: 13, marginBottom: 6 }}>
-                {item.countryLabel} · {item.language} · {item.difficulty}
+              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-md)' }} dir="auto">{item.name}</div>
+              <div className="text-muted" style={{ fontSize: 'var(--text-sm)', marginBottom: 6 }}>
+                {item.countryLabel} · {item.languageLabel} · {translateCategory(lang, item.difficulty)}
               </div>
-              <p className="card-body" style={{ margin: 0 }}>
+              <p className="card-body" style={{ margin: 0 }} dir="auto">
                 {item.desc}
               </p>
             </div>
             <div style={{ width: 220, flex: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}>
               {item.gemBars.map((b) => (
                 <div key={b.label} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span className="text-muted" style={{ fontSize: 11, width: 96, textAlign: 'right' }}>
+                  <span className="text-muted" style={{ fontSize: 'var(--text-sm)', width: 96, textAlign: 'end' }}>
                     {b.label}
                   </span>
                   <div style={{ flex: 1, height: 6, background: 'var(--color-neutral-300)' }}>
-                    <div style={{ height: '100%', background: 'var(--color-accent)', width: `${b.v}%` }} />
+                    <div style={{ height: '100%', background: 'var(--color-text)', width: `${b.v}%` }} />
                   </div>
                 </div>
               ))}

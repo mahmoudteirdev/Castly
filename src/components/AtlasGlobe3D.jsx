@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import * as d3 from 'd3';
 import { feature as topoFeature } from 'topojson-client';
 import countriesTopo from 'world-atlas/countries-110m.json';
-import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowCounterClockwise, MagnifyingGlassMinus, MagnifyingGlassPlus } from './icons';
 import { COUNTRY_STATS, getCountryDisplayName } from '../data/atlas';
 import { useCastly } from '../context/CastlyContext';
 import { createSafeRenderer, disposeScene, getThemePalette, isWebGLAvailable, latLonToVector3 } from '../utils/threeUtils';
@@ -167,7 +167,7 @@ export default function AtlasGlobe3D({ selectedCountry, onSelectCountry }) {
 
       const geo = new THREE.SphereGeometry(radius, 14, 14);
       const mat = new THREE.MeshBasicMaterial({
-        color: isSelected ? '#ffffff' : palette.accent,
+        color: isSelected ? '#ffffff' : palette.accentSoft,
       });
       const marker = new THREE.Mesh(geo, mat);
       marker.position.copy(pos);
@@ -339,7 +339,7 @@ export default function AtlasGlobe3D({ selectedCountry, onSelectCountry }) {
     <div
       style={{
         position: 'relative',
-        background: 'radial-gradient(circle at 50% 45%, #232220 0%, #141413 78%)',
+        background: 'var(--color-text)',
         border: '1px solid var(--color-divider)',
         overflow: 'hidden',
         minHeight: 420,
@@ -355,7 +355,7 @@ export default function AtlasGlobe3D({ selectedCountry, onSelectCountry }) {
           onClick={() => zoomStep(0.84)}
           aria-label={lang === 'ar' ? 'تكبير الكرة الأرضية' : 'Zoom in globe'}
         >
-          <ZoomIn size={14} />
+          <MagnifyingGlassPlus size={16} />
         </button>
         <button
           type="button"
@@ -364,7 +364,7 @@ export default function AtlasGlobe3D({ selectedCountry, onSelectCountry }) {
           onClick={() => zoomStep(1.18)}
           aria-label={lang === 'ar' ? 'تصغير الكرة الأرضية' : 'Zoom out globe'}
         >
-          <ZoomOut size={14} />
+          <MagnifyingGlassMinus size={16} />
         </button>
         <button
           type="button"
@@ -373,7 +373,7 @@ export default function AtlasGlobe3D({ selectedCountry, onSelectCountry }) {
           onClick={resetView}
           aria-label={lang === 'ar' ? 'إعادة ضبط العرض' : 'Reset globe view'}
         >
-          <RotateCcw size={14} />
+          <ArrowCounterClockwise size={16} />
         </button>
       </div>
 
@@ -382,7 +382,7 @@ export default function AtlasGlobe3D({ selectedCountry, onSelectCountry }) {
           position: 'absolute',
           bottom: 12,
           insetInlineStart: 14,
-          fontSize: 12,
+          fontSize: 'var(--text-sm)',
           color: 'rgba(251, 250, 249, 0.72)',
           pointerEvents: 'none',
         }}
@@ -400,14 +400,14 @@ export default function AtlasGlobe3D({ selectedCountry, onSelectCountry }) {
             color: '#141413',
             padding: '6px 10px',
             border: '1px solid #141413',
-            fontSize: 12,
+            fontSize: 'var(--text-sm)',
             fontWeight: 700,
             pointerEvents: 'none',
             zIndex: 10,
           }}
         >
           <div>{hoverInfo.name}</div>
-          {hoverInfo.langs && <div style={{ fontWeight: 500, opacity: 0.75, fontSize: 11 }}>{hoverInfo.langs}</div>}
+          {hoverInfo.langs && <div style={{ fontWeight: 500, opacity: 0.75, fontSize: 'var(--text-sm)' }}>{hoverInfo.langs}</div>}
         </div>
       )}
     </div>

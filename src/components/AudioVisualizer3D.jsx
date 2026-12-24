@@ -4,7 +4,7 @@ import { createSafeRenderer, disposeScene, getThemePalette, isWebGLAvailable } f
 
 const BAR_COUNT = 48;
 
-export default function AudioVisualizer3D({ playing, speed = 1, lang = 'en' }) {
+export default function AudioVisualizer3D({ playing, speed = 1 }) {
   const mountRef = useRef(null);
   const stateRef = useRef({ playing, speed });
   stateRef.current = { playing, speed };
@@ -36,7 +36,7 @@ export default function AudioVisualizer3D({ playing, speed = 1, lang = 'en' }) {
 
     const bars = [];
     const barGeo = new THREE.BoxGeometry(0.055, 1, 0.055);
-    const barMat = new THREE.MeshBasicMaterial({ color: palette.accent });
+    const barMat = new THREE.MeshBasicMaterial({ color: palette.accentSoft });
 
     for (let i = 0; i < BAR_COUNT; i += 1) {
       const angle = (i / BAR_COUNT) * Math.PI * 2;
@@ -103,33 +103,14 @@ export default function AudioVisualizer3D({ playing, speed = 1, lang = 'en' }) {
   return (
     <div
       style={{
-        background: 'linear-gradient(180deg, #171716 0%, #1e1d1b 100%)',
+        background: 'var(--color-text)',
         border: '1px solid var(--color-divider)',
-        marginTop: 12,
+        marginBottom: 12,
         position: 'relative',
         overflow: 'hidden',
       }}
     >
       <div ref={mountRef} style={{ width: '100%', height: 160 }} />
-      <div
-        style={{
-          position: 'absolute',
-          top: 8,
-          insetInlineStart: 12,
-          fontSize: 11,
-          fontWeight: 700,
-          color: 'rgba(251, 250, 249, 0.7)',
-          letterSpacing: '0.04em',
-        }}
-      >
-        {playing
-          ? lang === 'ar'
-            ? 'موجات صوتية 3D · قيد التشغيل'
-            : '3D AUDIO WAVEFORM · LIVE'
-          : lang === 'ar'
-            ? 'موجات صوتية 3D · متوقف مؤقتاً'
-            : '3D AUDIO WAVEFORM · STANDBY'}
-      </div>
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { Download, Pencil, Trash2, Upload, X } from 'lucide-react';
+import { DownloadSimple, PencilSimple, Trash, UploadSimple, X } from '../components/icons';
+import ActiveLine from '../components/ActiveLine';
 import { useCastly } from '../context/CastlyContext';
+import { createPhrase } from '../i18n/phrases';
 import { exportLibraryPayload } from '../utils/opml';
 import { cover, fmt, mono } from '../utils/format';
 
@@ -32,6 +34,7 @@ export default function LibraryPage() {
     importLibraryBackup,
     toast,
   } = useCastly();
+  const tr = createPhrase(lang);
 
   const [newColInput, setNewColInput] = useState('');
   const [editingId, setEditingId] = useState(null);
@@ -105,7 +108,7 @@ export default function LibraryPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
         <div>
           <h2 style={{ margin: '0 0 4px' }}>{t('library.title')}</h2>
-          <p className="text-muted" style={{ fontSize: 15, margin: 0 }}>
+          <p className="text-muted" style={{ fontSize: 'var(--text-base)', margin: 0 }}>
             {t('library.sub')}
           </p>
         </div>
@@ -118,32 +121,32 @@ export default function LibraryPage() {
             onChange={handleImportFile}
           />
           <button type="button" className="btn btn-secondary" onClick={() => fileInputRef.current?.click()}>
-            <Upload size={14} aria-hidden="true" />
+            <UploadSimple size={16} aria-hidden="true" />
             <span>{t('library.importOpml')}</span>
           </button>
           <button type="button" className="btn btn-secondary" onClick={handleExportJson}>
-            <Download size={14} aria-hidden="true" />
+            <DownloadSimple size={16} aria-hidden="true" />
             <span>{t('library.exportOpml')}</span>
           </button>
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 0, borderBottom: '2px solid var(--color-divider)', marginBottom: 24, overflowX: 'auto' }}>
+      <div style={{ position: 'relative', display: 'flex', gap: 0, borderBottom: '1px solid var(--color-divider)', marginBottom: 24, overflowX: 'auto' }}>
         {tabs.map((t) => {
           const on = libTab === t.id;
           return (
             <button
               key={t.id}
               type="button"
-              className="pa-btn-reset"
+              className="pa-btn-reset pa-tab"
+              data-on={String(on)}
               style={{
-                padding: '12px 20px',
+                padding: '12px 20px 15px',
                 fontFamily: 'var(--font-heading)',
-                fontWeight: 800,
-                fontSize: 14,
+                fontWeight: 700,
+                fontSize: 'var(--text-base)',
                 whiteSpace: 'nowrap',
-                borderBottom: `3px solid ${on ? 'var(--color-accent)' : 'transparent'}`,
-                color: on ? 'var(--color-accent)' : 'var(--color-text)',
+                color: on ? 'var(--color-text)' : 'var(--color-muted)',
               }}
               onClick={() => setLibTab(t.id)}
             >
@@ -151,6 +154,7 @@ export default function LibraryPage() {
             </button>
           );
         })}
+        <ActiveLine active={libTab} />
       </div>
 
       {libTab === 'saved' && (
@@ -166,26 +170,26 @@ export default function LibraryPage() {
                 style={{ flex: 1, minWidth: 0, display: 'flex', gap: 16, alignItems: 'center', textAlign: 'start' }}
                 onClick={() => openEp(ep.id)}
               >
-                <div style={{ width: 48, height: 48, flex: 'none', display: 'grid', placeItems: 'center', background: ep.coverBg }}>
-                  <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15, color: ep.coverFg }}>{ep.mono}</span>
+                <div style={{ width: 56, height: 56, flex: 'none', display: 'grid', placeItems: 'center', background: ep.coverBg }}>
+                  <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)', color: ep.coverFg }}>{ep.mono}</span>
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>{ep.title}</div>
-                  <div className="text-muted" style={{ fontSize: 13 }}>
+                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }} dir="auto">{ep.title}</div>
+                  <div className="text-muted" style={{ fontSize: 'var(--text-sm)' }} dir="auto">
                     {ep.podName} · {ep.durLabel}
                   </div>
                 </div>
               </button>
-              <span className="tag tag-neutral">{ep.difficulty}</span>
-              <button type="button" className="btn btn-icon btn-secondary" aria-label={`Remove ${ep.title} from saved`} onClick={() => toggleSave(`ep:${ep.id}`)}>
-                <X size={14} />
+              <span className="tag tag-neutral">{tr(ep.difficulty)}</span>
+              <button type="button" className="btn btn-icon btn-secondary" aria-label={tr('Remove {title} from saved', { title: ep.title })} onClick={() => toggleSave(`ep:${ep.id}`)}>
+                <X size={16} />
               </button>
             </div>
           ))}
           {savedEpisodes.length === 0 && (
-            <div style={{ border: '2px dashed var(--color-divider)', padding: 40, textAlign: 'center' }}>
-              <h4>No saved episodes yet</h4>
-              <p className="text-muted">Tap &quot;Save episode&quot; on any episode to keep it here.</p>
+            <div style={{ border: '1px dashed var(--color-divider)', padding: 40, textAlign: 'center' }}>
+              <h4>{tr('No saved episodes yet')}</h4>
+              <p className="text-muted">{tr('Tap "Save episode" on any episode to keep it here.')}</p>
             </div>
           )}
         </div>
@@ -194,35 +198,35 @@ export default function LibraryPage() {
       {libTab === 'following' && (
         <div className="pa-grid-3">
           {followingPods.map((item) => (
-            <div key={item.id} className="card elev-sm">
+            <div key={item.id} className="card">
               <button type="button" className="pa-btn-reset" style={{ display: 'flex', gap: 12, alignItems: 'center', textAlign: 'start' }} onClick={() => openPod(item.id)}>
-                <div style={{ width: 52, height: 52, flex: 'none', display: 'grid', placeItems: 'center', background: item.coverBg }}>
-                  <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 17, color: item.coverFg }}>{item.mono}</span>
+                <div style={{ width: 72, height: 72, flex: 'none', display: 'grid', placeItems: 'center', background: item.coverBg }}>
+                  <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-md)', color: item.coverFg }}>{item.mono}</span>
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="card-kicker">{item.category}</div>
-                  <div className="card-title">{item.name}</div>
+                  <div className="card-title" dir="auto">{item.name}</div>
+                  <div className="card-meta">{tr(item.category)}</div>
                 </div>
               </button>
               <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
                 <button
                   type="button"
                   className="btn btn-secondary"
-                  style={{ fontSize: 12 }}
+                  style={{ fontSize: 'var(--text-sm)' }}
                   onClick={() => {
                     if (following[item.id]) toggleFollow(item.id);
                     if (saved[`pod:${item.id}`]) toggleSave(`pod:${item.id}`);
                   }}
                 >
-                  Unfollow
+                  {tr('Unfollow')}
                 </button>
               </div>
             </div>
           ))}
           {followingPods.length === 0 && (
-            <div style={{ border: '2px dashed var(--color-divider)', padding: 40, textAlign: 'center', gridColumn: '1 / -1' }}>
-              <h4>Not following anyone yet</h4>
-              <p className="text-muted">Follow a show or a person to see them here.</p>
+            <div style={{ border: '1px dashed var(--color-divider)', padding: 40, textAlign: 'center', gridColumn: '1 / -1' }}>
+              <h4>{tr('Not following anyone yet')}</h4>
+              <p className="text-muted">{tr('Follow a show or a person to see them here.')}</p>
             </div>
           )}
         </div>
@@ -233,7 +237,7 @@ export default function LibraryPage() {
           <div style={{ display: 'flex', gap: 0, maxWidth: 420, border: '2px solid var(--color-text)' }}>
             <input
               className="input"
-              aria-label="New collection name"
+              aria-label={tr('New collection name')}
               style={{ border: 0 }}
               placeholder={t('library.newCollectionPlaceholder')}
               value={newColInput}
@@ -261,7 +265,7 @@ export default function LibraryPage() {
             const items = c.items.map(epRow).filter(Boolean);
             const isEditing = editingId === c.id;
             return (
-              <div key={c.id} style={{ border: '1px solid var(--color-divider)', padding: 18 }}>
+              <div key={c.id} style={{ borderTop: '2px solid var(--color-text)', paddingTop: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
                   {isEditing ? (
                     <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -284,14 +288,14 @@ export default function LibraryPage() {
                           setEditingId(null);
                         }}
                       >
-                        Save
+                        {tr('Save')}
                       </button>
                     </div>
                   ) : (
                     <>
-                      <h4 style={{ margin: 0 }}>{c.name}</h4>
-                      <span className="text-muted" style={{ fontSize: 13 }}>
-                        {items.length} episodes
+                      <h4 style={{ margin: 0 }} dir="auto">{c.name}</h4>
+                      <span className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
+                        {tr('{n} episodes', { n: items.length })}
                       </span>
                     </>
                   )}
@@ -299,21 +303,21 @@ export default function LibraryPage() {
                     <button
                       type="button"
                       className="btn btn-icon btn-secondary"
-                      aria-label={`Rename ${c.name}`}
+                      aria-label={tr('Rename {name}', { name: c.name })}
                       onClick={() => {
                         setEditingId(c.id);
                         setEditingName(c.name);
                       }}
                     >
-                      <Pencil size={14} />
+                      <PencilSimple size={16} />
                     </button>
                     <button
                       type="button"
                       className="btn btn-icon btn-secondary"
-                      aria-label={`Delete ${c.name}`}
+                      aria-label={tr('Delete {name}', { name: c.name })}
                       onClick={() => deleteCollection(c.id)}
                     >
-                      <Trash2 size={14} />
+                      <Trash size={16} />
                     </button>
                   </div>
                 </div>
@@ -329,12 +333,12 @@ export default function LibraryPage() {
                       style={{ flex: 1, minWidth: 0, display: 'flex', gap: 14, alignItems: 'center', textAlign: 'start' }}
                       onClick={() => openEp(ep.id)}
                     >
-                      <div style={{ width: 38, height: 38, flex: 'none', display: 'grid', placeItems: 'center', background: ep.coverBg }}>
-                        <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, color: ep.coverFg }}>{ep.mono}</span>
+                      <div style={{ width: 48, height: 48, flex: 'none', display: 'grid', placeItems: 'center', background: ep.coverBg }}>
+                        <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-sm)', color: ep.coverFg }}>{ep.mono}</span>
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15 }}>{ep.title}</div>
-                        <div className="text-muted" style={{ fontSize: 12 }}>
+                        <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }} dir="auto">{ep.title}</div>
+                        <div className="text-muted" style={{ fontSize: 'var(--text-sm)' }} dir="auto">
                           {ep.podName} · {ep.durLabel}
                         </div>
                       </div>
@@ -342,17 +346,17 @@ export default function LibraryPage() {
                     <button
                       type="button"
                       className="btn btn-icon btn-secondary"
-                      aria-label={`Remove ${ep.title} from ${c.name}`}
+                      aria-label={tr('Remove {title} from {name}', { title: ep.title, name: c.name })}
                       onClick={() => toggleEpInCol(c.id, ep.id)}
                     >
-                      <X size={14} />
+                      <X size={16} />
                     </button>
                   </div>
                 ))}
 
                 {items.length === 0 && (
-                  <div className="text-muted" style={{ fontSize: 13 }}>
-                    No episodes in this collection yet.
+                  <div className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
+                    {tr('No episodes in this collection yet.')}
                   </div>
                 )}
               </div>
@@ -371,21 +375,21 @@ export default function LibraryPage() {
               style={{ display: 'flex', gap: 16, padding: '14px 0', borderBottom: '1px solid var(--color-divider)', alignItems: 'center', textAlign: 'start' }}
               onClick={() => openEp(ep.id)}
             >
-              <div style={{ width: 44, height: 44, flex: 'none', display: 'grid', placeItems: 'center', background: ep.coverBg }}>
-                <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 14, color: ep.coverFg }}>{ep.mono}</span>
+              <div style={{ width: 56, height: 56, flex: 'none', display: 'grid', placeItems: 'center', background: ep.coverBg }}>
+                <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)', color: ep.coverFg }}>{ep.mono}</span>
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15 }}>{ep.title}</div>
-                <div className="text-muted" style={{ fontSize: 13 }}>
+                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }} dir="auto">{ep.title}</div>
+                <div className="text-muted" style={{ fontSize: 'var(--text-sm)' }} dir="auto">
                   {ep.podName} · {ep.durLabel}
                 </div>
               </div>
             </button>
           ))}
           {historyEps.length === 0 && (
-            <div style={{ border: '2px dashed var(--color-divider)', padding: 40, textAlign: 'center' }}>
-              <h4>No listening history yet</h4>
-              <p className="text-muted">Play an episode to start building your history.</p>
+            <div style={{ border: '1px dashed var(--color-divider)', padding: 40, textAlign: 'center' }}>
+              <h4>{tr('No listening history yet')}</h4>
+              <p className="text-muted">{tr('Play an episode to start building your history.')}</p>
             </div>
           )}
         </div>

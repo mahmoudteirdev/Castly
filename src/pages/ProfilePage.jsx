@@ -1,5 +1,6 @@
 import React from 'react';
 import { useCastly } from '../context/CastlyContext';
+import { createPhrase } from '../i18n/phrases';
 import { cover, fmt, mono } from '../utils/format';
 
 export default function ProfilePage() {
@@ -23,8 +24,9 @@ export default function ProfilePage() {
     openEp,
     toast,
   } = useCastly();
+  const tr = createPhrase(lang);
 
-  const displayName = userName.trim() || (userEmail ? userEmail.split('@')[0] : 'Castly Listener');
+  const displayName = userName.trim() || (userEmail ? userEmail.split('@')[0] : tr('Castly Listener'));
   const initials = displayName
     .split(' ')
     .map((w) => w[0])
@@ -69,21 +71,18 @@ export default function ProfilePage() {
               flex: 'none',
               display: 'grid',
               placeItems: 'center',
-              background: 'var(--color-accent)',
+              background: 'var(--color-neutral-700)',
               color: 'var(--color-bg)',
               fontFamily: 'var(--font-heading)',
-              fontWeight: 800,
-              fontSize: 32,
+              fontWeight: 700,
+              fontSize: 'var(--text-xl)',
             }}
           >
             {initials}
           </div>
           <div style={{ flex: 1, minWidth: 200 }}>
-            <div style={{ color: 'var(--color-accent-400)', fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>
-              Member since 2026
-            </div>
-            <h1 style={{ color: 'var(--color-bg)', fontSize: 38, margin: '0 0 4px' }}>{displayName}</h1>
-            <div style={{ opacity: 0.72, fontSize: 14 }}>
+            <h1 style={{ color: 'var(--color-bg)', fontSize: 'var(--text-xl)', margin: '0 0 4px' }} dir="auto">{displayName}</h1>
+            <div style={{ opacity: 0.72, fontSize: 'var(--text-base)' }}>
               {userEmail || (lang === 'ar' ? 'جلسة محلية' : 'Local session')}
               {cloudUserId ? (lang === 'ar' ? ' · مزامنة سحابية نشطة' : ' · Cloud sync active') : ''}
             </div>
@@ -114,7 +113,7 @@ export default function ProfilePage() {
           ].map((stat) => (
             <div key={stat.k} style={{ padding: '18px 0' }}>
               <div className="card-kicker">{stat.k}</div>
-              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 24 }}>{stat.v}</div>
+              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-lg)' }}>{stat.v}</div>
             </div>
           ))}
         </div>
@@ -123,28 +122,28 @@ export default function ProfilePage() {
       <section className="pa-container pa-split-aside" style={{ paddingTop: 32, paddingBottom: 48 }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-            <h4 style={{ margin: 0 }}>Your interests</h4>
+            <h4 style={{ margin: 0 }}>{tr('Your interests')}</h4>
             <button
               type="button"
               className="btn btn-ghost"
-              style={{ fontSize: 12 }}
+              style={{ fontSize: 'var(--text-sm)' }}
               onClick={() => {
                 setOnbStep(0);
                 go('onboarding');
               }}
             >
-              Edit
+              {tr('Edit')}
             </button>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 32 }}>
             {interestTags.map((t) => (
-              <span key={t} className="tag tag-neutral" style={{ fontSize: 14, padding: '8px 14px' }}>
-                {t}
+              <span key={t} className="tag" style={{ fontSize: 'var(--text-base)' }}>
+                {tr(t)}
               </span>
             ))}
           </div>
 
-          <h4 style={{ marginBottom: 14 }}>Continue listening</h4>
+          <h4 style={{ marginBottom: 14 }}>{tr('Continue listening')}</h4>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {historyEps.map((ep) => (
               <button
@@ -155,42 +154,40 @@ export default function ProfilePage() {
                 onClick={() => openEp(ep.id)}
               >
                 <div style={{ width: 40, height: 40, flex: 'none', display: 'grid', placeItems: 'center', background: ep.coverBg }}>
-                  <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, color: ep.coverFg }}>{ep.mono}</span>
+                  <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-sm)', color: ep.coverFg }}>{ep.mono}</span>
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15 }}>{ep.title}</div>
-                  <div className="text-muted" style={{ fontSize: 12 }}>
+                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }} dir="auto">{ep.title}</div>
+                  <div className="text-muted" style={{ fontSize: 'var(--text-sm)' }} dir="auto">
                     {ep.podName} · {ep.durLabel}
                   </div>
                 </div>
               </button>
             ))}
             {historyEps.length === 0 && (
-              <p className="text-muted" style={{ fontSize: 14 }}>
-                Nothing yet — play an episode and it shows up here.
+              <p className="text-muted" style={{ fontSize: 'var(--text-base)' }}>
+                {tr('Nothing yet — play an episode and it shows up here.')}
               </p>
             )}
           </div>
         </div>
 
         <aside>
-          <button type="button" className="card elev-sm pa-btn-reset" style={{ width: '100%', textAlign: 'start' }} onClick={() => go('library')}>
-            <div className="card-kicker">{t('library.tabs.saved')}</div>
+          <button type="button" className="card pa-btn-reset" style={{ width: '100%', textAlign: 'start' }} onClick={() => go('library')}>
             <div className="card-title">{t('library.title')}</div>
-            <div className="btn btn-ghost" style={{ fontSize: 13, alignSelf: 'flex-start', paddingInlineStart: 0 }}>
+            <div className="btn btn-ghost" style={{ fontSize: 'var(--text-sm)', alignSelf: 'flex-start', paddingInlineStart: 0 }}>
               {t('profile.openLibrary')}
             </div>
           </button>
 
           <button
             type="button"
-            className="card elev-sm pa-btn-reset"
+            className="card pa-btn-reset"
             style={{ width: '100%', marginTop: 16, textAlign: 'start' }}
             onClick={() => go('learning')}
           >
-            <div className="card-kicker">{lang === 'ar' ? 'قيد التعلّم' : 'In progress'}</div>
             <div className="card-title">{t('learning.title')}</div>
-            <div className="text-muted" style={{ fontSize: 13 }}>
+            <div className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
               {t('learning.sub')}
             </div>
           </button>

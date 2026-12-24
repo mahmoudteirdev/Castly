@@ -1,9 +1,12 @@
 import React, { useEffect } from 'react';
-import { Sparkles, X } from 'lucide-react';
+import { X } from './icons';
 import { useCastly } from '../context/CastlyContext';
+import { createPhrase } from '../i18n/phrases';
+import { usePresence } from '../utils/motion';
 
 export default function AssistantDrawer() {
   const {
+    lang,
     t,
     asstOpen,
     setAsstOpen,
@@ -17,6 +20,7 @@ export default function AssistantDrawer() {
     setFeature,
     setScreen,
   } = useCastly();
+  const tr = createPhrase(lang);
 
   const suggestions = t('assistant.suggestions');
 
@@ -29,7 +33,8 @@ export default function AssistantDrawer() {
     return () => window.removeEventListener('keydown', onKey);
   }, [asstOpen, setAsstOpen]);
 
-  if (!asstOpen) return null;
+  const { mounted, closing } = usePresence(asstOpen);
+  if (!mounted) return null;
 
   const handleAction = (nav) => {
     setAsstOpen(false);
@@ -50,7 +55,9 @@ export default function AssistantDrawer() {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Castly Assistant"
+      aria-label={tr('Castly Assistant')}
+      className="pa-overlay"
+      data-closing={String(closing)}
       style={{
         position: 'fixed',
         inset: 0,
@@ -62,6 +69,7 @@ export default function AssistantDrawer() {
       onClick={() => setAsstOpen(false)}
     >
       <div
+        className="pa-drawer"
         style={{
           width: 440,
           maxWidth: '100%',
@@ -73,24 +81,9 @@ export default function AssistantDrawer() {
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '18px 20px', borderBottom: '2px solid var(--color-divider)' }}>
-          <span
-            style={{
-              display: 'inline-grid',
-              placeItems: 'center',
-              width: 26,
-              height: 26,
-              background: 'var(--color-accent)',
-              color: 'var(--color-bg)',
-            }}
-          >
-            <Sparkles size={14} aria-hidden="true" />
-          </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '18px 20px', borderBottom: '1px solid var(--color-divider)' }}>
           <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>{t('assistant.title')}</div>
-            <div className="text-muted" style={{ fontSize: 12 }}>
-              {t('assistant.subtitle')}
-            </div>
+            <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }}>{t('assistant.title')}</div>
           </div>
           <button type="button" className="btn btn-icon btn-secondary" aria-label={t('assistant.close')} onClick={() => setAsstOpen(false)}>
             <X size={16} />
@@ -104,34 +97,34 @@ export default function AssistantDrawer() {
               <div key={idx} style={{ alignSelf: align, maxWidth: '88%', display: 'flex', flexDirection: 'column', gap: 8, alignItems: align }}>
                 <div
                   style={{
-                    background: m.role === 'user' ? 'var(--color-accent)' : 'var(--color-surface)',
+                    background: m.role === 'user' ? 'var(--color-text)' : 'var(--color-surface)',
                     color: m.role === 'user' ? 'var(--color-bg)' : 'var(--color-text)',
                     padding: '11px 13px',
-                    fontSize: 14,
+                    fontSize: 'var(--text-base)',
                     lineHeight: 1.5,
                   }}
                 >
                   {m.text}
                 </div>
                 {m.actionLabel && (
-                  <button type="button" className="btn btn-secondary" style={{ fontSize: 12 }} onClick={() => handleAction(m.nav)}>
+                  <button type="button" className="btn btn-secondary" style={{ fontSize: 'var(--text-sm)' }} onClick={() => handleAction(m.nav)}>
                     {m.actionLabel}
                   </button>
                 )}
               </div>
             );
           })}
-          {asstBusy && (
-            <div style={{ alignSelf: 'flex-start', background: 'var(--color-surface)', color: 'var(--color-neutral-600)', padding: '11px 13px', fontSize: 13 }}>
+          {asstBusy && asst[asst.length - 1]?.role !== 'bot' && (
+            <div style={{ alignSelf: 'flex-start', background: 'var(--color-surface)', color: 'var(--color-neutral-600)', padding: '11px 13px', fontSize: 'var(--text-sm)' }}>
               {t('assistant.thinking')}
             </div>
           )}
         </div>
 
-        <div style={{ padding: '14px 20px', borderTop: '2px solid var(--color-divider)' }}>
+        <div style={{ padding: '14px 20px', borderTop: '1px solid var(--color-divider)' }}>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
             {(Array.isArray(suggestions) ? suggestions : []).map((s) => (
-              <button key={s} type="button" className="pa-chip" style={{ fontSize: 12 }} onClick={() => sendAsst(s)}>
+              <button key={s} type="button" className="pa-chip" style={{ fontSize: 'var(--text-sm)' }} onClick={() => sendAsst(s)}>
                 {s}
               </button>
             ))}

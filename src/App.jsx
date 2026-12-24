@@ -1,5 +1,5 @@
-import React, { Suspense, lazy } from 'react';
-import { Sparkles } from 'lucide-react';
+import React, { Suspense, lazy, useEffect } from 'react';
+import { ChatCircle } from './components/icons';
 import { CastlyProvider, useCastly } from './context/CastlyContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -9,10 +9,12 @@ import ErrorBoundary from './components/ErrorBoundary';
 import StoryBar from './components/StoryBar';
 import AssistantDrawer from './components/AssistantDrawer';
 import MiniPlayer from './components/MiniPlayer';
+import Skeleton from './components/Skeleton';
 import HomePage from './pages/HomePage';
 
 const SearchPage = lazy(() => import('./pages/SearchPage'));
-const PodcastPage = lazy(() => import('./pages/PodcastPage'));
+const loadPodcastPage = () => import('./pages/PodcastPage');
+const PodcastPage = lazy(loadPodcastPage);
 const EpisodePage = lazy(() => import('./pages/EpisodePage'));
 const TopicsPage = lazy(() => import('./pages/TopicsPage'));
 const LearningPage = lazy(() => import('./pages/LearningPage'));
@@ -32,6 +34,12 @@ const CreatorPage = lazy(() => import('./pages/CreatorPage'));
 function CastlyShell() {
   const { screen, openFeature, storyOpen, play, t } = useCastly();
   const miniOpen = screen !== 'episode' && (play.playing || play.pos > 0 || play.status === 'error');
+
+  // Fetched ahead so the cover transition has a page to land on
+  useEffect(() => {
+    const id = setTimeout(() => loadPodcastPage().catch(() => {}), 1500);
+    return () => clearTimeout(id);
+  }, []);
 
   const renderScreen = () => {
     switch (screen) {
@@ -82,8 +90,8 @@ function CastlyShell() {
         <ErrorBoundary onReset={() => window.location.reload()}>
           <Suspense
             fallback={
-              <div className="pa-page text-muted" style={{ padding: 48 }}>
-                {t('nav.loadingView')}
+              <div className="pa-page">
+                <Skeleton label={t('nav.loadingView')} title />
               </div>
             }
           >
@@ -96,11 +104,10 @@ function CastlyShell() {
       <div className="pa-floating-ask" data-story-open={String(storyOpen)} data-mini-open={String(miniOpen)}>
         <button
           type="button"
-          className="btn btn-primary elev-lg"
-          style={{ boxShadow: 'var(--shadow-lg)', fontSize: 14, padding: '12px 20px' }}
+          className="btn pa-ask"
           onClick={() => openFeature('assistant')}
         >
-          <Sparkles size={15} aria-hidden="true" />
+          <ChatCircle size={16} aria-hidden="true" />
           <span>{t('home.askCastly')}</span>
         </button>
       </div>

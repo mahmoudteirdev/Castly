@@ -1,10 +1,12 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, Play, X } from 'lucide-react';
+import { CaretLeft, CaretRight, X } from './icons';
 import { useCastly } from '../context/CastlyContext';
+import { createPhrase } from '../i18n/phrases';
 import { STORY_STEPS } from '../data/intelligence';
 
 export default function StoryBar() {
   const { lang, storyOpen, storyStep, storyNav, closeStory } = useCastly();
+  const tr = createPhrase(lang);
   if (!storyOpen) return null;
 
   const step = STORY_STEPS[Math.min(storyStep, STORY_STEPS.length - 1)];
@@ -20,7 +22,6 @@ export default function StoryBar() {
         zIndex: 58,
         background: 'var(--color-text)',
         color: 'var(--color-bg)',
-        borderTop: '2px solid var(--color-accent)',
       }}
     >
       <div style={{ height: 3, background: 'var(--color-accent)', width: `${progress}%` }} />
@@ -36,17 +37,14 @@ export default function StoryBar() {
         }}
       >
         <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ display: 'inline-grid', placeItems: 'center', width: 26, height: 26, background: 'var(--color-accent)', color: 'var(--color-bg)' }}>
-            <Play size={13} />
-          </span>
-          <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, letterSpacing: '0.06em', opacity: 0.7 }}>
-            STORY {storyStep + 1}/{STORY_STEPS.length}
+          <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-sm)', color: 'var(--color-neutral-400)' }}>
+            {storyStep + 1}/{STORY_STEPS.length}
           </span>
         </div>
 
         <div style={{ flex: 1, minWidth: 200 }}>
-          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>{lang === 'ar' && step.labelAr ? step.labelAr : step.label}</div>
-          <div style={{ opacity: 0.75, fontSize: 13 }}>{lang === 'ar' && step.noteAr ? step.noteAr : step.note}</div>
+          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }}>{lang === 'ar' && step.labelAr ? step.labelAr : step.label}</div>
+          <div style={{ opacity: 0.75, fontSize: 'var(--text-sm)' }}>{lang === 'ar' && step.noteAr ? step.noteAr : step.note}</div>
         </div>
 
         <div style={{ flex: 'none', display: 'flex', gap: 8 }}>
@@ -57,7 +55,7 @@ export default function StoryBar() {
             disabled={storyStep === 0}
             onClick={() => storyNav(-1)}
           >
-            <ChevronLeft size={14} style={{ transform: lang === 'ar' ? 'scaleX(-1)' : 'none' }} />
+            <CaretLeft size={16} style={{ transform: lang === 'ar' ? 'scaleX(-1)' : 'none' }} />
             <span>{lang === 'ar' ? 'السابق' : 'Prev'}</span>
           </button>
           <button
@@ -67,16 +65,16 @@ export default function StoryBar() {
             onClick={() => storyNav(1)}
           >
             <span>{lang === 'ar' ? 'التالي' : 'Next'}</span>
-            <ChevronRight size={14} style={{ transform: lang === 'ar' ? 'scaleX(-1)' : 'none' }} />
+            <CaretRight size={16} style={{ transform: lang === 'ar' ? 'scaleX(-1)' : 'none' }} />
           </button>
           <button
             type="button"
             className="btn btn-icon btn-secondary"
             style={{ borderColor: 'var(--color-neutral-500)', color: 'var(--color-bg)' }}
-            aria-label="Close tour"
+            aria-label={tr('Close tour')}
             onClick={closeStory}
           >
-            <X size={15} />
+            <X size={16} />
           </button>
         </div>
       </div>

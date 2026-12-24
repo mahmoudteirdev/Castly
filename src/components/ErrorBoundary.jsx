@@ -17,7 +17,7 @@ export default class ErrorBoundary extends React.Component {
       }
       return (
         <div style={{ background: 'var(--color-surface)', padding: 24, border: '1px solid var(--color-divider)', textAlign: 'center' }}>
-          <p className="text-muted" style={{ margin: '0 0 12px', fontSize: 14 }}>
+          <p className="text-muted" style={{ margin: '0 0 12px', fontSize: 'var(--text-base)' }}>
             {this.props.message || 'Could not load this view. Please try again.'}
           </p>
           <button

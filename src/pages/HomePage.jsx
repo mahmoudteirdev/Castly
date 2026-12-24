@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, ExternalLink, TrendingUp, Video } from 'lucide-react';
+import { ArrowRight, ArrowSquareOut } from '../components/icons';
 import { useCastly } from '../context/CastlyContext';
+import { createPhrase } from '../i18n/phrases';
 import { ATLAS_TILE_KEYS_AR, ATLAS_TILE_KEYS_EN, COUNTRY_STATS } from '../data/atlas';
 import { HOME_TOPICS, topicNorm } from '../data/topics';
 import { fetchCountryTopCharts } from '../utils/podcastApi';
 import CoverArt from '../components/CoverArt';
+import { openWithCover } from '../utils/motion';
 import { translateCategory } from '../i18n/translations';
 
 export default function HomePage() {
@@ -25,6 +27,7 @@ export default function HomePage() {
     go,
     setCountry,
   } = useCastly();
+  const tr = createPhrase(lang);
 
   const interestList = Object.keys(interests);
   const arabicPriorityIds = ['thmanyah_fnjan', 'ilmi_jiddan', 'abajora', 'ramallah'];
@@ -90,12 +93,10 @@ export default function HomePage() {
     .map((k) => {
       const st = COUNTRY_STATS[k];
       if (!st) return null;
-      const curatedInCountry = pods.filter((p) => p.geo === k).length;
       return {
         key: k,
         label: lang === 'ar' ? st.labelAr : st.label,
         sub: lang === 'ar' ? st.langsAr : st.langs,
-        badge: curatedInCountry > 0 ? `${curatedInCountry} ${lang === 'ar' ? 'مختارة' : 'featured'}` : st.hasAppleChart ? (lang === 'ar' ? 'قوائم الأسبوع' : 'Weekly Charts') : (lang === 'ar' ? 'برامج الدولة' : 'Shows'),
       };
     })
     .filter(Boolean);
@@ -116,11 +117,11 @@ export default function HomePage() {
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 20 }}>
               <div>
                 <h2 style={{ margin: '0 0 2px' }}>{t('home.goodToSee', { name: greetName })}</h2>
-                <div className="text-muted" style={{ fontSize: 14 }}>
+                <div className="text-muted" style={{ fontSize: 'var(--text-base)' }}>
                   {recReason}
                 </div>
               </div>
-              <button type="button" className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => go('library')}>
+              <button type="button" className="btn btn-ghost" style={{ fontSize: 'var(--text-sm)' }} onClick={() => go('library')}>
                 {t('home.yourLibrary')}
               </button>
             </div>
@@ -130,39 +131,30 @@ export default function HomePage() {
                 <button
                   key={item.id}
                   type="button"
-                  className="card elev-sm pa-btn-reset"
-                  style={{ borderTop: '3px solid var(--color-accent)', textAlign: 'start' }}
-                  onClick={() => openPod(item.id)}
+                  className="card pa-btn-reset"
+                  style={{ textAlign: 'start' }}
+                  onClick={(e) => openWithCover(e, () => openPod(item.id))}
                 >
-                  <div style={{ width: 48, height: 48, display: 'grid', placeItems: 'center', background: item.coverBg }}>
-                    <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16, color: item.coverFg }}>{item.mono}</span>
-                  </div>
-                  <div className="card-kicker">{translateCategory(lang, item.category)}</div>
-                  <div className="card-title" style={{ fontSize: 16 }}>
-                    {item.name}
-                  </div>
+                  <CoverArt artworkUrl={item.artworkUrl} mono={item.mono} coverBg={item.coverBg} coverFg={item.coverFg} size={96} fontSize={28} />
+                  <div className="card-title" dir="auto">{item.name}</div>
                   <div className="card-meta">
-                    {item.countryLabel} · {item.durLabel}
+                    {translateCategory(lang, item.category)} · {item.durLabel}
                   </div>
                 </button>
               ))}
             </div>
           </section>
-          <hr className="hr pa-container" style={{ marginTop: 24, marginBottom: 0 }} />
         </>
       )}
 
       <section className="pa-container" style={{ paddingTop: 64, paddingBottom: 40 }}>
         <div style={{ maxWidth: 820 }}>
-          <div className="tag tag-outline" style={{ marginBottom: 20 }}>
-            {t('home.kicker')}
-          </div>
-          <h1 className="pa-hero-title" style={{ fontSize: 60, lineHeight: 1.05, letterSpacing: '-0.02em', margin: '0 0 18px' }}>
+          <h1 style={{ fontSize: 'var(--text-2xl)', margin: '0 0 18px' }}>
             {t('home.heroTitleLine1')}
             <br />
             {t('home.heroTitleLine2')}
           </h1>
-          <p className="text-muted" style={{ fontSize: 18, maxWidth: 640, marginBottom: 24 }}>
+          <p className="text-muted" style={{ fontSize: 'var(--text-md)', maxWidth: 640, marginBottom: 24 }}>
             {t('home.heroSub')}
           </p>
 
@@ -170,7 +162,7 @@ export default function HomePage() {
             <input
               className="input"
               aria-label={t('home.heroSearchAria')}
-              style={{ border: 0, background: 'var(--color-bg)', height: 56, fontSize: 17, paddingInlineStart: 16 }}
+              style={{ border: 0, background: 'var(--color-bg)', height: 56, fontSize: 'var(--text-md)', paddingInlineStart: 16 }}
               placeholder={t('home.heroSearchPlaceholder')}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -199,59 +191,36 @@ export default function HomePage() {
         </div>
       </section>
 
-      <hr className="hr pa-container" style={{ marginTop: 8, marginBottom: 0 }} />
-
       <section className="pa-container" style={{ paddingTop: 36, paddingBottom: 36 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 8 }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-            <h3 style={{ margin: 0 }}>{t('home.trendingTitle')}</h3>
-            {liveTrending.length > 0 && <span className="tag tag-accent">{t('home.liveCharts')}</span>}
-          </div>
-          <span className="text-muted" style={{ fontSize: 13 }}>
-            {lang === 'ar' ? 'برامج عربية وعالمية رائجة هذا الأسبوع' : t('home.trendingSub')}
-          </span>
-        </div>
+        <h2 style={{ marginBottom: 20 }}>{t('home.trendingTitle')}</h2>
 
         <div className="pa-grid-3">
           {trending.map((item) => (
-            <div key={item.id} className="card elev-sm">
+            <div key={item.id} style={{ minWidth: 0 }}>
               <button
                 type="button"
-                className="pa-btn-reset"
-                style={{ display: 'flex', gap: 12, alignItems: 'center', textAlign: 'start' }}
-                onClick={() => openPod(item.isLive ? item : item.id)}
+                className="pa-btn-reset pa-tile"
+                onClick={(e) => openWithCover(e, () => openPod(item.isLive ? item : item.id))}
               >
-                <CoverArt artworkUrl={item.artworkUrl} mono={item.mono} coverBg={item.coverBg} coverFg={item.coverFg} size={60} fontSize={20} />
-                <div style={{ minWidth: 0 }}>
-                  <div className="card-kicker">{translateCategory(lang, item.category)}</div>
-                  <div className="card-title" dir="auto">{item.name}</div>
-                  <div className="card-meta" dir="auto">
-                    {item.host} · {item.countryLabel}
-                  </div>
+                <CoverArt artworkUrl={item.artworkUrl} mono={item.mono} coverBg={item.coverBg} coverFg={item.coverFg} size="100%" fontSize={72} />
+                <div className="card-title" dir="auto" style={{ marginTop: 14 }}>{item.name}</div>
+                <div className="card-meta" dir="auto" style={{ marginTop: 4 }}>
+                  {item.host}
                 </div>
               </button>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                <span className="tag tag-outline">{item.languageLabel || item.language}</span>
-                {item.hasVideo && (
-                  <span className="tag tag-neutral" style={{ gap: 4 }}>
-                    <Video size={11} aria-hidden="true" />
-                    <span>{t('episode.videoShort')}</span>
-                  </span>
-                )}
-                <span className="tag tag-neutral">{item.isLive ? t('home.epsShort', { n: item.episodes }) : item.durLabel}</span>
-                <span className="tag tag-accent" style={{ gap: 4 }}>
-                  <TrendingUp size={12} aria-hidden="true" />
-                  {item.growthLabel || item.growth}
-                </span>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 4 }}>
+                <span className="tag">{item.languageLabel || item.language}</span>
+                {item.hasVideo && <span className="tag">{t('episode.videoShort')}</span>}
+                <span className="tag">{item.isLive ? t('home.epsShort', { n: item.episodes }) : item.durLabel}</span>
                 {item.appleUrl && (
                   <a
                     href={item.appleUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`Open ${item.name} original podcast`}
-                    style={{ marginInlineStart: 'auto', color: 'var(--color-accent)', display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 800, textDecoration: 'none' }}
+                    aria-label={tr('Open {name} original podcast', { name: item.name })}
+                    style={{ marginInlineStart: 'auto', color: 'var(--color-text)', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 'var(--text-sm)' }}
                   >
-                    {t('home.original')} <ExternalLink size={11} aria-hidden="true" />
+                    {t('home.original')} <ArrowSquareOut size={16} aria-hidden="true" />
                   </a>
                 )}
               </div>
@@ -263,15 +232,12 @@ export default function HomePage() {
       <section style={{ background: 'var(--color-text)', color: 'var(--color-bg)', padding: '48px 0', margin: '12px 0' }}>
         <div className="pa-container pa-grid-2" style={{ alignItems: 'center', gap: 48 }}>
           <div>
-            <div className="tag" style={{ background: 'var(--color-accent)', color: 'var(--color-bg)', marginBottom: 16 }}>
-              {t('home.atlasTag')}
-            </div>
-            <h2 style={{ color: 'var(--color-bg)', fontSize: 40, marginBottom: 14 }}>
+            <h2 style={{ color: 'var(--color-bg)', fontSize: 'var(--text-xl)', marginBottom: 14 }}>
               {t('home.atlasTitleLine1')}
               <br />
               {t('home.atlasTitleLine2')}
             </h2>
-            <p style={{ opacity: 0.78, maxWidth: 420, fontSize: 16 }}>
+            <p style={{ opacity: 0.78, maxWidth: 420, fontSize: 'var(--text-base)' }}>
               {t('home.atlasSub')}
             </p>
             <button type="button" className="btn btn-primary" style={{ marginTop: 20 }} onClick={() => go('map')}>
@@ -291,11 +257,10 @@ export default function HomePage() {
                   go('map');
                 }}
               >
-                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 18, color: 'var(--color-accent-400)', marginBottom: 4 }}>
+                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-md)', marginBottom: 4 }}>
                   {tile.label}
                 </div>
-                <div style={{ fontSize: 12, opacity: 0.78 }}>{tile.sub}</div>
-                <div style={{ fontSize: 11, opacity: 0.6, marginTop: 4 }}>{tile.badge}</div>
+                <div style={{ fontSize: 'var(--text-sm)', opacity: 0.78 }}>{tile.sub}</div>
               </button>
             ))}
           </div>
@@ -303,7 +268,7 @@ export default function HomePage() {
       </section>
 
       <section className="pa-container" style={{ paddingTop: 36, paddingBottom: 36 }}>
-        <h3 style={{ marginBottom: 20 }}>{t('home.exploreTitle')}</h3>
+        <h2 style={{ marginBottom: 20 }}>{t('home.exploreTitle')}</h2>
         <div className="pa-grid-4-tight">
           {topicsGrid.map((tp) => (
             <button
@@ -327,8 +292,8 @@ export default function HomePage() {
                 })
               }
             >
-              <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>{translateCategory(lang, tp.name)}</span>
-              <span className="text-muted" style={{ fontSize: 12 }}>
+              <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }}>{translateCategory(lang, tp.name)}</span>
+              <span className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
                 {tp.count === 1 ? t('home.curatedShowSingle', { count: tp.count }) : t('home.curatedShowPlural', { count: tp.count })}
               </span>
             </button>
@@ -336,19 +301,16 @@ export default function HomePage() {
         </div>
       </section>
 
-      <hr className="hr pa-container" style={{ marginTop: 8, marginBottom: 8 }} />
-
-      <section className="pa-container" style={{ paddingTop: 20, paddingBottom: 64 }}>
+      <section className="pa-container" style={{ paddingTop: 36, paddingBottom: 72 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginBottom: 6, flexWrap: 'wrap' }}>
           <button type="button" className="pa-btn-reset" onClick={() => go('gems')}>
-            <h3 style={{ margin: 0 }}>{t('home.gemsTitle')}</h3>
+            <h2 style={{ margin: 0 }}>{t('home.gemsTitle')}</h2>
           </button>
-          <span className="tag tag-accent">{t('home.gemsTag')}</span>
-          <button type="button" className="btn btn-ghost" style={{ fontSize: 12, marginInlineStart: 'auto' }} onClick={() => go('gems')}>
+          <button type="button" className="btn btn-ghost" style={{ fontSize: 'var(--text-sm)', marginInlineStart: 'auto' }} onClick={() => go('gems')}>
             {t('home.gemsSeeAll')}
           </button>
         </div>
-        <p className="text-muted" style={{ fontSize: 14, marginBottom: 20 }}>
+        <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 20 }}>
           {t('home.gemsSub')}
         </p>
 
@@ -357,13 +319,12 @@ export default function HomePage() {
             <button
               key={item.id}
               type="button"
-              className="card elev-sm pa-btn-reset"
-              style={{ borderInlineStart: '3px solid var(--color-accent)', textAlign: 'start' }}
+              className="card pa-btn-reset"
+              style={{ textAlign: 'start' }}
               onClick={() => openPod(item.id)}
             >
-              <div className="card-kicker">{t('home.gemsScore', { score: item.gem })}</div>
-              <div className="card-title">{item.name}</div>
-              <p className="card-body">{item.desc}</p>
+              <div className="card-title" dir="auto">{item.name}</div>
+              <p className="card-body" dir="auto">{item.desc}</p>
               <div className="card-meta">
                 {item.countryLabel} · {item.languageLabel || item.language} · {translateCategory(lang, item.difficulty)}
               </div>

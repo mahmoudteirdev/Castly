@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Cast, PictureInPicture2 } from 'lucide-react';
+import { PictureInPicture, Screencast } from './icons';
 import { canCastMedia, promptCastMedia } from '../utils/castUtils';
 
 export default function VideoPlayer({
@@ -61,7 +61,7 @@ export default function VideoPlayer({
   if (videoUrl) {
     return (
       <div style={{ marginBottom: 14 }}>
-        <div style={{ position: 'relative', background: '#000', border: '2px solid var(--color-text)', aspectRatio: '16 / 9' }}>
+        <div style={{ position: 'relative', background: '#000', aspectRatio: '16 / 9' }}>
           <video
             ref={videoRef}
             src={videoUrl}
@@ -76,14 +76,14 @@ export default function VideoPlayer({
         {(pipSupported || castReady) && (
           <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
             {pipSupported && (
-              <button type="button" className="pa-chip" style={{ fontSize: 12 }} onClick={handlePip}>
-                <PictureInPicture2 size={13} aria-hidden="true" />
+              <button type="button" className="pa-chip" style={{ fontSize: 'var(--text-sm)' }} onClick={handlePip}>
+                <PictureInPicture size={16} aria-hidden="true" />
                 <span>{lang === 'ar' ? 'صورة داخل صورة' : 'Picture-in-Picture'}</span>
               </button>
             )}
             {castReady && (
-              <button type="button" className="pa-chip" style={{ fontSize: 12 }} onClick={handleCast}>
-                <Cast size={13} aria-hidden="true" />
+              <button type="button" className="pa-chip" style={{ fontSize: 'var(--text-sm)' }} onClick={handleCast}>
+                <Screencast size={16} aria-hidden="true" />
                 <span>{lang === 'ar' ? 'بث للتلفاز' : 'Cast to TV'}</span>
               </button>
             )}
@@ -96,7 +96,7 @@ export default function VideoPlayer({
   if (youtubeId) {
     return (
       <div style={{ marginBottom: 14 }}>
-        <div style={{ position: 'relative', background: '#000', border: '2px solid var(--color-text)', aspectRatio: '16 / 9' }}>
+        <div style={{ position: 'relative', background: '#000', aspectRatio: '16 / 9' }}>
           <iframe
             src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(youtubeId)}?rel=0`}
             title={title || (lang === 'ar' ? 'فيديو الحلقة' : 'Episode video')}

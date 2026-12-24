@@ -1,11 +1,13 @@
 import React, { Suspense, lazy, useRef, useState } from 'react';
-import { Activity, Bookmark, Cast, ExternalLink, FolderPlus, Lock, Pause, Play, Radio, RotateCcw, RotateCw, Share2, Video, Volume2, VolumeX } from 'lucide-react';
+import { ArrowClockwise, ArrowCounterClockwise, ArrowSquareOut, BookmarkSimple, FolderPlus, Pause, Play, Screencast, ShareNetwork, SpeakerHigh, SpeakerSlash, Waveform } from '../components/icons';
+import IconSwap from '../components/IconSwap';
 import { useCastly } from '../context/CastlyContext';
+import { createPhrase } from '../i18n/phrases';
 const AudioVisualizer3D = lazy(() => import('../components/AudioVisualizer3D'));
 import VideoPlayer from '../components/VideoPlayer';
 import { topicNorm } from '../data/topics';
 import { buildOriginalLinks } from '../utils/podcastApi';
-import { classifyEpisodeAccess } from '../utils/rssHelpers';
+import { classifyEpisodeAccess, formatEpisodeDate } from '../utils/rssHelpers';
 import { translateCategory } from '../i18n/translations';
 import { fmt } from '../utils/format';
 import ErrorBoundary from '../components/ErrorBoundary';
@@ -46,6 +48,7 @@ export default function EpisodePage() {
     chatBusy,
     sendChat,
   } = useCastly();
+  const tr = createPhrase(lang);
 
   const ep = episodes[epId] || episodes.agents;
   const hasVideo = Boolean(ep?.videoUrl || ep?.youtubeId);
@@ -85,32 +88,18 @@ export default function EpisodePage() {
 
   return (
     <div className="pa-screen pa-page">
-      <button type="button" className="btn btn-ghost" style={{ fontSize: 13, marginBottom: 16 }} onClick={() => openPod(ep.podId)}>
+      <button type="button" className="btn btn-ghost" style={{ fontSize: 'var(--text-sm)', marginBottom: 16 }} onClick={() => openPod(ep.podId)}>
         {t('episode.backArrow')} {epPod.name}
       </button>
 
       <div className="pa-split-aside-lg">
         <div>
-          <div className="card-kicker">
-            {epPod.name} · {ep.date}
-          </div>
-          <h1 dir="auto" style={{ fontSize: 38, margin: '6px 0 14px' }}>{epTitle}</h1>
+          <h1 dir="auto" style={{ fontSize: 'var(--text-xl)', margin: '0 0 6px' }}>{epTitle}</h1>
+          <div className="text-muted" style={{ marginBottom: 20 }}>{lang === 'ar' ? formatEpisodeDate(ep.date, ep.releaseMs, lang) : ep.date}</div>
 
-          <div style={{ border: '2px solid var(--color-text)', padding: '18px 20px', marginBottom: 8 }}>
+          <div style={{ borderTop: '2px solid var(--color-text)', paddingTop: 18, marginBottom: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-              <span
-                className={accessType === 'exclusive' ? 'tag tag-neutral' : 'tag tag-accent'}
-                style={{ gap: 6, fontSize: 12, fontWeight: 700 }}
-              >
-                {accessType === 'exclusive' ? <Lock size={12} aria-hidden="true" /> : <Radio size={12} aria-hidden="true" />}
-                <span>{accessBadgeText}</span>
-              </span>
-              {hasVideo && (
-                <span className="tag tag-neutral" style={{ gap: 5, fontSize: 12, fontWeight: 700 }}>
-                  <Video size={12} aria-hidden="true" />
-                  <span>{t('episode.videoBadge')}</span>
-                </span>
-              )}
+              <span className="tag">{accessBadgeText}</span>
               {hasVideo && (
                 <div style={{ display: 'inline-flex', border: '1px solid var(--color-divider)', marginInlineStart: 'auto' }}>
                   <button
@@ -118,7 +107,7 @@ export default function EpisodePage() {
                     className="pa-btn-reset"
                     style={{
                       padding: '4px 10px',
-                      fontSize: 12,
+                      fontSize: 'var(--text-sm)',
                       fontWeight: 700,
                       background: showingVideo ? 'var(--color-text)' : 'var(--color-bg)',
                       color: showingVideo ? 'var(--color-bg)' : 'var(--color-text)',
@@ -132,7 +121,7 @@ export default function EpisodePage() {
                     className="pa-btn-reset"
                     style={{
                       padding: '4px 10px',
-                      fontSize: 12,
+                      fontSize: 'var(--text-sm)',
                       fontWeight: 700,
                       background: !showingVideo ? 'var(--color-text)' : 'var(--color-bg)',
                       color: !showingVideo ? 'var(--color-bg)' : 'var(--color-text)',
@@ -144,7 +133,7 @@ export default function EpisodePage() {
                 </div>
               )}
               {play.status === 'loading' && (
-                <span className="text-muted" style={{ fontSize: 12 }}>
+                <span className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
                   {t('episode.loadingAudio')}
                 </span>
               )}
@@ -168,21 +157,20 @@ export default function EpisodePage() {
               <button
                 type="button"
                 className="btn btn-primary btn-icon"
-                style={{ width: 44, height: 44, flex: 'none' }}
+                style={{ width: 60, height: 60, flex: 'none' }}
                 aria-label={play.playing ? t('episode.pauseAria') : t('episode.playAria')}
                 onClick={togglePlay}
               >
-                {play.playing ? <Pause size={18} /> : <Play size={18} />}
+                <IconSwap on={play.playing} onIcon={<Pause weight="fill" size={26} />} offIcon={<Play weight="fill" size={26} />} />
               </button>
 
               <button
                 type="button"
-                className="pa-chip"
-                style={{ fontSize: 12, fontWeight: 800, padding: '6px 9px' }}
+                className="pa-ctl"
                 aria-label={t('episode.skipBackAria')}
                 onClick={() => skipBy(-15)}
               >
-                <RotateCcw size={13} aria-hidden="true" />
+                <ArrowCounterClockwise size={16} aria-hidden="true" />
                 <span>{t('episode.skipBack')}</span>
               </button>
 
@@ -211,23 +199,23 @@ export default function EpisodePage() {
 
               <button
                 type="button"
-                className="pa-chip"
-                style={{ fontSize: 12, fontWeight: 800, padding: '6px 9px' }}
+                className="pa-ctl"
                 aria-label={t('episode.skipFwdAria')}
                 onClick={() => skipBy(15)}
               >
-                <RotateCw size={13} aria-hidden="true" />
+                <ArrowClockwise size={16} aria-hidden="true" />
                 <span>{t('episode.skipFwd')}</span>
               </button>
 
-              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, whiteSpace: 'nowrap', direction: 'ltr' }}>
+              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-sm)', whiteSpace: 'nowrap', direction: 'ltr' }}>
                 {fmt(play.pos)} / {fmt(totalDur)}
               </div>
+            </div>
 
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
               <button
                 type="button"
-                className="pa-chip"
-                style={{ fontSize: 12, fontWeight: 800 }}
+                className="pa-ctl"
                 aria-label={t('episode.speedAria')}
                 onClick={() => setPlaySpeed(play.speed === 1 ? 1.25 : play.speed === 1.25 ? 1.5 : 1)}
               >
@@ -236,23 +224,17 @@ export default function EpisodePage() {
 
               <button
                 type="button"
-                className="pa-chip"
-                style={{ fontSize: 12, padding: '6px 9px' }}
+                className="pa-ctl"
                 aria-label={play.muted ? t('episode.unmuteAria') : t('episode.muteAria')}
                 onClick={toggleMute}
               >
-                {play.muted ? <VolumeX size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
+                {play.muted ? <SpeakerSlash size={16} aria-hidden="true" /> : <SpeakerHigh size={16} aria-hidden="true" />}
               </button>
 
               <button
                 type="button"
-                className="pa-chip"
-                style={{
-                  fontSize: 12,
-                  borderColor: smartSkipEnabled ? 'var(--color-accent)' : 'var(--color-divider)',
-                  background: smartSkipEnabled ? 'var(--color-accent-100)' : 'var(--color-surface)',
-                  color: smartSkipEnabled ? 'var(--color-accent-700)' : 'var(--color-text)',
-                }}
+                className="pa-ctl"
+                data-on={String(smartSkipEnabled)}
                 onClick={() => setSmartSkipEnabled(!smartSkipEnabled)}
               >
                 {smartSkipEnabled ? t('episode.smartSkipOn') : t('episode.smartSkip')}
@@ -260,27 +242,21 @@ export default function EpisodePage() {
 
               <button
                 type="button"
-                className="pa-chip"
-                style={{
-                  fontSize: 12,
-                  borderColor: show3DVis ? 'var(--color-accent)' : 'var(--color-divider)',
-                  background: show3DVis ? 'var(--color-accent-100)' : 'var(--color-surface)',
-                  color: show3DVis ? 'var(--color-accent-700)' : 'var(--color-text)',
-                }}
+                className="pa-ctl"
+                data-on={String(show3DVis)}
                 onClick={() => setShow3DVis((v) => !v)}
               >
-                <Activity size={13} aria-hidden="true" />
+                <Waveform size={16} aria-hidden="true" />
                 <span>{lang === 'ar' ? 'موجة 3D' : '3D Wave'}</span>
               </button>
 
               <button
                 type="button"
-                className="pa-chip"
-                style={{ fontSize: 12 }}
+                className="pa-ctl"
                 aria-label={t('episode.castAria')}
                 onClick={() => castActiveMedia(showingVideo ? videoElRef.current : null)}
               >
-                <Cast size={13} aria-hidden="true" />
+                <Screencast size={16} aria-hidden="true" />
                 <span>{t('episode.cast')}</span>
               </button>
             </div>
@@ -288,7 +264,7 @@ export default function EpisodePage() {
             {show3DVis && !showingVideo && (
               <ErrorBoundary fallback={null}>
                 <Suspense fallback={null}>
-                  <AudioVisualizer3D playing={play.playing} speed={play.speed} lang={lang} />
+                  <AudioVisualizer3D playing={play.playing} speed={play.speed} />
                 </Suspense>
               </ErrorBoundary>
             )}
@@ -297,12 +273,11 @@ export default function EpisodePage() {
               <div
                 role="alert"
                 style={{
-                  borderInlineStart: '3px solid var(--color-accent)',
                   background: 'var(--color-accent-100)',
                   color: 'var(--color-accent-900)',
                   padding: '10px 12px',
                   marginBottom: 12,
-                  fontSize: 13,
+                  fontSize: 'var(--text-sm)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -311,9 +286,9 @@ export default function EpisodePage() {
                 }}
               >
                 <span>{t('episode.audioError', { reason: play.error })}</span>
-                <a href={originalEpUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ fontSize: 12, padding: '5px 10px' }}>
+                <a href={originalEpUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ fontSize: 'var(--text-sm)', padding: '5px 10px' }}>
                   <span>{t('episode.openOriginalEp')}</span>
-                  <ExternalLink size={12} aria-hidden="true" />
+                  <ArrowSquareOut size={16} aria-hidden="true" />
                 </a>
               </div>
             )}
@@ -331,7 +306,7 @@ export default function EpisodePage() {
                       borderColor: active ? 'var(--color-accent)' : 'var(--color-divider)',
                       background: active ? 'var(--color-accent-100)' : 'var(--color-surface)',
                       color: active ? 'var(--color-accent-700)' : 'var(--color-text)',
-                      fontSize: 12,
+                      fontSize: 'var(--text-sm)',
                     }}
                     onClick={() => seekChapter(ch.s)}
                   >
@@ -347,17 +322,17 @@ export default function EpisodePage() {
               href={originalEpUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-primary"
+              className="btn btn-secondary"
             >
               <span>{t('episode.openOriginalEp')}</span>
-              <ExternalLink size={14} aria-hidden="true" />
+              <ArrowSquareOut size={16} aria-hidden="true" />
             </a>
             <button type="button" className="btn btn-secondary" onClick={() => toggleSave(`ep:${ep.id}`)}>
-              <Bookmark size={14} aria-hidden="true" />
+              <IconSwap on={savedEp} onIcon={<BookmarkSimple weight="fill" size={16} />} offIcon={<BookmarkSimple size={16} />} />
               <span>{savedEp ? t('episode.saved') : t('episode.save')}</span>
             </button>
             <button type="button" className="btn btn-secondary" onClick={() => openColPicker(ep.id)}>
-              <FolderPlus size={14} aria-hidden="true" />
+              <FolderPlus size={16} aria-hidden="true" />
               <span>{t('episode.addToCollection')}</span>
             </button>
             <button
@@ -365,33 +340,27 @@ export default function EpisodePage() {
               className="btn btn-secondary"
               onClick={() => shareItem({ title: ep.title, text: ep.summary, hash: `#/episode/${ep.id}` })}
             >
-              <Share2 size={14} aria-hidden="true" />
+              <ShareNetwork size={16} aria-hidden="true" />
               <span>{t('episode.share')}</span>
             </button>
           </div>
 
-          <div style={{ borderInlineStart: '3px solid var(--color-accent)', paddingInlineStart: 18, marginBottom: 28 }}>
-            <div className="card-kicker" style={{ marginBottom: 6 }}>
-              {t('episode.summaryKicker')}
-            </div>
-            <p dir="auto" style={{ fontSize: 16, margin: 0 }}>{epSummary}</p>
-          </div>
+          <p dir="auto" style={{ fontSize: 'var(--text-md)', margin: '0 0 32px', maxWidth: '65ch' }}>{epSummary}</p>
 
-          <h4 style={{ marginBottom: 12 }}>{t('episode.takeawaysTitle')}</h4>
+          <h3 style={{ marginBottom: 12 }}>{t('episode.takeawaysTitle')}</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 28 }}>
             {epTakeaways.map((k, i) => (
               <div key={i} style={{ display: 'flex', gap: 14, padding: '12px 0', borderBottom: '1px solid var(--color-divider)' }}>
-                <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, color: 'var(--color-accent)', fontSize: 15 }}>{i + 1}</span>
-                <span dir="auto" style={{ fontSize: 15 }}>{k}</span>
+                <span dir="auto" style={{ fontSize: 'var(--text-base)' }}>{k}</span>
               </div>
             ))}
           </div>
 
-          <h4 style={{ marginBottom: 12 }}>{t('episode.transcriptTitle')}</h4>
-          <div style={{ background: 'var(--color-surface)', padding: 20, fontSize: 14, lineHeight: 1.7 }}>
+          <h3 style={{ marginBottom: 12 }}>{t('episode.transcriptTitle')}</h3>
+          <div style={{ fontSize: 'var(--text-base)', lineHeight: 1.7, maxWidth: '65ch' }}>
             {visibleTranscript.map((line, i) => (
               <p key={i} dir="auto" style={{ margin: '0 0 12px' }}>
-                <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, color: 'var(--color-accent-700)', marginInlineEnd: 8 }}>
+                <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, marginInlineEnd: 8 }}>
                   {line.who}
                 </span>
                 {line.text}
@@ -401,7 +370,7 @@ export default function EpisodePage() {
               <button
                 type="button"
                 className="btn btn-ghost"
-                style={{ fontSize: 13 }}
+                style={{ fontSize: 'var(--text-sm)' }}
                 onClick={() => setTranscriptExpanded((v) => !v)}
               >
                 {transcriptExpanded ? t('episode.showLess') : t('episode.showAll', { count: ep.transcript.length })}
@@ -410,38 +379,36 @@ export default function EpisodePage() {
           </div>
 
           <div style={{ marginTop: 28, border: '2px solid var(--color-text)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', borderBottom: '2px solid var(--color-divider)' }}>
-              <span style={{ width: 8, height: 8, background: 'var(--color-accent)' }} />
-              <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 14 }}>{t('episode.askTitle')}</span>
-              <span className="tag tag-accent" style={{ marginInlineStart: 'auto' }}>
-                AI
-              </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', borderBottom: '1px solid var(--color-divider)' }}>
+              <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }}>{t('episode.askTitle')}</span>
             </div>
 
             <div style={{ maxHeight: 280, overflow: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
               {chat.length === 0 && (
-                <div className="text-muted" style={{ fontSize: 13 }}>
+                <div className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
                   {t('episode.askEmpty')}
                 </div>
               )}
               {chat.map((m, i) => (
                 <div
                   key={i}
+                  dir="auto"
                   style={{
+                    whiteSpace: 'pre-line',
                     alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
                     maxWidth: '82%',
-                    background: m.role === 'user' ? 'var(--color-accent)' : 'var(--color-surface)',
+                    background: m.role === 'user' ? 'var(--color-text)' : 'var(--color-surface)',
                     color: m.role === 'user' ? 'var(--color-bg)' : 'var(--color-text)',
                     padding: '10px 12px',
-                    fontSize: 14,
+                    fontSize: 'var(--text-base)',
                     lineHeight: 1.5,
                   }}
                 >
                   {m.text}
                 </div>
               ))}
-              {chatBusy && (
-                <div style={{ alignSelf: 'flex-start', background: 'var(--color-surface)', color: 'var(--color-neutral-600)', padding: '10px 12px', fontSize: 13 }}>
+              {chatBusy && chat[chat.length - 1]?.role !== 'bot' && (
+                <div style={{ alignSelf: 'flex-start', background: 'var(--color-surface)', color: 'var(--color-neutral-600)', padding: '10px 12px', fontSize: 'var(--text-sm)' }}>
                   {t('episode.askThinking')}
                 </div>
               )}
@@ -453,7 +420,7 @@ export default function EpisodePage() {
                   ? ['ما أهم أفكار الحلقة؟', 'اشرح الفكرة الرئيسية ببساطة', 'من هم الضيوف؟']
                   : ['What are the key takeaways?', 'Explain the main idea simply', 'Who are the guests?']
                 ).map((q) => (
-                  <button key={q} type="button" className="pa-chip" style={{ fontSize: 12 }} onClick={() => sendChat(q)}>
+                  <button key={q} type="button" className="pa-chip" style={{ fontSize: 'var(--text-sm)' }} onClick={() => sendChat(q)}>
                     {q}
                   </button>
                 ))}
@@ -480,14 +447,13 @@ export default function EpisodePage() {
 
         <aside>
           <div className="card" style={{ marginBottom: 20 }}>
-            <div className="card-kicker">{t('podcast.meta.category')}</div>
+            <h4 style={{ margin: 0 }}>{t('podcast.meta.category')}</h4>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {ep.topics.map((tp) => (
                 <button
                   key={tp}
                   type="button"
-                  className="tag tag-neutral pa-btn-reset"
-                  style={{ padding: '4px 10px' }}
+                  className="pa-chip"
                   onClick={() => runSearch(tp, { topic: topicNorm(tp), difficulty: null, language: null, duration: null })}
                 >
                   {translateCategory(lang, tp)}
@@ -497,7 +463,7 @@ export default function EpisodePage() {
           </div>
 
           <div className="card" style={{ marginBottom: 20 }}>
-            <div className="card-kicker">{t('episode.guestsTitle')}</div>
+            <h4 style={{ margin: 0 }}>{t('episode.guestsTitle')}</h4>
             {ep.guests.map((g) => (
               <div key={g.name} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0' }}>
                 <div
@@ -509,26 +475,26 @@ export default function EpisodePage() {
                     placeItems: 'center',
                     background: 'var(--color-neutral-300)',
                     fontFamily: 'var(--font-heading)',
-                    fontWeight: 800,
-                    fontSize: 12,
+                    fontWeight: 700,
+                    fontSize: 'var(--text-sm)',
                   }}
                 >
                   {g.mono}
                 </div>
                 <div>
-                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13 }}>{g.name}</div>
-                  <div className="text-muted" style={{ fontSize: 12 }}>
-                    {g.role}
+                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-sm)' }}>{g.name}</div>
+                  <div className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
+                    {tr(g.role)}
                   </div>
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="card-kicker" style={{ marginBottom: 6 }}>
-            {t('search.difficulty')}
+          <div className="card">
+            <h4 style={{ margin: 0 }}>{t('search.difficulty')}</h4>
+            <div>{translateCategory(lang, ep.difficulty)}</div>
           </div>
-          <span className="tag tag-accent">{translateCategory(lang, ep.difficulty)}</span>
         </aside>
       </div>
     </div>

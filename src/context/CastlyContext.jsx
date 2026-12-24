@@ -4,6 +4,7 @@ import { INITIAL_EPISODES, POD_EPISODES_MAP } from '../data/episodes';
 import { LANGUAGES_LIST, LESSONS_DATA } from '../data/languages';
 import { STORY_STEPS } from '../data/intelligence';
 import { cover, durLabel, mono } from '../utils/format';
+import { motionAllowed } from '../utils/motion';
 import { parseQuery } from '../utils/search';
 import { loadPersistedState, savePersistedState } from '../utils/storage';
 import { buildHash, parseHash } from '../utils/router';
@@ -14,6 +15,7 @@ import { classifyEpisodeAccess } from '../utils/rssHelpers';
 import { promptCastMedia } from '../utils/castUtils';
 import { parseOpml } from '../utils/opml';
 import { createTranslator, translateCategory } from '../i18n/translations';
+import { createPhrase } from '../i18n/phrases';
 import { localizeCountry, localizeDuration, localizeFrequency, localizeGrowth, localizeLanguage } from '../utils/languageUtils';
 import { loadCloudUserState, saveCloudUserState, supabase } from '../utils/supabase';
 
@@ -23,6 +25,21 @@ const DEFAULT_COLLECTIONS = [
   { id: 'c1', name: 'My AI Journey', items: ['llm', 'agents'] },
   { id: 'c2', name: 'Weekend Listening', items: ['startups'] },
 ];
+
+/** Adds a bot message to a conversation, then keeps replacing it as more of the answer arrives. */
+function growingReply(setMessages) {
+  let started = false;
+  return (text, extra) => {
+    const first = !started;
+    started = true;
+    setMessages((prev) => {
+      if (first) return [...prev, { role: 'bot', text, ...extra }];
+      // The conversation was cleared while the answer was arriving
+      if (prev[prev.length - 1]?.role !== 'bot') return prev;
+      return [...prev.slice(0, -1), { role: 'bot', text, ...extra }];
+    });
+  };
+}
 
 export function CastlyProvider({ children }) {
   const persisted = useMemo(() => loadPersistedState(), []);
@@ -108,7 +125,7 @@ export function CastlyProvider({ children }) {
     muted: false,
   }));
   const [transcriptExpanded, setTranscriptExpanded] = useState(false);
-  const [liveEpisodesLoading, setLiveEpisodesLoading] = useState(false);
+  const [episodesLoadingFor, setEpisodesLoadingFor] = useState(null);
 
   // Language Learning
   const [langId, setLangId] = useState('de');
@@ -229,11 +246,11 @@ export function CastlyProvider({ children }) {
     [pods, lang]
   );
 
-  const toast = useCallback((msg) => {
-    setToastMsg(msg);
+  const toast = useCallback((msg, params) => {
+    setToastMsg(createPhrase(lang)(msg, params));
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setToastMsg(''), 2500);
-  }, []);
+  }, [lang]);
 
   const clearSecondaryTimers = useCallback(() => {
     if (audioSumTimerRef.current) {
@@ -249,8 +266,9 @@ export function CastlyProvider({ children }) {
       lessonTimerRef.current = null;
     }
     if (rouletteTimerRef.current) {
-      clearInterval(rouletteTimerRef.current);
+      clearTimeout(rouletteTimerRef.current);
       rouletteTimerRef.current = null;
+      setSpinning(false);
     }
     setAudioPlaying(false);
     setBriefingPlaying(false);
@@ -461,7 +479,9 @@ export function CastlyProvider({ children }) {
     if (typeof window === 'undefined') return;
     const nextHash = buildHash({ screen, podId, epId, feature, country, query });
     if (window.location.hash !== nextHash) {
-      window.history.pushState(null, '', nextHash);
+      // Refining a search updates its entry instead of adding one per keystroke
+      const refining = screen === 'search' && window.location.hash.startsWith('#/search');
+      window.history[refining ? 'replaceState' : 'pushState'](null, '', nextHash);
     }
   }, [screen, podId, epId, feature, country, query]);
 
@@ -515,6 +535,11 @@ export function CastlyProvider({ children }) {
     [clearSecondaryTimers]
   );
 
+  const storeEpisodes = useCallback((showId, eps) => {
+    setEpisodes((prev) => ({ ...prev, ...Object.fromEntries(eps.map((e) => [e.id, e])) }));
+    setPodEpisodesMap((prev) => ({ ...prev, [showId]: eps.map((e) => e.id) }));
+  }, []);
+
   const openPod = useCallback(
     (idOrObj) => {
       clearSecondaryTimers();
@@ -528,22 +553,15 @@ export function CastlyProvider({ children }) {
         const existingIds = podEpisodesMap[livePod.id] || [];
         const needsFull = !fullLoadedPodsRef.current.has(livePod.id) && existingIds.length < (livePod.episodes || 25);
         if ((livePod.itunesId || livePod.rssUrl) && (existingIds.length === 0 || needsFull)) {
-          setLiveEpisodesLoading(true);
-          fetchAllPodcastEpisodes(livePod)
+          setEpisodesLoadingFor(livePod.id);
+          fetchAllPodcastEpisodes(livePod, (first) => first.length > existingIds.length && storeEpisodes(livePod.id, first))
             .then((eps) => {
               if (!eps.length) return;
               fullLoadedPodsRef.current.add(livePod.id);
-              setEpisodes((prev) => {
-                const next = { ...prev };
-                eps.forEach((e) => {
-                  next[e.id] = e;
-                });
-                return next;
-              });
-              setPodEpisodesMap((prev) => ({ ...prev, [livePod.id]: eps.map((e) => e.id) }));
+              storeEpisodes(livePod.id, eps);
             })
             .catch(() => {})
-            .finally(() => setLiveEpisodesLoading(false));
+            .finally(() => setEpisodesLoadingFor((id) => (id === livePod.id ? null : id)));
         }
         return;
       }
@@ -554,25 +572,18 @@ export function CastlyProvider({ children }) {
       const existingIds = podEpisodesMap[idOrObj] || [];
       const needsFull = !fullLoadedPodsRef.current.has(idOrObj) && (existingIds.length <= 1 || existingIds.length < Math.min(200, targetPod?.episodes || 0));
       if ((targetPod?.itunesId || targetPod?.rssUrl) && needsFull) {
-        setLiveEpisodesLoading(true);
-        fetchAllPodcastEpisodes(targetPod)
+        setEpisodesLoadingFor(idOrObj);
+        fetchAllPodcastEpisodes(targetPod, (first) => first.length > existingIds.length && storeEpisodes(idOrObj, first))
           .then((eps) => {
             if (!eps.length) return;
             fullLoadedPodsRef.current.add(idOrObj);
-            setEpisodes((prev) => {
-              const next = { ...prev };
-              eps.forEach((e) => {
-                next[e.id] = e;
-              });
-              return next;
-            });
-            setPodEpisodesMap((prev) => ({ ...prev, [idOrObj]: eps.map((e) => e.id) }));
+            storeEpisodes(idOrObj, eps);
           })
           .catch(() => {})
-          .finally(() => setLiveEpisodesLoading(false));
+          .finally(() => setEpisodesLoadingFor((id) => (id === idOrObj ? null : id)));
       }
     },
-    [clearSecondaryTimers, podById, podEpisodesMap]
+    [clearSecondaryTimers, podById, podEpisodesMap, storeEpisodes]
   );
 
   const openEp = useCallback(
@@ -812,7 +823,7 @@ export function CastlyProvider({ children }) {
       setPlay((s) => {
         const audio = htmlAudioRef.current;
         const maxDur = s.dur || ep.dur || 1800;
-        let nextPos = s.pos + Math.round(1 * s.speed);
+        let nextPos = s.pos + 0.5 * s.speed; // runs every half second
 
         if (usingHtmlAudio && audio) {
           if (audio.readyState >= 1 && pendingSeekRef.current === null && !Number.isNaN(audio.currentTime)) {
@@ -1064,21 +1075,23 @@ export function CastlyProvider({ children }) {
     if (spinning) return;
     setSpinning(true);
     setRouletteId(null);
+    const pick = pods[Math.floor(Math.random() * pods.length)];
     let count = 0;
-    rouletteTimerRef.current = setInterval(() => {
-      const rand = pods[Math.floor(Math.random() * pods.length)];
-      setRouletteDisplay(rand.name);
+    const tick = () => {
       count += 1;
-      if (count > 12) {
-        clearInterval(rouletteTimerRef.current);
+      if (count > 13 || !motionAllowed()) {
         rouletteTimerRef.current = null;
-        const pick = pods[Math.floor(Math.random() * pods.length)];
         setSpinning(false);
         setRouletteId(pick.id);
-        setRouletteDisplay(pick.name);
+        return;
       }
-    }, 100);
-  }, [spinning, pods]);
+      // Each name stays a little longer than the last; the final one is the result
+      const shown = count === 13 ? pick : pods[Math.floor(Math.random() * pods.length)];
+      setRouletteDisplay(decoPod(shown).name);
+      rouletteTimerRef.current = setTimeout(tick, 50 * 1.16 ** count);
+    };
+    tick();
+  }, [spinning, pods, decoPod]);
 
   // Library / Saves / Collections CRUD
   const toggleSave = useCallback((key) => {
@@ -1115,7 +1128,7 @@ export function CastlyProvider({ children }) {
       if (!name) return;
       setCollections((prev) => [...prev, { id: `c${Date.now()}`, name, items: attachEpId ? [attachEpId] : [] }]);
       setNewColName('');
-      toast(attachEpId ? `Created "${name}" and added episode` : `Created "${name}"`);
+      toast(attachEpId ? 'Created "{name}" and added episode' : 'Created "{name}"', { name });
     },
     [toast]
   );
@@ -1125,7 +1138,7 @@ export function CastlyProvider({ children }) {
       const trimmed = String(nextName || '').trim();
       if (!trimmed) return;
       setCollections((prev) => prev.map((c) => (c.id === colId ? { ...c, name: trimmed } : c)));
-      toast(`Renamed collection to "${trimmed}"`);
+      toast('Renamed collection to "{name}"', { name: trimmed });
     },
     [toast]
   );
@@ -1155,7 +1168,7 @@ export function CastlyProvider({ children }) {
       } catch {
         // user cancelled share or clipboard blocked
       }
-      toast('Share link ready: ' + (hash || window.location.hash));
+      toast('Share link ready: {link}', { link: hash || window.location.hash });
     },
     [toast]
   );
@@ -1228,7 +1241,7 @@ export function CastlyProvider({ children }) {
         });
         return next;
       });
-      toast(`Imported ${newPods.length} podcasts from OPML`);
+      toast('Imported {n} podcasts from OPML', { n: newPods.length });
       return newPods.length;
     },
     [toast]
@@ -1283,12 +1296,14 @@ export function CastlyProvider({ children }) {
       setChatBusy(true);
       const ctx = `Podcast: ${pod.name}\nEpisode: ${ep.title}\nSummary: ${ep.summary}\nTakeaways:\n- ${ep.takeaways.join('\n- ')}\nTranscript:\n${ep.transcript.map((l) => `${l.who}: ${l.text}`).join('\n')}`;
       const langDirective = lang === 'ar' ? ' Reply clearly in Arabic.' : '';
+      const show = growingReply(setChat);
       const reply = await queryAiOrFallback({
         system: `You answer questions about ONE podcast episode using only the provided context. Be concise (2-4 sentences).${langDirective}`,
         prompt: `${ctx}\n\nQuestion: ${text}`,
         fallbackFn: () => episodeReply(text, ep, pod, lang),
+        onText: show,
       });
-      setChat((prev) => [...prev, { role: 'bot', text: reply }]);
+      show(reply);
       setChatBusy(false);
     },
     [chatDraft, chatBusy, episodes, epId, podById, lang]
@@ -1303,12 +1318,14 @@ export function CastlyProvider({ children }) {
       setAsstBusy(true);
       const scripted = assistantReply(text, pods, lang);
       const langDirective = lang === 'ar' ? ' Reply clearly in Arabic.' : '';
+      const show = growingReply(setAsst);
       const reply = await queryAiOrFallback({
         system: `You are Castly, a helpful podcast discovery assistant.${langDirective}`,
         prompt: `Catalog: ${pods.map((p) => p.name).join(', ')}\n\nUser: ${text}`,
         fallbackFn: () => scripted.text,
+        onText: show,
       });
-      setAsst((prev) => [...prev, { role: 'bot', text: reply, actionLabel: scripted.actionLabel, nav: scripted.nav }]);
+      show(reply, { actionLabel: scripted.actionLabel, nav: scripted.nav });
       setAsstBusy(false);
     },
     [asstDraft, asstBusy, pods, lang]
@@ -1323,15 +1340,16 @@ export function CastlyProvider({ children }) {
       setCrossAnswer('');
       setCrossCites([]);
       const local = synthesizeCrossShow(text, episodes, podById, lang);
+      setCrossCites(local.cites);
       const sources = local.cites.map((c) => `${c.pod.name} — "${c.episode.title}": ${c.episode.takeaways.join('; ')}`).join('\n');
       const langDirective = lang === 'ar' ? ' Reply clearly in Arabic.' : '';
       const answer = await queryAiOrFallback({
         system: `Synthesise across the provided podcast sources in 3-4 concise sentences.${langDirective}`,
         prompt: `Sources:\n${sources}\n\nQuestion: ${text}`,
         fallbackFn: () => local.answer,
+        onText: setCrossAnswer,
       });
       setCrossAnswer(answer);
-      setCrossCites(local.cites);
       setCrossBusy(false);
     },
     [crossQ, crossBusy, episodes, podById, lang]
@@ -1457,7 +1475,7 @@ export function CastlyProvider({ children }) {
     setSubmitUrl('');
     setSubmitTitle('');
     setCreatorTab('dashboard');
-    toast(`"${newPod.name}" is now live in your Creator Studio!`);
+    toast('"{name}" is now live in your Creator Studio!', { name: newPod.name });
     return true;
   }, [submitTitle, submitUrl, submitCat, userName, toast]);
 
@@ -1537,7 +1555,7 @@ export function CastlyProvider({ children }) {
     getPodRating,
     importOpmlText,
     importLibraryBackup,
-    liveEpisodesLoading,
+    liveEpisodesLoading: episodesLoadingFor === podId,
     signedIn,
     setSignedIn,
     userName,

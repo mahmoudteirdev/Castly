@@ -1,6 +1,6 @@
 import React from 'react';
-import { Sparkles } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
+import { createPhrase } from '../i18n/phrases';
 import { FEATURES_LIST, FEATURES_LIST_AR } from '../data/intelligence';
 import {
   CompareEpFeature,
@@ -26,6 +26,7 @@ import RoadmapFeature from './features/RoadmapFeatures';
 
 export default function IntelligencePage() {
   const { lang, t, feature, setFeature, openFeature, go } = useCastly();
+  const tr = createPhrase(lang);
 
   const renderSubFeature = () => {
     if (feature === 'crossshow') return <CrossShowFeature />;
@@ -47,12 +48,12 @@ export default function IntelligencePage() {
     if (feature === 'creatordash') {
       return (
         <div className="pa-page" style={{ maxWidth: 1000 }}>
-          <h2 style={{ margin: '0 0 4px' }}>Podcast Growth Dashboard</h2>
-          <p className="text-muted" style={{ fontSize: 15, marginBottom: 20 }}>
-            Creator analytics that actually explain growth — where listeners come from and what makes them stay.
+          <h2 style={{ margin: '0 0 4px' }}>{tr('Podcast Growth Dashboard')}</h2>
+          <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 20 }}>
+            {tr('Creator analytics that actually explain growth — where listeners come from and what makes them stay.')}
           </p>
           <button type="button" className="btn btn-primary" onClick={() => go('creator')}>
-            Open the full Creator Studio →
+            {tr('Open the full Creator Studio →')}
           </button>
         </div>
       );
@@ -64,7 +65,7 @@ export default function IntelligencePage() {
     return (
       <div className="pa-screen">
         <div className="pa-container" style={{ paddingTop: 28 }}>
-          <button type="button" className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => setFeature(null)}>
+          <button type="button" className="btn btn-ghost" style={{ fontSize: 'var(--text-sm)' }} onClick={() => setFeature(null)}>
             {t('intelligence.allTools')}
           </button>
         </div>
@@ -73,10 +74,9 @@ export default function IntelligencePage() {
     );
   }
 
-  const allFeatures = FEATURES_LIST.map((ff, i) => {
+  const allFeatures = FEATURES_LIST.map((ff) => {
     const arPair = FEATURES_LIST_AR[ff[2]];
     return {
-      num: String(i + 1).padStart(2, '0'),
       name: lang === 'ar' && arPair ? arPair[0] : ff[0],
       desc: lang === 'ar' && arPair ? arPair[1] : ff[1],
       route: ff[2],
@@ -91,55 +91,42 @@ export default function IntelligencePage() {
     <div className="pa-screen">
       <section style={{ background: 'var(--color-text)', color: 'var(--color-bg)' }}>
         <div className="pa-container" style={{ paddingTop: 56, paddingBottom: 56 }}>
-          <div className="tag" style={{ background: 'var(--color-accent)', color: 'var(--color-bg)', marginBottom: 18 }}>
-            {t('intelligence.kicker')}
-          </div>
-          <h1 style={{ color: 'var(--color-bg)', fontSize: 56, lineHeight: 1.02, maxWidth: 820, margin: '0 0 16px' }}>
+          <h1 style={{ color: 'var(--color-bg)', fontSize: 'var(--text-2xl)', maxWidth: 820, margin: '0 0 16px' }}>
             {lang === 'ar' ? t('intelligence.title') : 'The Intelligence Layer for Podcasts.'}
           </h1>
-          <p style={{ opacity: 0.78, fontSize: 18, maxWidth: 620 }}>
+          <p style={{ opacity: 0.78, fontSize: 'var(--text-md)', maxWidth: 620 }}>
             {t('intelligence.sub')}
           </p>
           <button type="button" className="btn btn-primary" style={{ marginTop: 22 }} onClick={() => openFeature('assistant')}>
-            <Sparkles size={15} aria-hidden="true" />
             <span>{t('home.askCastly')}</span>
           </button>
         </div>
       </section>
 
       <section className="pa-container" style={{ paddingTop: 40, paddingBottom: 40 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 20 }}>
-          <h3 style={{ margin: 0 }}>Featured intelligence tools</h3>
-          <span className="tag tag-accent">Interactive</span>
-        </div>
+        <h2 style={{ marginBottom: 20 }}>{lang === 'ar' ? 'أدوات مختارة' : 'Featured tools'}</h2>
         <div className="pa-grid-3">
           {featuredHighlights.map((f) => (
             <button
-              key={f.num}
+              key={f.route}
               type="button"
-              className="card elev-sm pa-btn-reset"
-              style={{ borderTop: '3px solid var(--color-accent)', textAlign: 'start' }}
+              className="card pa-btn-reset"
+              style={{ textAlign: 'start' }}
               onClick={() => openFeature(f.route)}
             >
-              <div className="card-kicker">{lang === 'ar' ? `أداة ${f.num}` : `Feature ${f.num}`}</div>
               <div className="card-title">{f.name}</div>
               <p className="card-body">{f.desc}</p>
-              <div className="btn btn-ghost" style={{ fontSize: 13, alignSelf: 'flex-start', paddingInlineStart: 0 }}>
-                {lang === 'ar' ? 'جرّب الآن ←' : 'Try it →'}
-              </div>
             </button>
           ))}
         </div>
       </section>
 
-      <hr className="hr pa-container" style={{ marginTop: 8, marginBottom: 8 }} />
-
       <section className="pa-container" style={{ paddingTop: 24, paddingBottom: 64 }}>
-        <h3 style={{ marginBottom: 20 }}>{lang === 'ar' ? 'جميع الميزات التفاعلية (31 أداة)' : 'All 31 intelligence features'}</h3>
+        <h2 style={{ marginBottom: 20 }}>{lang === 'ar' ? 'جميع الميزات التفاعلية (31 أداة)' : 'All 31 intelligence features'}</h2>
         <div className="pa-grid-4-tight">
           {allFeatures.map((f) => (
             <button
-              key={f.num}
+              key={f.route}
               type="button"
               className="pa-btn-reset"
               style={{
@@ -148,17 +135,12 @@ export default function IntelligencePage() {
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 6,
-                minHeight: 118,
                 textAlign: 'start',
               }}
               onClick={() => openFeature(f.route)}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, color: 'var(--color-neutral-500)' }}>{f.num}</span>
-                <span className="tag tag-accent">{lang === 'ar' ? 'مباشر' : 'Live'}</span>
-              </div>
-              <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15, lineHeight: 1.15 }}>{f.name}</span>
-              <span className="text-muted" style={{ fontSize: 12 }}>
+              <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)', lineHeight: 1.15 }}>{f.name}</span>
+              <span className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
                 {f.desc}
               </span>
             </button>

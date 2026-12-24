@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import ActiveLine from '../components/ActiveLine';
 import { useCastly } from '../context/CastlyContext';
+import { createPhrase } from '../i18n/phrases';
+import { localizeCountry } from '../utils/languageUtils';
 import { mono } from '../utils/format';
 
 const SUBMIT_CATS = ['Technology', 'Business', 'Science', 'Society', 'Language', 'News', 'Comedy'];
@@ -29,6 +32,7 @@ export default function CreatorPage() {
     openPod,
     toast,
   } = useCastly();
+  const tr = createPhrase(lang);
 
   const creatorPod = podById[creatorPodId] || pods[0];
   const [editing, setEditing] = useState(false);
@@ -54,7 +58,7 @@ export default function CreatorPage() {
   const creatorBars = Array.from({ length: 12 }, (_, i) => {
     const val = 35 + ((seedNum + i * 13) % 68);
     return {
-      m: ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'][i],
+      m: lang === 'ar' ? i + 1 : ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'][i],
       h: Math.round((val / 103) * 100),
     };
   });
@@ -91,10 +95,10 @@ export default function CreatorPage() {
 
   return (
     <div className="pa-screen pa-page">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 12 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
         <div>
           <h2 style={{ margin: '0 0 4px' }}>{lang === 'ar' ? 'استوديو صنّاع المحتوى' : 'Creator Studio'}</h2>
-          <p className="text-muted" style={{ fontSize: 15, marginBottom: 20 }}>
+          <p className="text-muted" style={{ fontSize: 'var(--text-base)', margin: 0 }}>
             {lang === 'ar' ? 'تحليلات البودكاست، ملفك العام، وإضافة تغذية RSS مباشرة إلى Castly.' : 'Analytics, your public profile, and everything you need to grow on Castly.'}
           </p>
         </div>
@@ -119,7 +123,7 @@ export default function CreatorPage() {
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 0, borderBottom: '2px solid var(--color-divider)', marginBottom: 28, overflowX: 'auto' }}>
+      <div style={{ position: 'relative', display: 'flex', gap: 0, borderBottom: '1px solid var(--color-divider)', marginBottom: 28, overflowX: 'auto' }}>
         {[
           ['dashboard', lang === 'ar' ? 'لوحة التحليلات' : 'Dashboard'],
           ['profile', lang === 'ar' ? 'الملف العام' : 'Public profile'],
@@ -130,15 +134,15 @@ export default function CreatorPage() {
             <button
               key={id}
               type="button"
-              className="pa-btn-reset"
+              className="pa-btn-reset pa-tab"
+              data-on={String(on)}
               style={{
-                padding: '12px 20px',
+                padding: '12px 20px 15px',
                 fontFamily: 'var(--font-heading)',
-                fontWeight: 800,
-                fontSize: 14,
+                fontWeight: 700,
+                fontSize: 'var(--text-base)',
                 whiteSpace: 'nowrap',
-                borderBottom: `3px solid ${on ? 'var(--color-accent)' : 'transparent'}`,
-                color: on ? 'var(--color-accent)' : 'var(--color-text)',
+                color: on ? 'var(--color-text)' : 'var(--color-muted)',
               }}
               onClick={() => setCreatorTab(id)}
             >
@@ -146,30 +150,31 @@ export default function CreatorPage() {
             </button>
           );
         })}
+        <ActiveLine active={creatorTab} />
       </div>
 
       {creatorTab === 'dashboard' && (
         <div>
           <div className="card-kicker" style={{ marginBottom: 12 }}>
-            {creatorPod.name} · last 30 days
+            {tr('{name} · last 30 days', { name: creatorPod.name })}
           </div>
-          <div className="pa-grid-4-tight" style={{ marginBottom: 28 }}>
+          <div className="pa-meta-4" style={{ marginBottom: 28 }}>
             {creatorStats.map((st) => (
-              <div key={st.k} style={{ background: 'var(--color-bg)', padding: 20 }}>
-                <div className="card-kicker">{st.k}</div>
-                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 28 }}>{st.v}</div>
+              <div key={st.k} style={{ paddingBottom: 16 }}>
+                <div className="card-kicker">{tr(st.k)}</div>
+                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-md)' }}>{st.v}</div>
               </div>
             ))}
           </div>
 
           <div className="pa-split-aside">
             <div>
-              <h4 style={{ marginBottom: 14 }}>Monthly listens</h4>
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 180, borderBottom: '2px solid var(--color-divider)' }}>
+              <h4 style={{ marginBottom: 14 }}>{tr('Monthly listens')}</h4>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 180, borderBottom: '1px solid var(--color-divider)' }}>
                 {creatorBars.map((b, i) => (
                   <div key={`${b.m}-${i}`} style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', height: '100%', gap: 6 }}>
-                    <div style={{ width: '100%', background: 'var(--color-accent)', height: `${b.h}%` }} />
-                    <span className="text-muted" style={{ fontSize: 10 }}>
+                    <div style={{ width: '100%', background: 'var(--color-text)', height: `${b.h}%` }} />
+                    <span className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
                       {b.m}
                     </span>
                   </div>
@@ -178,16 +183,16 @@ export default function CreatorPage() {
             </div>
 
             <div>
-              <h4 style={{ marginBottom: 14 }}>Top countries</h4>
+              <h4 style={{ marginBottom: 14 }}>{tr('Top countries')}</h4>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {creatorCountries.map(([c, p, w]) => (
                   <div key={c}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
-                      <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800 }}>{c}</span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-sm)', marginBottom: 4 }}>
+                      <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700 }}>{localizeCountry(lang, c)}</span>
                       <span className="text-muted">{p}</span>
                     </div>
                     <div style={{ height: 6, background: 'var(--color-neutral-300)' }}>
-                      <div style={{ height: '100%', background: 'var(--color-accent)', width: `${w}%` }} />
+                      <div style={{ height: '100%', background: 'var(--color-text)', width: `${w}%` }} />
                     </div>
                   </div>
                 ))}
@@ -195,7 +200,7 @@ export default function CreatorPage() {
             </div>
           </div>
 
-          <h4 style={{ margin: '28px 0 12px' }}>Episode performance</h4>
+          <h4 style={{ margin: '28px 0 12px' }}>{tr('Episode performance')}</h4>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {creatorEps.map((e) => (
               <button
@@ -205,9 +210,9 @@ export default function CreatorPage() {
                 style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid var(--color-divider)', textAlign: 'start' }}
                 onClick={() => openEp(e.id)}
               >
-                <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15 }}>{e.title}</span>
-                <span className="text-muted" style={{ fontSize: 14 }}>
-                  {e.listens || '12.4k'} listens
+                <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }} dir="auto">{e.title}</span>
+                <span className="text-muted" style={{ fontSize: 'var(--text-base)' }}>
+                  {tr('{n} listens', { n: e.listens || '12.4k' })}
                 </span>
               </button>
             ))}
@@ -226,42 +231,42 @@ export default function CreatorPage() {
                   flex: 'none',
                   display: 'grid',
                   placeItems: 'center',
-                  background: 'var(--color-accent)',
+                  background: 'var(--color-neutral-700)',
                   color: 'var(--color-bg)',
                   fontFamily: 'var(--font-heading)',
-                  fontWeight: 800,
-                  fontSize: 28,
+                  fontWeight: 700,
+                  fontSize: 'var(--text-lg)',
                 }}
               >
                 {mono(creatorPod.name)}
               </div>
               <div>
-                <h3 style={{ margin: 0 }}>{creatorPod.name}</h3>
-                <div className="text-muted" style={{ fontSize: 14 }}>
-                  Hosted by {creatorPod.host} · {creatorPod.countryLabel}
+                <h3 style={{ margin: 0 }} dir="auto">{creatorPod.name}</h3>
+                <div className="text-muted" style={{ fontSize: 'var(--text-base)' }}>
+                  {tr('Hosted by {name}', { name: creatorPod.host })} · {localizeCountry(lang, creatorPod.countryLabel)}
                 </div>
               </div>
             </div>
 
             {editing ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 520, border: '2px solid var(--color-divider)', padding: 18 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 520 }}>
                 <div>
                   <label htmlFor="edit-show-name" className="card-kicker" style={{ display: 'block', marginBottom: 4 }}>
-                    Show name
+                    {tr('Show name')}
                   </label>
-                  <input id="edit-show-name" className="input" value={editName} onChange={(e) => setEditName(e.target.value)} />
+                  <input id="edit-show-name" dir="auto" className="input" value={editName} onChange={(e) => setEditName(e.target.value)} />
                 </div>
                 <div>
                   <label htmlFor="edit-show-host" className="card-kicker" style={{ display: 'block', marginBottom: 4 }}>
-                    Host
+                    {tr('Host')}
                   </label>
-                  <input id="edit-show-host" className="input" value={editHost} onChange={(e) => setEditHost(e.target.value)} />
+                  <input id="edit-show-host" dir="auto" className="input" value={editHost} onChange={(e) => setEditHost(e.target.value)} />
                 </div>
                 <div>
                   <label htmlFor="edit-show-desc" className="card-kicker" style={{ display: 'block', marginBottom: 4 }}>
-                    Description
+                    {tr('Description')}
                   </label>
-                  <textarea id="edit-show-desc" className="input" value={editDesc} onChange={(e) => setEditDesc(e.target.value)} />
+                  <textarea id="edit-show-desc" dir="auto" className="input" value={editDesc} onChange={(e) => setEditDesc(e.target.value)} />
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button
@@ -272,22 +277,22 @@ export default function CreatorPage() {
                       setEditing(false);
                     }}
                   >
-                    Save changes
+                    {tr('Save changes')}
                   </button>
                   <button type="button" className="btn btn-secondary" onClick={() => setEditing(false)}>
-                    Cancel
+                    {tr('Cancel')}
                   </button>
                 </div>
               </div>
             ) : (
               <>
-                <p style={{ fontSize: 16, maxWidth: 520 }}>{creatorPod.desc}</p>
+                <p style={{ fontSize: 'var(--text-base)', maxWidth: 520 }} dir="auto">{creatorPod.desc}</p>
                 <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
                   <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
-                    Edit profile
+                    {tr('Edit profile')}
                   </button>
                   <button type="button" className="btn btn-secondary" onClick={() => openPod(creatorPod.id)}>
-                    Preview as listener
+                    {tr('Preview as listener')}
                   </button>
                 </div>
               </>
@@ -295,11 +300,10 @@ export default function CreatorPage() {
           </div>
 
           <aside className="card">
-            <div className="card-kicker">Verification</div>
-            <div className="card-title" style={{ fontSize: 16 }}>
-              ✓ Verified creator
+            <div className="card-title" style={{ fontSize: 'var(--text-base)' }}>
+              {tr('✓ Verified creator')}
             </div>
-            <p className="card-body">Verified creators appear in Podcast Radar and the Guest Marketplace.</p>
+            <p className="card-body">{tr('Verified creators appear in Podcast Radar and the Guest Marketplace.')}</p>
           </aside>
         </div>
       )}
@@ -312,18 +316,18 @@ export default function CreatorPage() {
             ))}
           </div>
           <div className="card-kicker" style={{ marginBottom: 20 }}>
-            Step {submitStep + 1} of 4
+            {tr('Step {n} of 4', { n: submitStep + 1 })}
           </div>
 
           {submitStep === 0 && (
             <div>
-              <h3 style={{ margin: '0 0 8px' }}>Paste your RSS or show URL</h3>
-              <p className="text-muted" style={{ fontSize: 14, marginBottom: 16 }}>
-                Castly fetches your episodes, artwork and metadata automatically.
+              <h3 style={{ margin: '0 0 8px' }}>{tr('Paste your RSS or show URL')}</h3>
+              <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 16 }}>
+                {tr('Castly fetches your episodes, artwork and metadata automatically.')}
               </p>
               <input
                 className="input"
-                aria-label="RSS or show URL"
+                aria-label={tr('RSS or show URL')}
                 placeholder="https://feeds.example.com/my-show.xml"
                 value={submitUrl}
                 onChange={(e) => setSubmitUrl(e.target.value)}
@@ -333,17 +337,17 @@ export default function CreatorPage() {
 
           {submitStep === 1 && (
             <div>
-              <h3 style={{ margin: '0 0 8px' }}>Confirm the details</h3>
-              <p className="text-muted" style={{ fontSize: 14, marginBottom: 16 }}>
-                We pulled this from {submitUrl || 'https://…'} — edit anything.
+              <h3 style={{ margin: '0 0 8px' }}>{tr('Confirm the details')}</h3>
+              <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 16 }}>
+                {tr('We pulled this from {url} — edit anything.', { url: submitUrl || 'https://…' })}
               </p>
               <div className="card-kicker" style={{ marginBottom: 6 }}>
-                Show title
+                {tr('Show title')}
               </div>
               <input
                 className="input"
-                aria-label="Show title"
-                placeholder="Your show title"
+                aria-label={tr('Show title')}
+                placeholder={tr('Your show title')}
                 value={submitTitle}
                 onChange={(e) => setSubmitTitle(e.target.value)}
               />
@@ -352,9 +356,9 @@ export default function CreatorPage() {
 
           {submitStep === 2 && (
             <div>
-              <h3 style={{ margin: '0 0 8px' }}>Pick a category</h3>
-              <p className="text-muted" style={{ fontSize: 14, marginBottom: 16 }}>
-                This helps Castly place you in the right scenes and topic graphs.
+              <h3 style={{ margin: '0 0 8px' }}>{tr('Pick a category')}</h3>
+              <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 16 }}>
+                {tr('This helps Castly place you in the right scenes and topic graphs.')}
               </p>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {SUBMIT_CATS.map((c) => {
@@ -371,7 +375,7 @@ export default function CreatorPage() {
                       }}
                       onClick={() => setSubmitCat(c)}
                     >
-                      {c}
+                      {tr(c)}
                     </button>
                   );
                 })}
@@ -381,17 +385,15 @@ export default function CreatorPage() {
 
           {submitStep === 3 && (
             <div>
-              <div style={{ fontSize: 40, marginBottom: 8 }}>✓</div>
-              <h3 style={{ margin: '0 0 8px' }}>Ready to submit</h3>
+              <h3 style={{ margin: '0 0 8px' }}>{tr('Ready to submit')}</h3>
               <div className="card" style={{ marginTop: 8 }}>
-                <div className="card-kicker">Review</div>
-                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>{submitTitle || 'Your show title'}</div>
-                <div className="text-muted" style={{ fontSize: 13 }}>
-                  {submitCat} · {submitUrl || 'https://…'}
+                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }}>{submitTitle || tr('Your show title')}</div>
+                <div className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
+                  {tr(submitCat)} · {submitUrl || 'https://…'}
                 </div>
               </div>
-              <p className="text-muted" style={{ fontSize: 13, marginTop: 12 }}>
-                Submitting publishes the show directly into your local Creator Studio and Castly catalog.
+              <p className="text-muted" style={{ fontSize: 'var(--text-sm)', marginTop: 12 }}>
+                {tr('Submitting publishes the show directly into your local Creator Studio and Castly catalog.')}
               </p>
             </div>
           )}
@@ -399,7 +401,7 @@ export default function CreatorPage() {
           <div style={{ display: 'flex', gap: 10, marginTop: 28 }}>
             {submitStep > 0 && (
               <button type="button" className="btn btn-secondary" onClick={() => setSubmitStep((s) => Math.max(0, s - 1))}>
-                ← Back
+                {tr('← Back')}
               </button>
             )}
             <button type="button" className="btn btn-primary" style={{ marginInlineStart: 'auto' }} onClick={handleSubmitNext}>

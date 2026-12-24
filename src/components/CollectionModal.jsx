@@ -1,6 +1,9 @@
-import React, { useEffect } from 'react';
-import { Check, Plus, X } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { Check, Plus, X } from './icons';
 import { useCastly } from '../context/CastlyContext';
+import { createPhrase } from '../i18n/phrases';
+import { usePresence } from '../utils/motion';
+import IconSwap from './IconSwap';
 
 export default function CollectionModal() {
   const {
@@ -16,6 +19,7 @@ export default function CollectionModal() {
     createCollection,
     toast,
   } = useCastly();
+  const tr = createPhrase(lang);
 
   useEffect(() => {
     if (!colPickerOpen) return;
@@ -26,13 +30,20 @@ export default function CollectionModal() {
     return () => window.removeEventListener('keydown', onKey);
   }, [colPickerOpen, closeColPicker]);
 
-  if (!colPickerOpen) return null;
+  const { mounted, closing } = usePresence(colPickerOpen);
+  // Keep the ticks steady while the dialog fades out
+  const shownEp = useRef(colPickerEp);
+  if (colPickerOpen) shownEp.current = colPickerEp;
+
+  if (!mounted) return null;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Add to collection"
+      aria-label={tr('Add to collection')}
+      className="pa-overlay"
+      data-closing={String(closing)}
       style={{
         position: 'fixed',
         inset: 0,
@@ -45,19 +56,20 @@ export default function CollectionModal() {
       onClick={closeColPicker}
     >
       <div
+        className="pa-dialog"
         style={{ width: 420, maxWidth: '100%', background: 'var(--color-bg)', border: '2px solid var(--color-text)' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div style={{ display: 'flex', alignItems: 'center', padding: '16px 20px', borderBottom: '2px solid var(--color-divider)' }}>
-          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>{t('collectionModal.title')}</div>
-          <button type="button" className="btn btn-icon btn-secondary" style={{ marginInlineStart: 'auto' }} aria-label="Close" onClick={closeColPicker}>
+        <div style={{ display: 'flex', alignItems: 'center', padding: '16px 20px', borderBottom: '1px solid var(--color-divider)' }}>
+          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }}>{t('collectionModal.title')}</div>
+          <button type="button" className="btn btn-icon btn-secondary" style={{ marginInlineStart: 'auto' }} aria-label={tr('Close')} onClick={closeColPicker}>
             <X size={16} />
           </button>
         </div>
 
         <div style={{ padding: '12px 20px', maxHeight: 280, overflow: 'auto' }}>
           {collections.map((c) => {
-            const has = colPickerEp ? c.items.includes(colPickerEp) : false;
+            const has = shownEp.current ? c.items.includes(shownEp.current) : false;
             return (
               <button
                 key={c.id}
@@ -73,7 +85,7 @@ export default function CollectionModal() {
                 }}
                 onClick={() => {
                   toggleEpInCol(c.id, colPickerEp);
-                  toast(has ? `Removed from ${c.name}` : `Added to ${c.name}`);
+                  toast(has ? 'Removed from {name}' : 'Added to {name}', { name: c.name });
                 }}
               >
                 <span
@@ -88,12 +100,12 @@ export default function CollectionModal() {
                     color: has ? 'var(--color-bg)' : 'var(--color-text)',
                   }}
                 >
-                  {has ? <Check size={14} /> : <Plus size={14} />}
+                  <IconSwap on={has} onIcon={<Check size={16} />} offIcon={<Plus size={16} />} />
                 </span>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15 }}>{c.name}</div>
-                  <div className="text-muted" style={{ fontSize: 12 }}>
-                    {c.items.length} episodes
+                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }}>{c.name}</div>
+                  <div className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
+                    {tr('{n} episodes', { n: c.items.length })}
                   </div>
                 </div>
               </button>
@@ -101,14 +113,11 @@ export default function CollectionModal() {
           })}
         </div>
 
-        <div style={{ padding: '16px 20px', borderTop: '2px solid var(--color-divider)' }}>
-          <div className="card-kicker" style={{ marginBottom: 8 }}>
-            {t('collectionModal.title')}
-          </div>
+        <div style={{ padding: '16px 20px', borderTop: '1px solid var(--color-divider)' }}>
           <div style={{ display: 'flex', gap: 0, border: '2px solid var(--color-text)' }}>
             <input
               className="input"
-              aria-label="New collection name"
+              aria-label={tr('New collection name')}
               style={{ border: 0 }}
               placeholder={t('collectionModal.createPlaceholder')}
               value={newColName}

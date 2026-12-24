@@ -8,7 +8,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           'vendor-react': ['react', 'react-dom'],
-          'vendor-icons': ['lucide-react'],
+          'vendor-icons': ['./src/components/icons.js'],
           'vendor-atlas': ['d3', 'topojson-client', 'world-atlas/countries-110m.json'],
           'vendor-three': ['three'],
           'vendor-supabase': ['@supabase/supabase-js'],

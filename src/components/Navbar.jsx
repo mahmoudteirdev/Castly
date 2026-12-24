@@ -1,6 +1,8 @@
 import React from 'react';
-import { Globe, Menu, Search, X } from 'lucide-react';
+import { Globe, List, MagnifyingGlass, X } from './icons';
+import ActiveLine from './ActiveLine';
 import { useCastly } from '../context/CastlyContext';
+import { createPhrase } from '../i18n/phrases';
 
 const NAV_ITEMS = [
   { id: 'home', key: 'nav.discover' },
@@ -31,6 +33,7 @@ export default function Navbar() {
     mobileMenuOpen,
     setMobileMenuOpen,
   } = useCastly();
+  const tr = createPhrase(lang);
 
   const savedCount = Object.keys(saved).length;
   const displayName = userName.trim() || (userEmail ? userEmail.split('@')[0] : 'AR');
@@ -43,7 +46,7 @@ export default function Navbar() {
 
   return (
     <header style={{ position: 'sticky', top: 0, zIndex: 20, background: 'var(--color-bg)' }}>
-      <nav className="nav" aria-label="Main navigation">
+      <nav className="nav" aria-label={tr('Main navigation')}>
         <button
           type="button"
           className="nav-brand pa-btn-reset"
@@ -58,7 +61,8 @@ export default function Navbar() {
               height: 26,
               background: 'var(--color-accent)',
               color: 'var(--color-bg)',
-              fontSize: 15,
+              fontSize: 'var(--text-base)',
+              fontWeight: 700,
             }}
           >
             C
@@ -79,6 +83,7 @@ export default function Navbar() {
               {t(item.key)}
             </button>
           ))}
+          <ActiveLine active={screen} />
         </div>
 
         <div className="pa-nav-search">
@@ -92,8 +97,8 @@ export default function Navbar() {
               if (e.key === 'Enter') runSearch();
             }}
           />
-          <Search
-            size={14}
+          <MagnifyingGlass
+            size={16}
             aria-hidden="true"
             style={{
               position: 'absolute',
@@ -108,32 +113,19 @@ export default function Navbar() {
 
         <button
           type="button"
-          className="btn btn-secondary"
-          style={{ gap: 5, padding: '6px 10px', fontSize: 12 }}
+          className="btn btn-secondary pa-nav-wide"
+          style={{ gap: 5, padding: '6px 10px', fontSize: 'var(--text-sm)' }}
           aria-label={t('langSwitchAria')}
           data-testid="lang-toggle"
           onClick={toggleLang}
         >
-          <Globe size={13} aria-hidden="true" />
+          <Globe size={16} aria-hidden="true" />
           <span>{t('langSwitch')}</span>
         </button>
 
-        <button type="button" className="btn btn-secondary" style={{ gap: 6 }} onClick={() => go('library')}>
+        <button type="button" className="btn btn-secondary pa-nav-wide" onClick={() => go('library')}>
           <span>{t('nav.library')}</span>
-          <span
-            style={{
-              display: 'inline-grid',
-              placeItems: 'center',
-              minWidth: 20,
-              height: 20,
-              padding: '0 5px',
-              background: 'var(--color-accent)',
-              color: 'var(--color-bg)',
-              fontSize: 11,
-            }}
-          >
-            {savedCount}
-          </span>
+          <span style={{ color: 'var(--color-muted)' }}>{savedCount}</span>
         </button>
 
         {!signedIn ? (
@@ -161,8 +153,8 @@ export default function Navbar() {
               background: 'var(--color-accent)',
               color: 'var(--color-bg)',
               fontFamily: 'var(--font-heading)',
-              fontWeight: 800,
-              fontSize: 13,
+              fontWeight: 700,
+              fontSize: 'var(--text-sm)',
             }}
             onClick={() => go('profile')}
           >
@@ -177,7 +169,7 @@ export default function Navbar() {
           aria-expanded={mobileMenuOpen}
           onClick={() => setMobileMenuOpen((v) => !v)}
         >
-          {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+          {mobileMenuOpen ? <X size={20} /> : <List size={20} />}
         </button>
       </nav>
 
@@ -195,8 +187,8 @@ export default function Navbar() {
                 if (e.key === 'Enter') runSearch();
               }}
             />
-            <Search
-              size={14}
+            <MagnifyingGlass
+              size={16}
               aria-hidden="true"
               style={{
                 position: 'absolute',
@@ -219,7 +211,10 @@ export default function Navbar() {
                 {t(item.key)}
               </button>
             ))}
-            <button type="button" className="btn btn-secondary" style={{ fontSize: 12, padding: '4px 10px' }} onClick={toggleLang}>
+            <button type="button" className="pa-navlink" data-on={String(screen === 'library')} onClick={() => go('library')}>
+              {t('nav.library')}
+            </button>
+            <button type="button" className="btn btn-secondary" style={{ fontSize: 'var(--text-sm)', padding: '4px 10px' }} onClick={toggleLang}>
               {lang === 'ar' ? 'English (EN)' : 'العربية'}
             </button>
           </div>

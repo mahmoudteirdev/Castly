@@ -2,22 +2,24 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import { feature as topoFeature } from 'topojson-client';
 import countriesTopo from 'world-atlas/countries-110m.json';
-import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowCounterClockwise, MagnifyingGlassMinus, MagnifyingGlassPlus } from './icons';
 import { COUNTRY_STATS, getCountryDisplayName } from '../data/atlas';
 import { useCastly } from '../context/CastlyContext';
+import { createPhrase } from '../i18n/phrases';
 
 function mapColor({ st, curatedCount }) {
   const s = getComputedStyle(document.documentElement);
   const v = (n) => s.getPropertyValue(n).trim();
   if (!st) return v('--color-neutral-300') || '#d7d3d3';
-  if (curatedCount > 0 && st.hasAppleChart) return v('--color-accent-600') || '#dd2b0f';
-  if (curatedCount > 0 || st.langCode === 'ar') return v('--color-accent-500') || '#ff563c';
+  if (curatedCount > 0 && st.hasAppleChart) return v('--color-accent-600') || '#ab210b';
+  if (curatedCount > 0 || st.langCode === 'ar') return v('--color-accent-500') || '#e0452b';
   if (st.hasAppleChart) return v('--color-accent-300') || '#ffc4b8';
   return v('--color-accent-200') || '#ffe0d9';
 }
 
 export default function AtlasMap({ selectedCountry, onSelectCountry }) {
   const { lang, pods } = useCastly();
+  const tr = createPhrase(lang);
   const wrapRef = useRef(null);
   const svgContainerRef = useRef(null);
   const zoomRef = useRef(null);
@@ -73,7 +75,7 @@ export default function AtlasMap({ selectedCountry, onSelectCountry }) {
       .style('stroke-width', '1px');
 
     const countriesG = rootG.append('g');
-    const accent = getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim() || '#ec3013';
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim() || '#c8280f';
 
     countriesG
       .selectAll('path.country')
@@ -158,14 +160,14 @@ export default function AtlasMap({ selectedCountry, onSelectCountry }) {
 
       <>
         <div style={{ position: 'absolute', top: 12, insetInlineEnd: 12, display: 'flex', gap: 4 }}>
-          <button type="button" className="btn btn-secondary btn-icon" style={{ background: 'var(--color-bg)' }} aria-label="Zoom in" onClick={() => handleZoom(1.4)}>
-            <ZoomIn size={15} />
+          <button type="button" className="btn btn-secondary btn-icon" style={{ background: 'var(--color-bg)' }} aria-label={tr('Zoom in')} onClick={() => handleZoom(1.4)}>
+            <MagnifyingGlassPlus size={16} />
           </button>
-          <button type="button" className="btn btn-secondary btn-icon" style={{ background: 'var(--color-bg)' }} aria-label="Zoom out" onClick={() => handleZoom(0.7)}>
-            <ZoomOut size={15} />
+          <button type="button" className="btn btn-secondary btn-icon" style={{ background: 'var(--color-bg)' }} aria-label={tr('Zoom out')} onClick={() => handleZoom(0.7)}>
+            <MagnifyingGlassMinus size={16} />
           </button>
-          <button type="button" className="btn btn-secondary btn-icon" style={{ background: 'var(--color-bg)' }} aria-label="Reset zoom" onClick={handleResetZoom}>
-            <RotateCcw size={15} />
+          <button type="button" className="btn btn-secondary btn-icon" style={{ background: 'var(--color-bg)' }} aria-label={tr('Reset zoom')} onClick={handleResetZoom}>
+            <ArrowCounterClockwise size={16} />
           </button>
         </div>
 
@@ -178,9 +180,9 @@ export default function AtlasMap({ selectedCountry, onSelectCountry }) {
               background: 'var(--color-text)',
               color: 'var(--color-bg)',
               padding: '6px 12px',
-              fontSize: 12,
+              fontSize: 'var(--text-sm)',
               fontFamily: 'var(--font-heading)',
-              fontWeight: 800,
+              fontWeight: 700,
               pointerEvents: 'none',
             }}
           >
@@ -208,11 +210,11 @@ export default function AtlasMap({ selectedCountry, onSelectCountry }) {
             padding: '8px 12px',
           }}
         >
-          <span className="text-muted" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: lang === 'ar' ? 0 : '.08em' }}>
+          <span className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
             {lang === 'ar' ? 'التغطية' : 'Coverage'}
           </span>
           {legend.map((l) => (
-            <span key={l.label} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11 }}>
+            <span key={l.label} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 'var(--text-sm)' }}>
               <span style={{ width: 10, height: 10, background: l.color, display: 'inline-block' }} />
               {l.label}
             </span>

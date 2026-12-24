@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useState } from 'react';
-import { Box, List } from 'lucide-react';
+import { CaretRight, Cube, List } from '../components/icons';
 import { useCastly } from '../context/CastlyContext';
+import { createPhrase } from '../i18n/phrases';
 import { TOPIC_TREE, topicNorm } from '../data/topics';
 import { translateCategory } from '../i18n/translations';
 import ErrorBoundary from '../components/ErrorBoundary';
@@ -8,6 +9,7 @@ const TopicUniverse3D = lazy(() => import('../components/TopicUniverse3D'));
 
 export default function TopicsPage() {
   const { lang, t, pods, decoPod, topicL1, setTopicL1, topicL2, setTopicL2, openPod, runSearch } = useCastly();
+  const tr = createPhrase(lang);
   const [viewMode, setViewMode] = useState('index');
 
   const l1Keys = Object.keys(TOPIC_TREE);
@@ -43,14 +45,14 @@ export default function TopicsPage() {
               alignItems: 'center',
               gap: 6,
               padding: '6px 12px',
-              fontSize: 12,
+              fontSize: 'var(--text-sm)',
               fontWeight: 700,
               background: viewMode === 'index' ? 'var(--color-text)' : 'var(--color-bg)',
               color: viewMode === 'index' ? 'var(--color-bg)' : 'var(--color-text)',
             }}
             onClick={() => setViewMode('index')}
           >
-            <List size={13} aria-hidden="true" />
+            <List size={16} aria-hidden="true" />
             <span>{lang === 'ar' ? 'الفهرس' : 'Index View'}</span>
           </button>
           <button
@@ -61,19 +63,19 @@ export default function TopicsPage() {
               alignItems: 'center',
               gap: 6,
               padding: '6px 12px',
-              fontSize: 12,
+              fontSize: 'var(--text-sm)',
               fontWeight: 700,
-              background: viewMode === '3d' ? 'var(--color-accent)' : 'var(--color-bg)',
+              background: viewMode === '3d' ? 'var(--color-text)' : 'var(--color-bg)',
               color: viewMode === '3d' ? 'var(--color-bg)' : 'var(--color-text)',
             }}
             onClick={() => setViewMode('3d')}
           >
-            <Box size={13} aria-hidden="true" />
+            <Cube size={16} aria-hidden="true" />
             <span>{lang === 'ar' ? 'مجرة المواضيع 3D' : '3D Universe'}</span>
           </button>
         </div>
       </div>
-      <p className="text-muted" style={{ fontSize: 15, marginBottom: 24, maxWidth: 620 }}>
+      <p className="text-muted" style={{ fontSize: 'var(--text-base)', margin: '8px 0 24px', maxWidth: 620 }}>
         {t('topics.sub')}
       </p>
 
@@ -118,9 +120,9 @@ export default function TopicsPage() {
                   width: '100%',
                   padding: '12px 16px',
                   fontFamily: 'var(--font-heading)',
-                  fontWeight: 800,
-                  fontSize: 15,
-                  background: on ? 'var(--color-accent)' : 'transparent',
+                  fontWeight: 700,
+                  fontSize: 'var(--text-base)',
+                  background: on ? 'var(--color-text)' : 'transparent',
                   color: on ? 'var(--color-bg)' : 'var(--color-text)',
                   textAlign: 'start',
                 }}
@@ -150,9 +152,9 @@ export default function TopicsPage() {
                 style={{
                   width: '100%',
                   padding: '12px 16px',
-                  fontSize: 14,
+                  fontSize: 'var(--text-base)',
                   fontFamily: 'var(--font-heading)',
-                  fontWeight: 800,
+                  fontWeight: 700,
                   background: on ? 'var(--color-accent-100)' : 'transparent',
                   color: on ? 'var(--color-accent-700)' : 'var(--color-text)',
                   textAlign: 'start',
@@ -177,7 +179,7 @@ export default function TopicsPage() {
               style={{
                 width: '100%',
                 padding: '11px 16px',
-                fontSize: 14,
+                fontSize: 'var(--text-base)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
@@ -191,8 +193,8 @@ export default function TopicsPage() {
                 })
               }
             >
-              <span>{leaf}</span>
-              <span className="tag tag-outline">Explore →</span>
+              <span>{translateCategory(lang, leaf)}</span>
+              <CaretRight size={16} aria-hidden="true" style={{ color: 'var(--color-muted)', transform: lang === 'ar' ? 'scaleX(-1)' : 'none' }} />
             </button>
           ))}
         </div>
@@ -200,21 +202,20 @@ export default function TopicsPage() {
 
       {topicPods.length > 0 && (
         <div style={{ marginTop: 28 }}>
-          <h4 style={{ marginBottom: 14 }}>Shows in {topicL2}</h4>
+          <h3 style={{ marginBottom: 14 }}>{tr('Shows in {topic}', { topic: translateCategory(lang, topicL2) })}</h3>
           <div className="pa-grid-3">
             {topicPods.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                className="card elev-sm pa-btn-reset"
-                style={{ textAlign: 'left' }}
+                className="card pa-btn-reset"
+                style={{ textAlign: 'start' }}
                 onClick={() => openPod(item.id)}
               >
-                <div className="card-kicker">{item.category}</div>
-                <div className="card-title">{item.name}</div>
-                <p className="card-body">{item.desc}</p>
+                <div className="card-title" dir="auto">{item.name}</div>
+                <p className="card-body" dir="auto">{item.desc}</p>
                 <div className="card-meta">
-                  {item.countryLabel} · {item.difficulty}
+                  {translateCategory(lang, item.category)} · {item.countryLabel} · {translateCategory(lang, item.difficulty)}
                 </div>
               </button>
             ))}

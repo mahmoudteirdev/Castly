@@ -1,16 +1,20 @@
-import React, { useEffect, useState } from 'react';
-import { ExternalLink, Video } from 'lucide-react';
+import React, { useEffect, useState, useRef } from 'react';
+import { ArrowSquareOut } from '../components/icons';
 import { useCastly } from '../context/CastlyContext';
+import { createPhrase } from '../i18n/phrases';
 import { FILTER_DIFFICULTIES, FILTER_DURATIONS, FILTER_LANGUAGES, FILTER_TOPICS } from '../data/topics';
 import { computeResults } from '../utils/search';
 import { buildOriginalLinks, searchAllSources } from '../utils/podcastApi';
 import { localizeCountry, localizeLanguage } from '../utils/languageUtils';
 import CoverArt from '../components/CoverArt';
+import Skeleton from '../components/Skeleton';
+import { openWithCover } from '../utils/motion';
 import { translateCategory } from '../i18n/translations';
 import { cover, mono } from '../utils/format';
 
 export default function SearchPage() {
   const { lang, t, pods, decoPod, query, filters, setFilters, openPod } = useCastly();
+  const tr = createPhrase(lang);
   const [liveResults, setLiveResults] = useState([]);
   const [liveStatus, setLiveStatus] = useState('idle');
   const [videoOnly, setVideoOnly] = useState(false);
@@ -19,7 +23,11 @@ export default function SearchPage() {
   const rawResults = computeResults(pods, query, filters, { preferredLanguage }).map(decoPod);
   const results = videoOnly ? rawResults.filter((item) => item.hasVideo) : rawResults;
 
+  const arriving = useRef(true);
+
   useEffect(() => {
+    const delay = arriving.current ? 0 : 300;
+    arriving.current = false;
     const clean = String(query || '').trim();
     if (!clean) {
       setLiveResults([]);
@@ -28,15 +36,22 @@ export default function SearchPage() {
     }
     const ctrl = new AbortController();
     setLiveStatus('loading');
-    searchAllSources(clean, { lang, limit: 10, signal: ctrl.signal })
-      .then((list) => {
-        setLiveResults(list);
-        setLiveStatus('ready');
-      })
-      .catch((err) => {
-        if (err?.name !== 'AbortError') setLiveStatus('error');
-      });
-    return () => ctrl.abort();
+    // Search at once on arrival, then wait for a pause in typing
+    const timer = setTimeout(() => {
+      searchAllSources(clean, { lang, limit: 10, signal: ctrl.signal })
+        .then((list) => {
+          if (ctrl.signal.aborted) return;
+          setLiveResults(list);
+          setLiveStatus('ready');
+        })
+        .catch((err) => {
+          if (err?.name !== 'AbortError') setLiveStatus('error');
+        });
+    }, delay);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
   }, [query, lang]);
 
   // Strict separation between Arabic & English results when a language filter is active
@@ -49,7 +64,7 @@ export default function SearchPage() {
   if (filters.topic) detectedChips.push(`${t('search.detectedPrefix.topic')}: ${translateCategory(lang, filters.topic)}`);
   if (filters.difficulty) detectedChips.push(`${t('search.detectedPrefix.difficulty')}: ${translateCategory(lang, filters.difficulty)}`);
   if (filters.language) detectedChips.push(`${t('search.detectedPrefix.language')}: ${localizeLanguage(lang, filters.language)}`);
-  if (filters.duration) detectedChips.push(`${t('search.detectedPrefix.duration')}: ${filters.duration}`);
+  if (filters.duration) detectedChips.push(`${t('search.detectedPrefix.duration')}: ${tr(filters.duration)}`);
 
   const filterGroups = [
     { key: 'topic', name: t('search.topic'), opts: FILTER_TOPICS },
@@ -70,9 +85,8 @@ export default function SearchPage() {
 
   return (
     <div className="pa-screen pa-page">
-      <div className="card-kicker">{t('search.kicker')}</div>
       <h2 style={{ margin: '0 0 4px' }} dir="auto">“{query || t('search.allShows')}”</h2>
-      <div className="text-muted" style={{ fontSize: 14, marginBottom: 14 }}>
+      <div className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 14 }}>
         {t('search.curatedMatch', { count: results.length, label: results.length === 1 ? t('search.showSingle') : t('search.showPlural') })}
         {filteredLiveResults.length > 0 ? ` ${t('search.liveFound', { count: filteredLiveResults.length })}` : ''}
       </div>
@@ -85,8 +99,8 @@ export default function SearchPage() {
             <button
               key={String(tab.val)}
               type="button"
-              className={active ? 'btn btn-primary' : 'btn btn-secondary'}
-              style={{ fontSize: 13, padding: '7px 14px' }}
+              className={active ? 'btn btn-selected' : 'btn btn-secondary'}
+              style={{ fontSize: 'var(--text-sm)', padding: '7px 14px' }}
               onClick={() => setFilters((prev) => ({ ...prev, language: tab.val }))}
             >
               {tab.label}
@@ -95,12 +109,11 @@ export default function SearchPage() {
         })}
         <button
           type="button"
-          className={videoOnly ? 'btn btn-primary' : 'btn btn-secondary'}
-          style={{ fontSize: 13, padding: '7px 14px', gap: 6 }}
+          className={videoOnly ? 'btn btn-selected' : 'btn btn-secondary'}
+          style={{ fontSize: 'var(--text-sm)', padding: '7px 14px', gap: 6 }}
           aria-pressed={videoOnly}
           onClick={() => setVideoOnly((v) => !v)}
         >
-          <Video size={14} aria-hidden="true" />
           <span>{t('episode.videoOnly')}</span>
         </button>
       </div>
@@ -108,16 +121,14 @@ export default function SearchPage() {
       {detectedChips.length > 0 && (
         <div
           style={{
-            border: '2px solid var(--color-accent)',
-            padding: '14px 16px',
             marginBottom: 24,
             display: 'flex',
-            gap: 14,
+            gap: 6,
             alignItems: 'center',
             flexWrap: 'wrap',
           }}
         >
-          <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, color: 'var(--color-accent-700)' }}>
+          <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-sm)' }}>
             {t('search.understood')}
           </span>
           {detectedChips.map((d) => (
@@ -131,11 +142,11 @@ export default function SearchPage() {
       <div className="pa-split-sidebar">
         <aside>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-            <h5 style={{ margin: 0 }}>{t('search.filters')}</h5>
+            <h4 style={{ margin: 0 }}>{t('search.filters')}</h4>
             <button
               type="button"
               className="btn btn-ghost"
-              style={{ fontSize: 12 }}
+              style={{ fontSize: 'var(--text-sm)' }}
               onClick={() => setFilters({ topic: null, difficulty: null, language: null, duration: null })}
             >
               {t('search.clear')}
@@ -144,13 +155,11 @@ export default function SearchPage() {
 
           {filterGroups.map((g) => (
             <div key={g.key} style={{ marginBottom: 20 }}>
-              <div className="card-kicker" style={{ marginBottom: 8 }}>
-                {g.name}
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <h6 style={{ margin: '0 0 8px' }}>{g.name}</h6>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {g.opts.map((opt) => {
                   const on = filters[g.key] === opt;
-                  const optLabel = g.key === 'language' ? localizeLanguage(lang, opt) : translateCategory(lang, opt);
+                  const optLabel = g.key === 'language' ? localizeLanguage(lang, opt) : tr(opt);
                   return (
                     <button
                       key={opt}
@@ -177,20 +186,19 @@ export default function SearchPage() {
             {results.map((item) => {
               const links = buildOriginalLinks(item);
               return (
-                <div key={item.id} className="card elev-sm" style={{ flexDirection: 'row', alignItems: 'stretch', gap: 16 }}>
+                <div key={item.id} className="card" style={{ flexDirection: 'row', alignItems: 'stretch', gap: 16 }}>
                   <button
                     type="button"
                     className="pa-btn-reset"
-                    style={{ width: 88, height: 88, flex: 'none', display: 'grid', placeItems: 'center', background: item.coverBg }}
-                    onClick={() => openPod(item.id)}
+                    style={{ flex: 'none', alignSelf: 'flex-start' }}
+                    onClick={(e) => openWithCover(e, () => openPod(item.id))}
                   >
-                    <CoverArt artworkUrl={item.artworkUrl} mono={item.mono} coverBg={item.coverBg} coverFg={item.coverFg} size={88} fontSize={28} />
+                    <CoverArt artworkUrl={item.artworkUrl} mono={item.mono} coverBg={item.coverBg} coverFg={item.coverFg} size={112} fontSize={36} />
                   </button>
                   <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-                      <button type="button" className="pa-btn-reset" style={{ textAlign: 'start' }} onClick={() => openPod(item.id)}>
-                        <div className="card-kicker">{translateCategory(lang, item.category)}</div>
-                        <div className="card-title" style={{ fontSize: 19 }} dir="auto">
+                      <button type="button" className="pa-btn-reset" style={{ textAlign: 'start' }} onClick={(e) => openWithCover(e, () => openPod(item.id))}>
+                        <div className="card-title" style={{ fontSize: 'var(--text-md)' }} dir="auto">
                           {item.name}
                         </div>
                       </button>
@@ -199,20 +207,20 @@ export default function SearchPage() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn btn-secondary"
-                        style={{ fontSize: 12, padding: '4px 10px' }}
+                        style={{ fontSize: 'var(--text-sm)', padding: '4px 10px' }}
                       >
                         <span>{t('home.original')}</span>
-                        <ExternalLink size={12} aria-hidden="true" />
+                        <ArrowSquareOut size={16} aria-hidden="true" />
                       </a>
                     </div>
                     <p className="card-body" style={{ margin: 0 }} dir="auto">
                       {item.desc}
                     </p>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <span className="tag">{translateCategory(lang, item.category)}</span>
                       <span className="tag tag-accent">{item.languageLabel || localizeLanguage(lang, item.language)}</span>
                       {item.hasVideo && (
                         <span className="tag tag-neutral" style={{ gap: 4 }}>
-                          <Video size={11} aria-hidden="true" />
                           <span>{t('episode.videoShort')}</span>
                         </span>
                       )}
@@ -227,44 +235,43 @@ export default function SearchPage() {
           </div>
 
           {results.length === 0 && (
-            <div style={{ border: '2px dashed var(--color-divider)', padding: 40, textAlign: 'center', marginBottom: 24 }}>
+            <div style={{ border: '1px dashed var(--color-divider)', padding: 40, textAlign: 'center', marginBottom: 24 }}>
               <h4>{t('search.noCurated')}</h4>
             </div>
           )}
 
-          {liveStatus === 'loading' && (
-            <p className="text-muted" style={{ marginTop: 24, fontSize: 13 }}>
-              {t('search.loadingLive')}
-            </p>
+          {liveStatus === 'loading' && filteredLiveResults.length === 0 && (
+            <div style={{ marginTop: 32 }}>
+              <Skeleton label={t('search.loadingLive')} rows={4} media={80} />
+            </div>
           )}
 
           {filteredLiveResults.length > 0 && (
-            <div style={{ marginTop: 32 }}>
+            <div aria-busy={liveStatus === 'loading'} style={{ marginTop: 32, opacity: liveStatus === 'loading' ? 0.5 : 1 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
-                <h4 style={{ margin: 0 }}>{t('search.liveTitle')}</h4>
+                <h3 style={{ margin: 0 }}>{t('search.liveTitle')}</h3>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {filteredLiveResults.map((livePod, idx) => {
                   const cv = cover(idx);
                   return (
-                  <div key={livePod.id} className="card elev-sm" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-                    <CoverArt artworkUrl={livePod.artworkUrl} mono={mono(livePod.name)} coverBg={cv.bg} coverFg={cv.fg} size={64} fontSize={20} />
+                  <div key={livePod.id} className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                    <CoverArt artworkUrl={livePod.artworkUrl} mono={mono(livePod.name)} coverBg={cv.bg} coverFg={cv.fg} size={80} fontSize={24} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <button
                         type="button"
                         className="pa-btn-reset"
                         style={{ width: '100%', textAlign: 'start' }}
-                        onClick={() => openPod(livePod)}
+                        onClick={(e) => openWithCover(e, () => openPod(livePod))}
                       >
-                        <div className="card-kicker">
-                          {translateCategory(lang, livePod.category)} · {livePod.host}
-                        </div>
-                        <div className="card-title" style={{ fontSize: 17 }} dir="auto">
+                        <div className="card-title" style={{ fontSize: 'var(--text-md)' }} dir="auto">
                           {livePod.name}
                         </div>
                         <div className="card-meta" style={{ marginBottom: 4, flexWrap: 'wrap' }}>
-                          <span className="tag tag-neutral">{localizeLanguage(lang, livePod.language)}</span>
-                          <span>{livePod.episodes} {t('podcast.meta.episodes')} · {localizeCountry(lang, livePod.countryLabel)}</span>
+                          <span className="tag">{livePod.host}</span>
+                          <span className="tag">{translateCategory(lang, livePod.category)}</span>
+                          <span className="tag">{localizeLanguage(lang, livePod.language)}</span>
+                          <span className="tag">{livePod.episodes} {t('podcast.meta.episodes')} · {tr(localizeCountry(lang, livePod.countryLabel))}</span>
                         </div>
                       </button>
                     </div>
@@ -272,11 +279,11 @@ export default function SearchPage() {
                       href={buildOriginalLinks(livePod).websiteUrl || buildOriginalLinks(livePod).appleUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="btn btn-primary"
-                      style={{ fontSize: 12, whiteSpace: 'nowrap' }}
+                      className="btn btn-secondary"
+                      style={{ fontSize: 'var(--text-sm)', whiteSpace: 'nowrap' }}
                     >
                       <span>{t('home.original')}</span>
-                      <ExternalLink size={12} aria-hidden="true" />
+                      <ArrowSquareOut size={16} aria-hidden="true" />
                     </a>
                   </div>
                   );

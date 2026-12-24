@@ -1,15 +1,20 @@
+import { withTimeout } from './podcastApi';
+
+// Isolates episode text (often English) so its punctuation stays put inside an Arabic sentence.
+const isolate = (text) => `\u2068${text}\u2069`;
+
 export function explainText(ep, level, lang = 'en') {
   if (!ep) return '';
   const mainTakeaway = ep.takeaways?.[0] || ep.summary;
   const secondTakeaway = ep.takeaways?.[1] || '';
   if (lang === 'ar') {
     if (level === 'Beginner') {
-      return `بأسلوب مبسّط: ${mainTakeaway}. الفكرة الأساسية في "${ep.title}": ${ep.summary}`;
+      return `بأسلوب مبسّط:\n${isolate(mainTakeaway)}\nالفكرة الأساسية في "${isolate(ep.title)}":\n${isolate(ep.summary)}`;
     }
     if (level === 'Expert') {
-      return `قراءة تقنية متعمقة لـ "${ep.title}": ${ep.summary}. أبرز النقاط التحليلية: ${ep.takeaways.join(' · ')} بمشاركة ${ep.guests.map((g) => g.name).join(' و ')}.`;
+      return `قراءة تقنية متعمقة لـ "${isolate(ep.title)}":\n${isolate(ep.summary)}\nأبرز النقاط التحليلية:\n${ep.takeaways.map(isolate).join('\n')}\nبمشاركة ${ep.guests.map((g) => g.name).join(' و ')}.`;
     }
-    return `${ep.summary} — الخلاصة العملية: ${mainTakeaway}${secondTakeaway ? ' ' + secondTakeaway : ''}`;
+    return `${isolate(ep.summary)}\nالخلاصة العملية:\n${isolate(mainTakeaway)}${secondTakeaway ? '\n' + isolate(secondTakeaway) : ''}`;
   }
   if (level === 'Beginner') {
     return `In simple terms: ${mainTakeaway} Think of "${ep.title}" as an approachable guide — no jargon required. Core idea: ${ep.summary}`;
@@ -189,33 +194,40 @@ export function synthesizeCrossShow(question, episodes, podById, lang = 'en') {
   });
 
   const summary = top
-    .map((r) => `${r.pod.name} ("${r.e.title}") notes that ${r.e.takeaways[0].charAt(0).toLowerCase() + r.e.takeaways[0].slice(1)}`)
-    .join(' ');
+    .map((r) => lang === 'ar' ? isolate(`${r.pod.name} ("${r.e.title}"): ${r.e.takeaways[0]}`) : `${r.pod.name} ("${r.e.title}") notes that ${r.e.takeaways[0].charAt(0).toLowerCase() + r.e.takeaways[0].slice(1)}`)
+    .join(lang === 'ar' ? '\n' : ' ');
 
   const answer = lang === 'ar'
-    ? `عبر ${top.length} برامج في الأطلس: ${summary}`
+    ? `عبر ${top.length} برامج في الأطلس:\n${summary}`
     : `Across ${top.length} shows in the atlas: ${summary}`;
   return { answer, cites };
 }
 
-export async function queryAiOrFallback({ system, prompt, fallbackFn }) {
+const tidy = (text) => text.replace(/\*\*|`/g, '').trim();
+
+/** `onText` is called with the answer so far each time more of it arrives. */
+export async function queryAiOrFallback({ system, prompt, fallbackFn, onText }) {
+  let answer = '';
   try {
     if (typeof window !== 'undefined' && typeof fetch === 'function') {
       const res = await fetch('/api/ai', {
         method: 'POST',
+        signal: withTimeout(25000),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ system, prompt }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        if (data?.text && String(data.text).trim()) {
-          return String(data.text).replace(/\*\*(.*?)\*\*/g, '$1').replace(/`/g, '').trim();
+      if (res.ok && res.headers.get('content-type')?.includes('text/plain')) {
+        const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+        for (let part = await reader.read(); !part.done; part = await reader.read()) {
+          answer += part.value;
+          if (tidy(answer)) onText?.(tidy(answer));
         }
       }
     }
   } catch {
-    // ignore /api/ai network error when running without backend
+    // no backend, or the connection dropped: keep whatever text arrived
   }
+  if (tidy(answer)) return tidy(answer);
   try {
     if (typeof window !== 'undefined' && window.claude && typeof window.claude.complete === 'function') {
       const out = await window.claude.complete({

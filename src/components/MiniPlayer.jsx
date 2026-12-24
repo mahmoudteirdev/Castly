@@ -1,8 +1,10 @@
 import React from 'react';
-import { ExternalLink, Pause, Play, X } from 'lucide-react';
+import { ArrowSquareOut, Pause, Play, X } from './icons';
+import IconSwap from './IconSwap';
 import { useCastly } from '../context/CastlyContext';
 import { buildOriginalLinks } from '../utils/podcastApi';
 import { fmt } from '../utils/format';
+import { usePresence } from '../utils/motion';
 
 export default function MiniPlayer() {
   const { screen, episodes, podById, epId, play, togglePlay, stopEpisodePlayer, openEp, storyOpen, t } = useCastly();
@@ -10,9 +12,9 @@ export default function MiniPlayer() {
   const pod = ep ? podById[ep.podId] : null;
 
   // Show only when actively playing or paused mid-episode outside the EpisodePage
-  if (!ep || !pod || screen === 'episode' || (!play.playing && play.pos === 0 && play.status !== 'error')) {
-    return null;
-  }
+  const open = !!ep && !!pod && screen !== 'episode' && (play.playing || play.pos !== 0 || play.status === 'error');
+  const { mounted, closing } = usePresence(open);
+  if (!mounted || !ep || !pod) return null;
 
   const totalDur = play.dur || ep.dur || 1800;
   const pct = Math.min(100, (play.pos / totalDur) * 100);
@@ -21,6 +23,8 @@ export default function MiniPlayer() {
 
   return (
     <div
+      className="pa-rise"
+      data-closing={String(closing)}
       style={{
         position: 'fixed',
         insetInlineStart: 16,
@@ -28,7 +32,6 @@ export default function MiniPlayer() {
         zIndex: 45,
         background: 'var(--color-text)',
         color: 'var(--color-bg)',
-        border: '2px solid var(--color-accent)',
         width: 'min(440px, calc(100vw - 32px))',
         boxShadow: 'var(--shadow-lg)',
       }}
@@ -38,11 +41,11 @@ export default function MiniPlayer() {
         <button
           type="button"
           className="btn btn-primary btn-icon"
-          style={{ width: 34, height: 34, flex: 'none' }}
+          style={{ flex: 'none' }}
           aria-label={play.playing ? t('player.pauseMini') : t('player.playMini')}
           onClick={togglePlay}
         >
-          {play.playing ? <Pause size={15} /> : <Play size={15} />}
+          <IconSwap on={play.playing} onIcon={<Pause weight="fill" size={16} />} offIcon={<Play weight="fill" size={16} />} />
         </button>
 
         <button
@@ -51,14 +54,14 @@ export default function MiniPlayer() {
           style={{ flex: 1, minWidth: 0, textAlign: 'start' }}
           onClick={() => openEp(ep.id)}
         >
-          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-sm)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {ep.title}
           </div>
-          <div style={{ fontSize: 11, opacity: 0.78, display: 'flex', gap: 6, alignItems: 'center' }}>
+          <div style={{ fontSize: 'var(--text-sm)', opacity: 0.78, display: 'flex', gap: 6, alignItems: 'center' }}>
             <span>
               {pod.name} · {fmt(play.pos)} / {fmt(totalDur)}
             </span>
-            <span style={{ border: '1px solid var(--color-neutral-500)', padding: '0 4px', fontSize: 10 }}>{sourceBadge}</span>
+            <span>· {sourceBadge}</span>
           </div>
         </button>
 
@@ -67,20 +70,20 @@ export default function MiniPlayer() {
           target="_blank"
           rel="noopener noreferrer"
           className="btn btn-secondary"
-          style={{ borderColor: 'var(--color-neutral-500)', color: 'var(--color-bg)', fontSize: 11, padding: '5px 8px', whiteSpace: 'nowrap' }}
+          style={{ borderColor: 'var(--color-neutral-500)', color: 'var(--color-bg)', fontSize: 'var(--text-sm)', padding: '5px 8px', whiteSpace: 'nowrap' }}
         >
           <span>{t('player.original')}</span>
-          <ExternalLink size={11} aria-hidden="true" />
+          <ArrowSquareOut size={16} aria-hidden="true" />
         </a>
 
         <button
           type="button"
           className="btn btn-icon btn-secondary"
-          style={{ borderColor: 'var(--color-neutral-500)', color: 'var(--color-bg)', width: 28, height: 28 }}
+          style={{ borderColor: 'var(--color-neutral-500)', color: 'var(--color-bg)', border: 0 }}
           aria-label={t('player.closeMini')}
           onClick={stopEpisodePlayer}
         >
-          <X size={13} />
+          <X size={16} />
         </button>
       </div>
     </div>

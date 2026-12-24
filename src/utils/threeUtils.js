@@ -36,8 +36,8 @@ export function latLonToVector3(lat, lon, radius = 1) {
 export function getThemePalette() {
   if (typeof document === 'undefined') {
     return {
-      accent: '#ec3013',
-      accentSoft: '#ff7a66',
+      accent: '#c8280f',
+      accentSoft: '#ff6a4d',
       bg: '#fbfaf9',
       surface: '#f3f1ef',
       text: '#141413',
@@ -47,8 +47,8 @@ export function getThemePalette() {
   const styles = getComputedStyle(document.documentElement);
   const pick = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
   return {
-    accent: pick('--color-accent', '#ec3013'),
-    accentSoft: pick('--color-accent-400', '#ff7a66'),
+    accent: pick('--color-accent', '#c8280f'),
+    accentSoft: pick('--color-accent-400', '#ff6a4d'),
     bg: pick('--color-bg', '#fbfaf9'),
     surface: pick('--color-surface', '#f3f1ef'),
     text: pick('--color-text', '#141413'),

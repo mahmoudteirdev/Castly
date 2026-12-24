@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Search, Share2, Star, Trash2, Video } from 'lucide-react';
+import { ArrowSquareOut, MagnifyingGlass, ShareNetwork, Star, Trash } from '../components/icons';
 import { useCastly } from '../context/CastlyContext';
+import { createPhrase } from '../i18n/phrases';
 import { buildOriginalLinks } from '../utils/podcastApi';
 import { filterEpisodes, formatEpisodeDate, sortEpisodes } from '../utils/rssHelpers';
 import CoverArt from '../components/CoverArt';
+import Skeleton from '../components/Skeleton';
 import { translateCategory } from '../i18n/translations';
 
 export default function PodcastPage() {
@@ -35,6 +37,7 @@ export default function PodcastPage() {
     getPodRating,
     setCmpPodA,
   } = useCastly();
+  const tr = createPhrase(lang);
 
   const rawPod = podById[podId] || pods[0];
   const pod = decoPod(rawPod);
@@ -100,7 +103,7 @@ export default function PodcastPage() {
     { k: t('podcast.meta.country'), v: pod.countryLabel },
     { k: t('podcast.meta.avgLength'), v: t('podcast.minUnit', { n: pod.dur }) },
     { k: t('podcast.meta.frequency'), v: pod.freqLabel || pod.freq },
-    { k: t('podcast.meta.episodes'), v: pod.episodes },
+    { k: t('podcast.meta.episodes'), v: pod.hasVideo ? `${pod.episodes} · ${t('episode.videoShort')}` : pod.episodes },
   ];
 
   const links = buildOriginalLinks(pod);
@@ -127,27 +130,20 @@ export default function PodcastPage() {
       <section style={{ background: 'var(--color-text)', color: 'var(--color-bg)' }}>
         <div className="pa-container" style={{ paddingTop: 40, paddingBottom: 40, display: 'flex', gap: 28, alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <CoverArt
+            key={pod.id}
             artworkUrl={pod.artworkUrl}
             mono={pod.mono}
             coverBg={pod.coverBg}
             coverFg={pod.coverFg}
-            size={140}
-            fontSize={52}
-            alt={`${pod.name} cover`}
+            size={200}
+            fontSize={72}
+            alt={tr('{name} cover', { name: pod.name })}
             bordered
+            hero
           />
 
           <div style={{ flex: 1, minWidth: 260 }}>
-            <div style={{ color: 'var(--color-accent-400)', fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span>{translateCategory(lang, pod.category)} · {pod.countryLabel}</span>
-              {pod.hasVideo && (
-                <span className="tag tag-accent" style={{ gap: 4, fontSize: 11, letterSpacing: 0, textTransform: 'none' }}>
-                  <Video size={11} aria-hidden="true" />
-                  <span>{t('episode.videoPodcast')}</span>
-                </span>
-              )}
-            </div>
-            <h1 dir="auto" style={{ color: 'var(--color-bg)', fontSize: 46, margin: '0 0 8px' }}>{pod.name}</h1>
+            <h1 dir="auto" style={{ color: 'var(--color-bg)', fontSize: 'var(--text-2xl)', margin: '0 0 8px' }}>{pod.name}</h1>
             <p dir="auto" style={{ opacity: 0.78, maxWidth: 560, margin: '0 0 16px' }}>{pod.desc}</p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <a
@@ -157,20 +153,20 @@ export default function PodcastPage() {
                 className="btn btn-primary"
               >
                 <span>{t('podcast.listenOriginal')}</span>
-                <ExternalLink size={14} aria-hidden="true" />
+                <ArrowSquareOut size={16} aria-hidden="true" />
               </a>
               <button
                 type="button"
-                className="btn btn-secondary"
-                style={{ borderColor: 'var(--color-neutral-500)', color: 'var(--color-bg)' }}
+                className="btn btn-secondary pa-toggle"
+                data-on={String(!!isFollowing)}
                 onClick={() => toggleFollow(pod.id)}
               >
                 {isFollowing ? t('podcast.following') : t('podcast.follow')}
               </button>
               <button
                 type="button"
-                className="btn btn-secondary"
-                style={{ borderColor: 'var(--color-neutral-500)', color: 'var(--color-bg)' }}
+                className="btn btn-secondary pa-toggle"
+                data-on={String(!!isSaved)}
                 onClick={() => toggleSave(`pod:${pod.id}`)}
               >
                 {isSaved ? t('podcast.saved') : t('podcast.save')}
@@ -181,7 +177,7 @@ export default function PodcastPage() {
                 style={{ borderColor: 'var(--color-neutral-500)', color: 'var(--color-bg)' }}
                 onClick={() => shareItem({ title: pod.name, text: pod.desc, hash: `#/podcast/${pod.id}` })}
               >
-                <Share2 size={14} aria-hidden="true" />
+                <ShareNetwork size={16} aria-hidden="true" />
                 <span>{t('podcast.share')}</span>
               </button>
             </div>
@@ -194,7 +190,7 @@ export default function PodcastPage() {
           {podMeta.map((m) => (
             <div key={m.k} style={{ padding: '16px 0' }}>
               <div className="card-kicker">{m.k}</div>
-              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 17 }}>{m.v}</div>
+              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-md)' }}>{m.v}</div>
             </div>
           ))}
         </div>
@@ -203,10 +199,10 @@ export default function PodcastPage() {
       <section className="pa-container pa-split-aside" style={{ paddingTop: 32, paddingBottom: 48 }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
-            <h4 style={{ margin: 0 }}>
+            <h3 style={{ margin: 0 }}>
               {t('podcast.episodesTitle')}
-              {allPodEpisodes.length > 0 ? ` (${sortedFilteredEpisodes.length})` : ''}
-            </h4>
+              {!liveEpisodesLoading && allPodEpisodes.length > 0 ? ` (${sortedFilteredEpisodes.length})` : ''}
+            </h3>
 
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <div style={{ position: 'relative' }}>
@@ -219,10 +215,10 @@ export default function PodcastPage() {
                     setEpQuery(e.target.value);
                     setEpLimit(25);
                   }}
-                  style={{ width: 175, height: 34, fontSize: 13, paddingInlineStart: 28 }}
+                  style={{ width: 175, height: 34, fontSize: 'var(--text-sm)', paddingInlineStart: 28 }}
                 />
-                <Search
-                  size={13}
+                <MagnifyingGlass
+                  size={16}
                   aria-hidden="true"
                   style={{
                     position: 'absolute',
@@ -240,7 +236,7 @@ export default function PodcastPage() {
                 className="input"
                 value={epSort}
                 onChange={(e) => setEpSort(e.target.value)}
-                style={{ width: 'auto', height: 34, fontSize: 13, padding: '0 10px' }}
+                style={{ width: 'auto', height: 34, fontSize: 'var(--text-sm)', padding: '0 10px' }}
               >
                 <option value="newest">{t('podcast.sortNewest')}</option>
                 <option value="oldest">{t('podcast.sortOldest')}</option>
@@ -250,15 +246,11 @@ export default function PodcastPage() {
             </div>
           </div>
 
-          {liveEpisodesLoading && podEpisodes.length === 0 && (
-            <p className="text-muted" style={{ fontSize: 14 }}>
-              {t('podcast.loadingEpisodes')}
-            </p>
-          )}
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {podEpisodes.map((ep) => (
               <div
                 key={ep.id}
+                className="pa-row"
                 style={{
                   display: 'flex',
                   gap: 16,
@@ -267,8 +259,9 @@ export default function PodcastPage() {
                   alignItems: 'center',
                 }}
               >
-                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15, color: 'var(--color-neutral-500)', width: 34, flex: 'none' }}>
-                  {ep.num}
+                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)', color: 'var(--color-muted)', width: 34, flex: 'none' }}>
+                  {/* Counted from the oldest, so unknown until the whole list is in */}
+                  {!liveEpisodesLoading && ep.num}
                 </div>
                 <button
                   type="button"
@@ -276,16 +269,15 @@ export default function PodcastPage() {
                   style={{ flex: 1, minWidth: 0, textAlign: 'start' }}
                   onClick={() => openEp(ep.id)}
                 >
-                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }} dir="auto">
-                    <span>{ep.title}</span>
+                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span dir="auto">{ep.title}</span>
                     {(ep.videoUrl || ep.youtubeId) && (
-                      <span className="tag tag-accent" style={{ gap: 4, fontSize: 11, fontWeight: 700 }}>
-                        <Video size={11} aria-hidden="true" />
+                      <span className="tag">
                         <span>{t('episode.videoShort')}</span>
                       </span>
                     )}
                   </div>
-                  <div className="text-muted" style={{ fontSize: 13 }}>
+                  <div className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
                     {ep.date} · {ep.durLabel}
                   </div>
                   <p className="card-body" style={{ margin: '6px 0 0' }} dir="auto">
@@ -293,7 +285,7 @@ export default function PodcastPage() {
                   </p>
                 </button>
                 <div style={{ display: 'flex', gap: 6, flex: 'none', alignItems: 'center' }}>
-                  <button type="button" className="tag tag-accent pa-btn-reset" style={{ padding: '4px 10px' }} onClick={() => openEp(ep.id)}>
+                  <button type="button" className="btn btn-secondary" onClick={() => openEp(ep.id)}>
                     {t('podcast.aiSummary')}
                   </button>
                   {ep.originalEpisodeUrl && (
@@ -304,7 +296,7 @@ export default function PodcastPage() {
                       className="btn btn-icon btn-secondary"
                       aria-label={t('podcast.openEpOriginal', { title: ep.title })}
                     >
-                      <ExternalLink size={13} />
+                      <ArrowSquareOut size={16} />
                     </a>
                   )}
                 </div>
@@ -312,8 +304,12 @@ export default function PodcastPage() {
             ))}
           </div>
 
+          {liveEpisodesLoading && allPodEpisodes.length < 5 && (
+            <Skeleton label={t('podcast.loadingEpisodes')} rows={5 - allPodEpisodes.length} />
+          )}
+
           {!liveEpisodesLoading && sortedFilteredEpisodes.length === 0 && (
-            <p className="text-muted" style={{ fontSize: 14, padding: '16px 0' }}>
+            <p className="text-muted" style={{ fontSize: 'var(--text-base)', padding: '16px 0' }}>
               {epQuery ? t('podcast.noMatchEps') : t('podcast.noEpisodes')}
             </p>
           )}
@@ -321,23 +317,25 @@ export default function PodcastPage() {
           {remainingEps > 0 && (
             <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
               <button type="button" className="btn btn-secondary" onClick={() => setEpLimit((n) => n + 25)}>
-                {t('podcast.showMoreEps', { n: Math.min(25, remainingEps), remaining: remainingEps })}
+                {liveEpisodesLoading ? t('podcast.showMore') : t('podcast.showMoreEps', { n: Math.min(25, remainingEps), remaining: remainingEps })}
               </button>
-              <button type="button" className="btn btn-ghost" onClick={() => setEpLimit(sortedFilteredEpisodes.length)}>
-                {t('podcast.showAllEps', { count: sortedFilteredEpisodes.length })}
-              </button>
+              {!liveEpisodesLoading && (
+                <button type="button" className="btn btn-ghost" onClick={() => setEpLimit(sortedFilteredEpisodes.length)}>
+                  {t('podcast.showAllEps', { count: sortedFilteredEpisodes.length })}
+                </button>
+              )}
             </div>
           )}
 
-          <div style={{ borderTop: '2px solid var(--color-divider)', marginTop: 28, paddingTop: 24 }}>
+          <div style={{ borderTop: '1px solid var(--color-divider)', marginTop: 28, paddingTop: 24 }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 16 }}>
-              <h4 style={{ margin: 0 }}>{t('podcast.reviewsTitle')}</h4>
+              <h3 style={{ margin: 0 }}>{t('podcast.reviewsTitle')}</h3>
               <span className="tag tag-accent" style={{ gap: 4 }}>
-                {avgRating} <Star size={11} fill="currentColor" aria-hidden="true" /> {t('podcast.avgBadge')}
+                {avgRating} <Star weight="fill" size={16} aria-hidden="true" /> {t('podcast.avgBadge')}
               </span>
             </div>
 
-            <div style={{ border: '2px solid var(--color-divider)', padding: '16px 18px', marginBottom: 20 }}>
+            <div style={{ marginBottom: 20 }}>
               <div className="card-kicker" style={{ marginBottom: 8 }}>
                 {t('podcast.rateShow')}
               </div>
@@ -346,9 +344,9 @@ export default function PodcastPage() {
                   <button
                     key={n}
                     type="button"
-                    aria-label={`Rate ${n} stars`}
+                    aria-label={tr('Rate {n} stars', { n })}
                     className="pa-btn-reset"
-                    style={{ fontSize: 22, color: n <= reviewStars ? 'var(--color-accent)' : 'var(--color-neutral-400)' }}
+                    style={{ fontSize: 'var(--text-lg)', color: n <= reviewStars ? 'var(--color-accent)' : 'var(--color-neutral-400)' }}
                     onClick={() => setReviewStars(n)}
                   >
                     ★
@@ -358,7 +356,7 @@ export default function PodcastPage() {
               <div style={{ display: 'flex', gap: 0, border: '2px solid var(--color-text)' }}>
                 <input
                   className="input"
-                  aria-label="Write a review"
+                  aria-label={tr('Write a review')}
                   style={{ border: 0 }}
                   placeholder={t('podcast.reviewPlaceholder')}
                   value={reviewDraft}
@@ -378,13 +376,13 @@ export default function PodcastPage() {
                 <div key={i} style={{ padding: '14px 0', borderBottom: '1px solid var(--color-divider)', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-                      <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 14 }}>{r.who}</span>
-                      <span style={{ color: 'var(--color-accent)', fontSize: 13 }}>
+                      <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }}>{r.who}</span>
+                      <span style={{ color: 'var(--color-accent)', fontSize: 'var(--text-sm)' }}>
                         {'★'.repeat(Math.max(1, Math.min(5, r.stars)))}
                         {'☆'.repeat(Math.max(0, 5 - r.stars))}
                       </span>
                     </div>
-                    <p className="card-body" style={{ margin: 0 }}>
+                    <p className="card-body" style={{ margin: 0 }} dir="auto">
                       {r.text}
                     </p>
                   </div>
@@ -392,10 +390,10 @@ export default function PodcastPage() {
                     <button
                       type="button"
                       className="btn btn-icon btn-secondary"
-                      aria-label={`Delete review by ${r.who}`}
+                      aria-label={tr('Delete review by {name}', { name: r.who })}
                       onClick={() => deleteReview(pod.id, i)}
                     >
-                      <Trash2 size={13} />
+                      <Trash size={16} />
                     </button>
                   )}
                 </div>
@@ -406,7 +404,7 @@ export default function PodcastPage() {
 
         <aside>
           <div className="card" style={{ marginBottom: 20 }}>
-            <div className="card-kicker">{t('podcast.platformsTitle')}</div>
+            <h4 style={{ margin: 0 }}>{t('podcast.platformsTitle')}</h4>
             {platforms.map((p) => (
               <a
                 key={p.label}
@@ -419,23 +417,19 @@ export default function PodcastPage() {
                   alignItems: 'center',
                   padding: '7px 0',
                   borderBottom: '1px solid var(--color-divider)',
-                  fontSize: 14,
+                  fontSize: 'var(--text-base)',
                   color: 'inherit',
                   textDecoration: 'none',
                 }}
               >
                 <span>{p.label}</span>
-                <ExternalLink size={13} className="text-muted" aria-hidden="true" />
+                <ArrowSquareOut size={16} className="text-muted" aria-hidden="true" />
               </a>
             ))}
           </div>
 
           <div className="card" style={{ marginBottom: 20 }}>
-            <div className="card-kicker">{t('podcast.compareTitle')}</div>
-            <div className="card-title" style={{ fontSize: 16 }}>
-              {pod.name}
-            </div>
-            <p className="card-body">{t('podcast.platformsNote')}</p>
+            <h4 style={{ margin: 0 }}>{t('podcast.compareTitle')}</h4>
             <button
               type="button"
               className="btn btn-secondary"
@@ -449,9 +443,7 @@ export default function PodcastPage() {
             </button>
           </div>
 
-          <div className="card-kicker" style={{ marginBottom: 10 }}>
-            {t('podcast.similarTitle')}
-          </div>
+          <h4 style={{ marginBottom: 10 }}>{t('podcast.similarTitle')}</h4>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {podSimilar.map((item) => (
               <button
@@ -461,10 +453,10 @@ export default function PodcastPage() {
                 style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '8px 0', borderBottom: '1px solid var(--color-divider)', textAlign: 'start' }}
                 onClick={() => openPod(item.id)}
               >
-                <div style={{ width: 34, height: 34, flex: 'none', display: 'grid', placeItems: 'center', background: item.coverBg }}>
-                  <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, color: item.coverFg }}>{item.mono}</span>
+                <div style={{ width: 48, height: 48, flex: 'none', display: 'grid', placeItems: 'center', background: item.coverBg }}>
+                  <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-sm)', color: item.coverFg }}>{item.mono}</span>
                 </div>
-                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13 }}>{item.name}</div>
+                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }} dir="auto">{item.name}</div>
               </button>
             ))}
           </div>

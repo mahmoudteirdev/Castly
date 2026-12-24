@@ -15,7 +15,17 @@ export const supabase =
       })
     : null;
 
-export async function loadCloudUserState(userId) {
+const stateLoads = new Map();
+
+/** Sign-in reports the session twice in a row; both callers share one read. */
+export function loadCloudUserState(userId) {
+  if (!stateLoads.has(userId)) {
+    stateLoads.set(userId, readCloudUserState(userId).finally(() => stateLoads.delete(userId)));
+  }
+  return stateLoads.get(userId);
+}
+
+async function readCloudUserState(userId) {
   if (!supabase || !userId) return null;
   try {
     const { data, error } = await supabase

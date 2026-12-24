@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, expect, it, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App from '../App';
 
 describe('Castly App end-to-end UI flows', () => {
@@ -54,8 +54,8 @@ describe('Castly App end-to-end UI flows', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Intelligence' }));
     expect(await screen.findByText('All 31 intelligence features')).toBeInTheDocument();
-    const liveTags = screen.getAllByText('Live');
-    expect(liveTags.length).toBe(31);
+    const grid = screen.getByText('All 31 intelligence features').nextElementSibling;
+    expect(within(grid).getAllByRole('button').length).toBe(31);
 
     fireEvent.click(screen.getByRole('button', { name: /Smart Skip/i }));
     expect(screen.getByText(/Auto-detected ads, intros, and tangents/i)).toBeInTheDocument();

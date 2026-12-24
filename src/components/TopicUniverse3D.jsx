@@ -223,7 +223,7 @@ export default function TopicUniverse3D({ lang, topicL1, topicL2, onSelectTopic 
     <div
       style={{
         position: 'relative',
-        background: 'radial-gradient(circle at 50% 45%, #232220 0%, #141413 80%)',
+        background: 'var(--color-text)',
         border: '1px solid var(--color-divider)',
         marginBottom: 24,
         overflow: 'hidden',
@@ -235,7 +235,7 @@ export default function TopicUniverse3D({ lang, topicL1, topicL2, onSelectTopic 
           position: 'absolute',
           bottom: 12,
           insetInlineStart: 14,
-          fontSize: 12,
+          fontSize: 'var(--text-sm)',
           color: 'rgba(251, 250, 249, 0.72)',
           pointerEvents: 'none',
         }}
@@ -252,7 +252,7 @@ export default function TopicUniverse3D({ lang, topicL1, topicL2, onSelectTopic 
             color: '#141413',
             padding: '5px 10px',
             border: '1px solid #141413',
-            fontSize: 12,
+            fontSize: 'var(--text-sm)',
             fontWeight: 700,
             pointerEvents: 'none',
             zIndex: 10,

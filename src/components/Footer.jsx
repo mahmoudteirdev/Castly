@@ -1,5 +1,4 @@
 import React from 'react';
-import { Play } from 'lucide-react';
 import { useCastly } from '../context/CastlyContext';
 
 export default function Footer() {
@@ -7,9 +6,9 @@ export default function Footer() {
 
   return (
     <footer
+      className="pa-footer"
       style={{
-        borderTop: '2px solid var(--color-divider)',
-        padding: '24px 32px',
+        borderTop: '1px solid var(--color-divider)',
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
@@ -20,23 +19,22 @@ export default function Footer() {
       <button
         type="button"
         className="pa-btn-reset"
-        style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13 }}
+        style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-sm)' }}
         onClick={() => go('landing')}
       >
         {t('footer.tagline')}
       </button>
       <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-        <button type="button" className="pa-navlink" style={{ fontSize: 12 }} onClick={() => go('landing')}>
+        <button type="button" className="pa-navlink" style={{ fontSize: 'var(--text-sm)' }} onClick={() => go('landing')}>
           {t('footer.landing')}
         </button>
-        <button type="button" className="pa-navlink" style={{ fontSize: 12 }} onClick={() => go('pricing')}>
+        <button type="button" className="pa-navlink" style={{ fontSize: 'var(--text-sm)' }} onClick={() => go('pricing')}>
           {t('footer.pricing')}
         </button>
-        <button type="button" className="pa-navlink" style={{ fontSize: 12 }} onClick={() => go('gems')}>
+        <button type="button" className="pa-navlink" style={{ fontSize: 'var(--text-sm)' }} onClick={() => go('gems')}>
           {t('footer.gems')}
         </button>
-        <button type="button" className="btn btn-secondary" style={{ fontSize: 12 }} onClick={openStory}>
-          <Play size={13} aria-hidden="true" />
+        <button type="button" className="btn btn-secondary" style={{ fontSize: 'var(--text-sm)' }} onClick={openStory}>
           <span>{t('footer.tour')}</span>
         </button>
       </div>

@@ -7,11 +7,11 @@ export function mono(name) {
 }
 
 export function cover(i) {
-  const on = i % 3 === 0;
-  return {
-    bg: on ? 'var(--color-accent)' : 'var(--color-neutral-200)',
-    fg: on ? 'var(--color-bg)' : 'var(--color-text)',
-  };
+  return [
+    { bg: 'var(--color-accent-800)', fg: 'var(--color-bg)' },
+    { bg: 'var(--color-neutral-300)', fg: 'var(--color-text)' },
+    { bg: 'var(--color-neutral-700)', fg: 'var(--color-bg)' },
+  ][i % 3];
 }
 
 export function durLabel(m) {

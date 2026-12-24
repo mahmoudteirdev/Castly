@@ -11,7 +11,7 @@ const APPLE_CHART_STOREFRONTS = new Set([
 async function fetchAppleTopChart(country, limit) {
   if (!APPLE_CHART_STOREFRONTS.has(country)) return [];
   const chartUrl = `https://rss.applemarketingtools.com/api/v2/${country}/podcasts/top/${limit}/podcasts.json`;
-  const r = await fetch(chartUrl);
+  const r = await fetch(chartUrl, { signal: AbortSignal.timeout(5000) });
   if (!r.ok) return [];
   const data = await r.json();
   const entries = Array.isArray(data?.feed?.results) ? data.feed.results : [];
@@ -19,7 +19,7 @@ async function fetchAppleTopChart(country, limit) {
 
   let detailsById = {};
   if (ids.length) {
-    const lookupRes = await fetch(`https://itunes.apple.com/lookup?id=${ids.join(',')}`);
+    const lookupRes = await fetch(`https://itunes.apple.com/lookup?id=${ids.join(',')}`, { signal: AbortSignal.timeout(5000) });
     if (lookupRes.ok) {
       const lookupData = await lookupRes.json();
       (lookupData?.results || []).forEach((item) => {
@@ -71,6 +71,7 @@ async function fetchPodcastIndexTrending(langCode, limit) {
   const langParam = langCode ? `&lang=${encodeURIComponent(langCode)}` : '';
   const url = `https://api.podcastindex.org/api/1.0/podcasts/trending?max=${limit}${langParam}`;
   const r = await fetch(url, {
+    signal: AbortSignal.timeout(5000),
     headers: {
       'User-Agent': 'Castly/1.0 (+https://github.com/mahmoudteirdev/Castly)',
       'X-Auth-Date': String(authTime),
@@ -115,7 +116,7 @@ async function fetchPodcastIndexTrending(langCode, limit) {
 async function fetchItunesScoped(term, country, limit) {
   const countryParam = APPLE_CHART_STOREFRONTS.has(country) ? `&country=${encodeURIComponent(country)}` : '';
   const url = `https://itunes.apple.com/search?media=podcast&entity=podcast${countryParam}&limit=${limit}&term=${encodeURIComponent(term)}`;
-  const r = await fetch(url);
+  const r = await fetch(url, { signal: AbortSignal.timeout(5000) });
   if (!r.ok) return [];
   const data = await r.json();
   return (data?.results || []).map((item) => {
@@ -149,6 +150,13 @@ async function fetchItunesScoped(term, country, limit) {
   });
 }
 
+// Charts change slowly: serve them from the CDN for an hour, then refresh in the background.
+// Empty lists usually mean a source was down, so those are never cached.
+function sendPodcasts(res, body) {
+  if (body.podcasts.length) res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+  return res.status(200).json(body);
+}
+
 export default async function handler(req, res) {
   const rawCountry = String(req.query?.country || '').trim().toLowerCase();
   const langParam = String(req.query?.lang || '').trim().toLowerCase();
@@ -166,10 +174,10 @@ export default async function handler(req, res) {
       const combined = [...piTrending, ...saCharts, ...egCharts];
       const arabicOnly = combined.filter((p) => p.language === 'Arabic');
       if (arabicOnly.length) {
-        return res.status(200).json({ country: 'SA', lang: 'ar', podcasts: arabicOnly.slice(0, limit) });
+        return sendPodcasts(res, { country: 'SA', lang: 'ar', podcasts: arabicOnly.slice(0, limit) });
       }
       const itunesAr = await fetchItunesScoped('بودكاست عربي', 'sa', limit).catch(() => []);
-      return res.status(200).json({ country: 'SA', lang: 'ar', podcasts: itunesAr.slice(0, limit) });
+      return sendPodcasts(res, { country: 'SA', lang: 'ar', podcasts: itunesAr.slice(0, limit) });
     }
 
     const country = rawCountry || 'us';
@@ -182,7 +190,7 @@ export default async function handler(req, res) {
       podcasts = await fetchPodcastIndexTrending(langParam, limit);
     }
 
-    return res.status(200).json({ country: country.toUpperCase(), podcasts: podcasts.slice(0, limit) });
+    return sendPodcasts(res, { country: country.toUpperCase(), podcasts: podcasts.slice(0, limit) });
   } catch (err) {
     return res.status(502).json({ error: err.message });
   }

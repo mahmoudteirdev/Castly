@@ -1,6 +1,25 @@
 import { classifyEpisodeAccess, detectMediaType, extractYouTubeId } from './rssHelpers';
 import { detectAndNormalizeLanguage } from './languageUtils';
 
+/** Adds a time limit to a request while keeping the caller's own cancel signal. */
+export function withTimeout(ms, signal) {
+  if (typeof AbortSignal === 'undefined' || !AbortSignal.timeout) return signal;
+  if (!signal) return AbortSignal.timeout(ms);
+  return AbortSignal.any ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : signal;
+}
+
+const listCache = new Map();
+const LIST_TTL = 5 * 60 * 1000;
+
+/** Reuses a non-empty list for five minutes, so going back to a page doesn't fetch it again. */
+async function cachedList(key, load) {
+  const hit = listCache.get(key);
+  if (hit && Date.now() - hit.at < LIST_TTL) return hit.list;
+  const list = await load();
+  if (list.length) listCache.set(key, { at: Date.now(), list });
+  return list;
+}
+
 export function buildOriginalLinks(pod) {
   const name = pod?.name || '';
   const enc = encodeURIComponent(name);
@@ -68,7 +87,7 @@ export async function searchLivePodcasts(term, { country = 'US', limit = 10, sig
   const cleanTerm = String(term || '').trim() || 'podcast';
   const countryParam = country ? `&country=${encodeURIComponent(country)}` : '';
   const url = `https://itunes.apple.com/search?media=podcast&entity=podcast${countryParam}&limit=${limit}&term=${encodeURIComponent(cleanTerm)}`;
-  const res = await fetch(url, { signal });
+  const res = await fetch(url, { signal: withTimeout(10000, signal) });
   if (!res.ok) throw new Error(`iTunes Search HTTP ${res.status}`);
   const data = await res.json();
   const list = Array.isArray(data?.results) ? data.results : [];
@@ -106,7 +125,7 @@ export async function searchLivePodcasts(term, { country = 'US', limit = 10, sig
 
 async function searchFyydDirect(term, { limit = 6, signal } = {}) {
   try {
-    const res = await fetch(`https://api.fyyd.de/0.2/search/podcast?title=${encodeURIComponent(term)}&count=${limit}`, { signal });
+    const res = await fetch(`https://api.fyyd.de/0.2/search/podcast?title=${encodeURIComponent(term)}&count=${limit}`, { signal: withTimeout(10000, signal) });
     if (!res.ok) return [];
     const data = await res.json();
     return (data?.data || []).map((f) => {
@@ -145,7 +164,12 @@ async function searchFyydDirect(term, { limit = 6, signal } = {}) {
   }
 }
 
-export async function searchAllSources(term, { country = '', lang = 'en', limit = 8, signal } = {}) {
+export function searchAllSources(term, options = {}) {
+  const { country = '', lang = 'en', limit = 8 } = options;
+  return cachedList(`search|${String(term || '').trim()}|${country}|${lang}|${limit}`, () => loadAllSources(term, options));
+}
+
+async function loadAllSources(term, { country = '', lang = 'en', limit = 8, signal } = {}) {
   const cleanTerm = String(term || '').trim();
   if (!cleanTerm) return [];
   const effectiveCountry = country || (lang === 'ar' || /[\u0600-\u06FF]/.test(cleanTerm) ? 'SA' : 'US');
@@ -154,7 +178,7 @@ export async function searchAllSources(term, { country = '', lang = 'en', limit 
   try {
     const apiRes = await fetch(
       `/api/sources?q=${encodeURIComponent(cleanTerm)}&country=${encodeURIComponent(effectiveCountry)}&lang=${encodeURIComponent(lang)}&limit=${limit}`,
-      { signal }
+      { signal: withTimeout(12000, signal) }
     );
     if (apiRes.ok && apiRes.headers.get('content-type')?.includes('application/json')) {
       const data = await apiRes.json();
@@ -180,14 +204,19 @@ export async function searchAllSources(term, { country = '', lang = 'en', limit 
   return merged;
 }
 
-export async function fetchCountryTopCharts(countryIso = 'US', fallbackTerm = 'podcast', { limit = 6, lang = '', hasAppleChart = true, signal } = {}) {
+export function fetchCountryTopCharts(countryIso = 'US', fallbackTerm = 'podcast', options = {}) {
+  const { limit = 6, lang = '', hasAppleChart = true } = options;
+  return cachedList(`charts|${countryIso}|${fallbackTerm}|${lang}|${limit}|${hasAppleChart}`, () => loadTopCharts(countryIso, fallbackTerm, options));
+}
+
+async function loadTopCharts(countryIso, fallbackTerm, { limit = 6, lang = '', hasAppleChart = true, signal } = {}) {
   try {
     const isoParam = countryIso ? `country=${encodeURIComponent(String(countryIso).toLowerCase())}&` : '';
     const langQuery = lang ? `lang=${encodeURIComponent(lang)}&` : '';
     const termQuery = fallbackTerm ? `term=${encodeURIComponent(fallbackTerm)}&` : '';
     const apiRes = await fetch(
       `/api/charts?${isoParam}${langQuery}${termQuery}limit=${limit}`,
-      { signal }
+      { signal: withTimeout(12000, signal) }
     );
     if (apiRes.ok && apiRes.headers.get('content-type')?.includes('application/json')) {
       const data = await apiRes.json();
@@ -206,7 +235,7 @@ export async function fetchCountryTopCharts(countryIso = 'US', fallbackTerm = 'p
 
 export async function lookupLiveEpisodes(itunesId, pod, { limit = 200 } = {}) {
   const url = `https://itunes.apple.com/lookup?id=${encodeURIComponent(itunesId)}&entity=podcastEpisode&limit=${limit}`;
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: withTimeout(10000) });
   if (!res.ok) throw new Error(`iTunes Lookup HTTP ${res.status}`);
   const data = await res.json();
   const results = Array.isArray(data?.results) ? data.results : [];
@@ -265,9 +294,9 @@ export async function lookupLiveEpisodes(itunesId, pod, { limit = 200 } = {}) {
   });
 }
 
-export async function inspectRssFeed(rssUrl) {
+export async function inspectRssFeed(rssUrl, limit) {
   try {
-    const res = await fetch(`/api/rss?url=${encodeURIComponent(rssUrl)}`);
+    const res = await fetch(`/api/rss?url=${encodeURIComponent(rssUrl)}${limit ? `&limit=${limit}` : ''}`, { signal: withTimeout(25000) });
     if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) return null;
     return await res.json();
   } catch {
@@ -275,11 +304,21 @@ export async function inspectRssFeed(rssUrl) {
   }
 }
 
-export async function fetchAllPodcastEpisodes(pod) {
+/** Loads a show's whole catalogue. `onFirst` gets the newest episodes early, while the rest is still downloading. */
+export async function fetchAllPodcastEpisodes(pod, onFirst) {
   if (!pod) return [];
+  const loadRss = async () => {
+    // Only very long feeds are worth a second request. Video episodes are placed on top at the end, which would push an early list down
+    if (!onFirst || !(pod.episodes > 500) || pod.videoFeedUrl) return inspectRssFeed(pod.rssUrl);
+    const first = await inspectRssFeed(pod.rssUrl, 50);
+    if (!first?.episodes || first.episodes.length < 50) return first;
+    onFirst(first.episodes.map((ep, idx) => mapRssEp(ep, idx, 'rss_ep')));
+    // One after the other: together they share the host's speed and the first list comes late
+    return (await inspectRssFeed(pod.rssUrl)) || first;
+  };
   const tasks = [];
   if (pod.rssUrl) {
-    tasks.push(inspectRssFeed(pod.rssUrl).catch(() => null));
+    tasks.push(loadRss().catch(() => null));
   } else {
     tasks.push(Promise.resolve(null));
   }
@@ -294,7 +333,6 @@ export async function fetchAllPodcastEpisodes(pod) {
     tasks.push(Promise.resolve(null));
   }
 
-  const [rssData, itunesEps, videoFeedData] = await Promise.all(tasks);
   const mapRssEp = (ep, idx, prefix = 'rss_ep') => ({
     id: `${prefix}_${pod.id}_${idx}`,
     podId: pod.id,
@@ -320,6 +358,8 @@ export async function fetchAllPodcastEpisodes(pod) {
     youtubeId: ep.youtubeId || extractYouTubeId(`${ep.originalEpisodeUrl || ''} ${ep.summary || ''}`),
     accessType: ep.accessType || classifyEpisodeAccess({ previewAudioUrl: ep.previewAudioUrl, isLive: true, title: ep.title, summary: ep.summary }),
   });
+
+  const [rssData, itunesEps, videoFeedData] = await Promise.all(tasks);
 
   const rssEps = Array.isArray(rssData?.episodes) ? rssData.episodes.map((ep, idx) => mapRssEp(ep, idx, 'rss_ep')) : [];
   const videoEps = Array.isArray(videoFeedData?.episodes)

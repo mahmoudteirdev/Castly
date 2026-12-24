@@ -1,19 +1,22 @@
 import React, { useState } from 'react';
-import { Check, Copy, Download, Pause, Play } from 'lucide-react';
+import { Check, Copy, DownloadSimple, Pause, Play } from '../../components/icons';
+import IconSwap from '../../components/IconSwap';
 import { useCastly } from '../../context/CastlyContext';
 import { GUESTS_LIST, JOBS_LIST, RADAR_LIST } from '../../data/intelligence';
+import { createPhrase } from '../../i18n/phrases';
 import { explainText } from '../../utils/aiClient';
 import { fmt } from '../../utils/format';
 
 export function NotesFeature() {
-  const { episodes, podById, notesEp, setNotesEp, notesChecks, toggleNoteCheck, toast } = useCastly();
+  const { lang, episodes, podById, notesEp, setNotesEp, notesChecks, toggleNoteCheck, toast } = useCastly();
+  const tr = createPhrase(lang);
   const opts = ['agents', 'llm', 'startups', 'ai_zero', 'mind_decide'].filter((id) => episodes[id]);
   const ep = episodes[notesEp] || episodes.agents;
   const pod = podById[ep.podId];
   const actions = [
-    `Save "${ep.title}" to your learning path`,
-    `Explore ${ep.topics[0]} in the Topic Universe`,
-    'Share the key takeaway with your team',
+    tr('Save "{title}" to your learning path', { title: ep.title }),
+    tr('Explore {topic} in the Topic Universe', { topic: tr(ep.topics[0]) }),
+    tr('Share the key takeaway with your team'),
   ];
   const quote = ep.transcript?.[0] ? `"${ep.transcript[0].text}" — ${ep.transcript[0].who}` : '';
 
@@ -21,13 +24,13 @@ export function NotesFeature() {
     [
       `# ${ep.title} (${pod.name})`,
       '',
-      `## TL;DR`,
+      `## ${tr('TL;DR')}`,
       ep.summary,
       '',
-      `## Key points`,
+      `## ${tr('Key points')}`,
       ...ep.takeaways.map((t, i) => `${i + 1}. ${t}`),
       '',
-      `## Action items`,
+      `## ${tr('Action items')}`,
       ...actions.map((a, i) => `- [${notesChecks[`${ep.id}:${i}`] ? 'x' : ' '}] ${a}`),
       '',
       `> ${quote}`,
@@ -50,14 +53,14 @@ export function NotesFeature() {
     a.download = `${ep.id}-notes.md`;
     a.click();
     URL.revokeObjectURL(url);
-    toast(`Exported ${ep.id}-notes.md`);
+    toast('Exported {file}', { file: `${ep.id}-notes.md` });
   };
 
   return (
     <div className="pa-page" style={{ maxWidth: 900 }}>
-      <h2 style={{ margin: '0 0 4px' }}>Podcast-to-Notes</h2>
-      <p className="text-muted" style={{ fontSize: 15, marginBottom: 20 }}>
-        Turn any episode into clean, structured notes you can keep, search and share.
+      <h2 style={{ margin: '0 0 4px' }}>{tr('Podcast-to-Notes')}</h2>
+      <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 20 }}>
+        {tr('Turn any episode into clean, structured notes you can keep, search and share.')}
       </p>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 24 }}>
         {opts.map((id) => {
@@ -74,52 +77,45 @@ export function NotesFeature() {
               }}
               onClick={() => setNotesEp(id)}
             >
-              {episodes[id].title}
+              <span dir="auto">{episodes[id].title}</span>
             </button>
           );
         })}
       </div>
 
       <div style={{ border: '2px solid var(--color-text)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 20px', borderBottom: '2px solid var(--color-divider)', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 20px', borderBottom: '1px solid var(--color-divider)', flexWrap: 'wrap' }}>
           <div>
-            <div className="card-kicker">Generated notes · {pod.name}</div>
-            <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 18 }}>{ep.title}</div>
+            <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-md)' }} dir="auto">{ep.title}</div>
+            <div className="card-kicker">{pod.name}</div>
           </div>
-          <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
+          <div style={{ marginInlineStart: 'auto', display: 'flex', gap: 8 }}>
             <button type="button" className="btn btn-secondary" onClick={handleCopy}>
-              <Copy size={14} aria-hidden="true" />
-              <span>Copy</span>
+              <Copy size={16} aria-hidden="true" />
+              <span>{tr('Copy')}</span>
             </button>
             <button type="button" className="btn btn-secondary" onClick={handleExport}>
-              <Download size={14} aria-hidden="true" />
-              <span>Export</span>
+              <DownloadSimple size={16} aria-hidden="true" />
+              <span>{tr('Export')}</span>
             </button>
           </div>
         </div>
 
         <div style={{ padding: 24 }}>
-          <div className="card-kicker" style={{ marginBottom: 6 }}>
-            TL;DR
-          </div>
-          <p style={{ fontSize: 15, marginBottom: 22 }}>{ep.summary}</p>
-          <div className="card-kicker" style={{ marginBottom: 8 }}>
-            Key points
-          </div>
+          <h4>{tr('TL;DR')}</h4>
+          <p style={{ fontSize: 'var(--text-base)', marginBottom: 22 }} dir="auto">{ep.summary}</p>
+          <h4>{tr('Key points')}</h4>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 22 }}>
             {ep.takeaways.map((k, i) => (
-              <div key={i} style={{ display: 'flex', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--color-divider)', fontSize: 14 }}>
-                <span style={{ color: 'var(--color-accent)', fontFamily: 'var(--font-heading)', fontWeight: 800 }}>{i + 1}</span>
-                {k}
+              <div key={i} style={{ display: 'flex', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--color-divider)', fontSize: 'var(--text-base)' }}>
+                <span dir="auto">{k}</span>
               </div>
             ))}
           </div>
 
           <div className="pa-grid-2">
             <div>
-              <div className="card-kicker" style={{ marginBottom: 8 }}>
-                Action items
-              </div>
+              <h4>{tr('Action items')}</h4>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {actions.map((a, idx) => {
                   const key = `${ep.id}:${idx}`;
@@ -129,7 +125,7 @@ export function NotesFeature() {
                       key={a}
                       type="button"
                       className="pa-btn-reset"
-                      style={{ display: 'flex', gap: 10, fontSize: 14, alignItems: 'center', textAlign: 'left' }}
+                      style={{ display: 'flex', gap: 10, fontSize: 'var(--text-base)', alignItems: 'center', textAlign: 'start' }}
                       onClick={() => toggleNoteCheck(key)}
                     >
                       <span
@@ -144,7 +140,7 @@ export function NotesFeature() {
                           color: 'var(--color-bg)',
                         }}
                       >
-                        {checked && <Check size={12} />}
+                        {checked && <Check size={16} />}
                       </span>
                       <span style={{ textDecoration: checked ? 'line-through' : 'none', opacity: checked ? 0.65 : 1 }}>{a}</span>
                     </button>
@@ -154,20 +150,16 @@ export function NotesFeature() {
             </div>
 
             <div>
-              <div className="card-kicker" style={{ marginBottom: 8 }}>
-                Topics
-              </div>
+              <h4>{tr('Topics')}</h4>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 18 }}>
                 {ep.topics.map((t) => (
                   <span key={t} className="tag tag-neutral">
-                    {t}
+                    {tr(t)}
                   </span>
                 ))}
               </div>
-              <div className="card-kicker" style={{ marginBottom: 8 }}>
-                Notable quote
-              </div>
-              <p style={{ fontSize: 14, fontStyle: 'italic', borderLeft: '3px solid var(--color-accent)', paddingLeft: 14, margin: 0 }}>{quote}</p>
+              <h4>{tr('Notable quote')}</h4>
+              <p style={{ fontSize: 'var(--text-base)', margin: 0 }} dir="auto">{quote}</p>
             </div>
           </div>
         </div>
@@ -177,20 +169,21 @@ export function NotesFeature() {
 }
 
 export function MultiPerspectiveFeature() {
-  const { pods, mpTopic, setMpTopic, openPod } = useCastly();
+  const { lang, pods, mpTopic, setMpTopic, openPod } = useCastly();
+  const tr = createPhrase(lang);
   const topics = ['Artificial Intelligence', 'Startups', 'Science'];
   const matching = pods.filter((p) => p.topics.includes(mpTopic) || p.category === mpTopic);
   const angles = [
-    { lens: 'The optimist', take: `Sees ${mpTopic} as a step-change — more capability, more access, more upside.`, pod: matching[0] || pods[0] },
+    { lens: 'The optimist', take: 'Sees {topic} as a step-change — more capability, more access, more upside.', pod: matching[0] || pods[0] },
     { lens: 'The skeptic', take: 'Warns the hype outruns reality; reliability and second-order effects lag.', pod: matching[1] || pods[1] },
     { lens: 'The practitioner', take: 'Cuts to what actually ships today and what is still a demo.', pod: matching[2] || pods[0] },
   ];
 
   return (
     <div className="pa-page" style={{ maxWidth: 1000 }}>
-      <h2 style={{ margin: '0 0 4px' }}>Multi-Perspective Topic Explorer</h2>
-      <p className="text-muted" style={{ fontSize: 15, marginBottom: 20 }}>
-        Every angle on a topic, from every show that covers it — so you hear more than one worldview.
+      <h2 style={{ margin: '0 0 4px' }}>{tr('Multi-Perspective Topic Explorer')}</h2>
+      <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 20 }}>
+        {tr('Every angle on a topic, from every show that covers it — so you hear more than one worldview.')}
       </p>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 28 }}>
         {topics.map((t) => {
@@ -207,7 +200,7 @@ export function MultiPerspectiveFeature() {
               }}
               onClick={() => setMpTopic(t)}
             >
-              {t}
+              {tr(t)}
             </button>
           );
         })}
@@ -215,12 +208,10 @@ export function MultiPerspectiveFeature() {
       <div className="pa-grid-3-tight">
         {angles.map((a) => (
           <div key={a.lens} style={{ background: 'var(--color-bg)', padding: 22, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div className="tag tag-accent" style={{ alignSelf: 'flex-start' }}>
-              {a.lens}
-            </div>
-            <p style={{ fontSize: 15, margin: 0, flex: 1 }}>{a.take}</p>
+            <h4 style={{ margin: 0 }}>{tr(a.lens)}</h4>
+            <p style={{ fontSize: 'var(--text-base)', margin: 0, flex: 1 }}>{tr(a.take, { topic: tr(mpTopic) })}</p>
             <button type="button" className="btn btn-secondary" onClick={() => openPod(a.pod.id)}>
-              {a.pod.name} →
+              {a.pod.name} {lang === 'ar' ? '←' : '→'}
             </button>
           </div>
         ))}
@@ -230,7 +221,8 @@ export function MultiPerspectiveFeature() {
 }
 
 export function GraphFeature() {
-  const { interests, history, runSearch } = useCastly();
+  const { lang, interests, history, runSearch } = useCastly();
+  const tr = createPhrase(lang);
   const list = Object.keys(interests);
   const gNodes = list.length ? list.slice(0, 5) : ['Artificial Intelligence', 'Startups', 'Science'];
   const graphNodes = gNodes.map((t, i) => {
@@ -240,19 +232,19 @@ export function GraphFeature() {
 
   return (
     <div className="pa-page" style={{ maxWidth: 1000 }}>
-      <h2 style={{ margin: '0 0 4px' }}>Personal Knowledge Graph</h2>
-      <p className="text-muted" style={{ fontSize: 15, marginBottom: 20 }}>
-        Everything you&apos;ve explored, connected into a living map of what you know. Click any node to explore shows.
+      <h2 style={{ margin: '0 0 4px' }}>{tr('Personal Knowledge Graph')}</h2>
+      <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 20 }}>
+        {tr("Everything you've explored, connected into a living map of what you know. Click any node to explore shows.")}
       </p>
       <div className="pa-split-aside" style={{ alignItems: 'center' }}>
-        <div style={{ border: '2px solid var(--color-divider)', background: 'var(--color-surface)', aspectRatio: '1 / 0.72' }}>
+        <div style={{ border: '1px solid var(--color-divider)', background: 'var(--color-surface)', aspectRatio: '1 / 0.72' }}>
           <svg viewBox="0 0 100 100" style={{ width: '100%', height: '100%', display: 'block' }}>
             {graphNodes.map((n) => (
               <line key={n.label} x1="50" y1="50" x2={n.x} y2={n.y} stroke="var(--color-neutral-400)" strokeWidth="0.4" />
             ))}
             <circle cx="50" cy="50" r="6" fill="var(--color-accent)" />
             <text x="50" y="51" textAnchor="middle" fontSize="2.4" fill="var(--color-bg)" fontFamily="var(--font-heading)" fontWeight="800">
-              YOU
+              {tr('YOU')}
             </text>
             {graphNodes.map((n) => (
               <g
@@ -262,22 +254,22 @@ export function GraphFeature() {
               >
                 <circle cx={n.x} cy={n.y} r="4.4" fill="var(--color-text)" />
                 <text x={n.x} y={n.y} textAnchor="middle" dy="7" fontSize="2.6" fill="var(--color-text)" fontFamily="var(--font-heading)" fontWeight="800">
-                  {n.label}
+                  {tr(n.label)}
                 </text>
               </g>
             ))}
           </svg>
         </div>
         <div>
-          <div className="card-kicker">Nodes mapped</div>
-          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 40, lineHeight: 1 }}>{gNodes.length}</div>
-          <p className="text-muted" style={{ fontSize: 13, marginBottom: 16 }}>
-            Topics connected to your listening.
+          <div className="card-kicker">{tr('Nodes mapped')}</div>
+          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-xl)', lineHeight: 1 }}>{gNodes.length}</div>
+          <p className="text-muted" style={{ fontSize: 'var(--text-sm)', marginBottom: 16 }}>
+            {tr('Topics connected to your listening.')}
           </p>
-          <div className="card-kicker">Episodes learned from</div>
-          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 40, lineHeight: 1 }}>{history.length}</div>
-          <p className="text-muted" style={{ fontSize: 13 }}>
-            Grows every time you open an episode.
+          <div className="card-kicker">{tr('Episodes learned from')}</div>
+          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-xl)', lineHeight: 1 }}>{history.length}</div>
+          <p className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
+            {tr('Grows every time you open an episode.')}
           </p>
         </div>
       </div>
@@ -286,15 +278,16 @@ export function GraphFeature() {
 }
 
 export function ExplainFeature() {
-  const { episodes, explainEp, setExplainEp, explainLevel, setExplainLevel } = useCastly();
+  const { lang, episodes, explainEp, setExplainEp, explainLevel, setExplainLevel } = useCastly();
+  const tr = createPhrase(lang);
   const opts = ['agents', 'llm', 'startups', 'ai_zero', 'mind_decide'].filter((id) => episodes[id]);
   const ep = episodes[explainEp] || episodes.agents;
 
   return (
     <div className="pa-page" style={{ maxWidth: 860 }}>
-      <h2 style={{ margin: '0 0 4px' }}>Explain For Any Skill Level</h2>
-      <p className="text-muted" style={{ fontSize: 15, marginBottom: 20 }}>
-        Re-summarise any episode for exactly where you are — beginner, intermediate or expert.
+      <h2 style={{ margin: '0 0 4px' }}>{tr('Explain For Any Skill Level')}</h2>
+      <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 20 }}>
+        {tr('Re-summarise any episode for exactly where you are — beginner, intermediate or expert.')}
       </p>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>
         {opts.map((id) => {
@@ -311,12 +304,12 @@ export function ExplainFeature() {
               }}
               onClick={() => setExplainEp(id)}
             >
-              {episodes[id].title}
+              <span dir="auto">{episodes[id].title}</span>
             </button>
           );
         })}
       </div>
-      <div style={{ display: 'flex', gap: 0, border: '2px solid var(--color-divider)', marginBottom: 24 }}>
+      <div style={{ display: 'flex', gap: 0, border: '1px solid var(--color-divider)', marginBottom: 24 }}>
         {['Beginner', 'Intermediate', 'Expert'].map((lv) => {
           const on = lv === explainLevel;
           return (
@@ -329,39 +322,37 @@ export function ExplainFeature() {
                 textAlign: 'center',
                 padding: 12,
                 fontFamily: 'var(--font-heading)',
-                fontWeight: 800,
-                fontSize: 13,
-                background: on ? 'var(--color-accent-100)' : 'transparent',
-                color: on ? 'var(--color-accent-700)' : 'var(--color-text)',
+                fontWeight: 700,
+                fontSize: 'var(--text-sm)',
+                background: on ? 'var(--color-text)' : 'transparent',
+                color: on ? 'var(--color-bg)' : 'var(--color-text)',
               }}
               onClick={() => setExplainLevel(lv)}
             >
-              {lv}
+              {tr(lv)}
             </button>
           );
         })}
       </div>
-      <div style={{ borderLeft: '3px solid var(--color-accent)', paddingLeft: 18 }}>
-        <div className="card-kicker" style={{ marginBottom: 6 }}>
-          {ep.title} · {explainLevel}
-        </div>
-        <p style={{ fontSize: 17, margin: 0 }}>{explainText(ep, explainLevel)}</p>
+      <div>
+        <p style={{ fontSize: 'var(--text-md)', margin: 0, whiteSpace: 'pre-line' }} dir="auto">{explainText(ep, explainLevel, lang)}</p>
       </div>
     </div>
   );
 }
 
 export function AudioSumFeature() {
-  const { episodes, audioEp, setAudioEp, audioPos, audioPlaying, playAudioSum } = useCastly();
+  const { lang, episodes, audioEp, setAudioEp, audioPos, audioPlaying, playAudioSum } = useCastly();
+  const tr = createPhrase(lang);
   const opts = ['agents', 'llm', 'startups'].filter((id) => episodes[id]);
   const ep = episodes[audioEp] || episodes.agents;
   const pct = Math.round((audioPos / 180) * 100);
 
   return (
     <div className="pa-page" style={{ maxWidth: 760 }}>
-      <h2 style={{ margin: '0 0 4px' }}>AI Audio Summaries</h2>
-      <p className="text-muted" style={{ fontSize: 15, marginBottom: 20 }}>
-        A spoken three-minute version of any episode — the whole argument, none of the padding.
+      <h2 style={{ margin: '0 0 4px' }}>{tr('AI Audio Summaries')}</h2>
+      <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 20 }}>
+        {tr('A spoken three-minute version of any episode — the whole argument, none of the padding.')}
       </p>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 20 }}>
         {opts.map((id) => {
@@ -378,28 +369,27 @@ export function AudioSumFeature() {
               }}
               onClick={() => setAudioEp(id)}
             >
-              {episodes[id].title}
+              <span dir="auto">{episodes[id].title}</span>
             </button>
           );
         })}
       </div>
       <div style={{ border: '2px solid var(--color-text)', padding: 24 }}>
-        <div className="card-kicker">3-minute audio summary</div>
-        <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 20, marginBottom: 18 }}>{ep.title}</div>
+        <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-md)', marginBottom: 18 }} dir="auto">{ep.title}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <button
             type="button"
             className="btn btn-primary btn-icon"
             style={{ width: 52, height: 52 }}
-            aria-label={audioPlaying ? 'Pause audio summary' : 'Play audio summary'}
+            aria-label={tr(audioPlaying ? 'Pause audio summary' : 'Play audio summary')}
             onClick={playAudioSum}
           >
-            {audioPlaying ? <Pause size={18} /> : <Play size={18} />}
+            <IconSwap on={audioPlaying} onIcon={<Pause weight="fill" size={20} />} offIcon={<Play weight="fill" size={20} />} />
           </button>
           <div style={{ flex: 1, height: 8, background: 'var(--color-neutral-300)', position: 'relative' }}>
-            <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, background: 'var(--color-accent)', width: `${pct}%` }} />
+            <div style={{ position: 'absolute', insetInlineStart: 0, top: 0, bottom: 0, background: 'var(--color-accent)', width: `${pct}%` }} />
           </div>
-          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, whiteSpace: 'nowrap' }}>
+          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-sm)', whiteSpace: 'nowrap' }}>
             {fmt(audioPos)} / 3:00
           </div>
         </div>
@@ -409,8 +399,9 @@ export function AudioSumFeature() {
 }
 
 export function BriefingFeature() {
-  const { episodes, podById, openEp, briefingPlaying, briefingPos, toggleBriefingPlay } = useCastly();
-  const briefDate = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const { lang, episodes, podById, openEp, briefingPlaying, briefingPos, toggleBriefingPlay } = useCastly();
+  const tr = createPhrase(lang);
+  const briefDate = new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   const briefItems = [
     ['agents', 'signal'],
     ['startups', 'operator'],
@@ -428,9 +419,9 @@ export function BriefingFeature() {
   return (
     <div className="pa-page" style={{ maxWidth: 760 }}>
       <div className="card-kicker">{briefDate}</div>
-      <h2 style={{ margin: '0 0 4px' }}>Your Daily Audio Briefing</h2>
-      <p className="text-muted" style={{ fontSize: 15, marginBottom: 20 }}>
-        Your whole feed, condensed and read to you every morning. Tap play, listen while you get ready.
+      <h2 style={{ margin: '0 0 4px' }}>{tr('Your Daily Audio Briefing')}</h2>
+      <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 20 }}>
+        {tr('Your whole feed, condensed and read to you every morning. Tap play, listen while you get ready.')}
       </p>
       <div style={{ border: '2px solid var(--color-text)', padding: 20, marginBottom: 24 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
@@ -438,15 +429,15 @@ export function BriefingFeature() {
             type="button"
             className="btn btn-primary btn-icon"
             style={{ width: 48, height: 48 }}
-            aria-label={briefingPlaying ? 'Pause briefing' : 'Play briefing'}
+            aria-label={tr(briefingPlaying ? 'Pause briefing' : 'Play briefing')}
             onClick={() => toggleBriefingPlay(briefItems)}
           >
-            {briefingPlaying ? <Pause size={18} /> : <Play size={18} />}
+            <IconSwap on={briefingPlaying} onIcon={<Pause weight="fill" size={20} />} offIcon={<Play weight="fill" size={20} />} />
           </button>
           <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>Play today&apos;s 6-minute briefing</div>
-            <div className="text-muted" style={{ fontSize: 13 }}>
-              3 stories · generated from your follows · {fmt(briefingPos)} / 6:00
+            <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }}>{tr("Play today's 6-minute briefing")}</div>
+            <div className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
+              {tr('3 stories · generated from your follows ·')} {fmt(briefingPos)} / 6:00
             </div>
           </div>
         </div>
@@ -461,16 +452,15 @@ export function BriefingFeature() {
             key={b.id}
             type="button"
             className="pa-btn-reset"
-            style={{ display: 'flex', gap: 14, padding: '16px 0', borderBottom: '1px solid var(--color-divider)', textAlign: 'left' }}
+            style={{ display: 'flex', gap: 14, padding: '16px 0', borderBottom: '1px solid var(--color-divider)', textAlign: 'start' }}
             onClick={() => openEp(b.id)}
           >
-            <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, color: 'var(--color-accent)' }}>—</span>
             <div>
-              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15 }}>{b.title}</div>
-              <div className="text-muted" style={{ fontSize: 12, marginBottom: 4 }}>
+              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }} dir="auto">{b.title}</div>
+              <div className="text-muted" style={{ fontSize: 'var(--text-sm)', marginBottom: 4 }} dir="auto">
                 {b.podName}
               </div>
-              <p className="card-body" style={{ margin: 0 }}>
+              <p className="card-body" style={{ margin: 0 }} dir="auto">
                 {b.line}
               </p>
             </div>
@@ -482,15 +472,16 @@ export function BriefingFeature() {
 }
 
 export function RadarFeature() {
-  const { radarFilter, setRadarFilter, openPod } = useCastly();
+  const { lang, radarFilter, setRadarFilter, openPod } = useCastly();
+  const tr = createPhrase(lang);
   const cats = ['All', 'Artificial Intelligence', 'Startups', 'Society', 'Language'];
   const rows = RADAR_LIST.filter((r) => radarFilter === 'All' || r.cat === radarFilter);
 
   return (
     <div className="pa-page" style={{ maxWidth: 1000 }}>
-      <h2 style={{ margin: '0 0 4px' }}>Podcast Radar</h2>
-      <p className="text-muted" style={{ fontSize: 15, marginBottom: 20 }}>
-        Catch shows before they blow up — ranked by momentum and quality signal, not by who&apos;s already big.
+      <h2 style={{ margin: '0 0 4px' }}>{tr('Podcast Radar')}</h2>
+      <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 20 }}>
+        {tr("Catch shows before they blow up — ranked by momentum and quality signal, not by who's already big.")}
       </p>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
         {cats.map((c) => {
@@ -507,7 +498,7 @@ export function RadarFeature() {
               }}
               onClick={() => setRadarFilter(c)}
             >
-              {c}
+              {tr(c)}
             </button>
           );
         })}
@@ -518,23 +509,23 @@ export function RadarFeature() {
             key={r.id}
             type="button"
             className="pa-btn-reset"
-            style={{ display: 'flex', gap: 16, padding: '16px 0', borderBottom: '1px solid var(--color-divider)', alignItems: 'center', textAlign: 'left' }}
+            style={{ display: 'flex', gap: 16, padding: '16px 0', borderBottom: '1px solid var(--color-divider)', alignItems: 'center', textAlign: 'start' }}
             onClick={() => openPod(r.id)}
           >
-            <div style={{ width: 52, height: 52, flex: 'none', display: 'grid', placeItems: 'center', background: 'var(--color-accent)', color: 'var(--color-bg)', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>
+            <div style={{ width: 52, flex: 'none', fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-md)' }}>
               {r.signal}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>{r.name}</div>
-              <div className="text-muted" style={{ fontSize: 12, marginBottom: 4 }}>
-                {r.cat} · {r.age}
+              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }} dir="auto">{r.name}</div>
+              <div className="text-muted" style={{ fontSize: 'var(--text-sm)', marginBottom: 4 }}>
+                {tr(r.cat)} · {tr(r.age)}
               </div>
               <p className="card-body" style={{ margin: 0 }}>
-                {r.reason}
+                {tr(r.reason)}
               </p>
             </div>
-            <span className="tag tag-accent" style={{ flex: 'none' }}>
-              ↗ {r.growth}
+            <span className="tag tag-accent" style={{ flex: 'none' }} dir="ltr">
+              {r.growth}
             </span>
           </button>
         ))}
@@ -544,46 +535,47 @@ export function RadarFeature() {
 }
 
 export function GuestsFeature() {
-  const { bookings, bookGuest } = useCastly();
+  const { lang, bookings, bookGuest } = useCastly();
+  const tr = createPhrase(lang);
   const [activeGuest, setActiveGuest] = useState(null);
   const [note, setNote] = useState('');
 
   return (
     <div className="pa-page" style={{ maxWidth: 1000 }}>
-      <h2 style={{ margin: '0 0 4px' }}>Guest Marketplace</h2>
-      <p className="text-muted" style={{ fontSize: 15, marginBottom: 20 }}>
-        Match great guests with the right shows. Browse availability, topics and booking terms.
+      <h2 style={{ margin: '0 0 4px' }}>{tr('Guest Marketplace')}</h2>
+      <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 20 }}>
+        {tr('Match great guests with the right shows. Browse availability, topics and booking terms.')}
       </p>
       <div className="pa-grid-2">
         {GUESTS_LIST.map((g) => {
           const booked = bookings[g.id];
           const isAsking = activeGuest === g.id;
           return (
-            <div key={g.id} className="card elev-sm">
+            <div key={g.id} className="card">
               <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                <div style={{ width: 52, height: 52, flex: 'none', display: 'grid', placeItems: 'center', background: 'var(--color-neutral-300)', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>
+                <div style={{ width: 52, height: 52, flex: 'none', display: 'grid', placeItems: 'center', background: 'var(--color-neutral-300)', fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }}>
                   {g.mono}
                 </div>
                 <div>
-                  <div className="card-title" style={{ fontSize: 17 }}>
+                  <div className="card-title" style={{ fontSize: 'var(--text-md)' }}>
                     {g.name}
                   </div>
-                  <div className="card-kicker">{g.topic}</div>
+                  <div className="card-kicker">{tr(g.topic)}</div>
                 </div>
-                <span className="tag tag-accent" style={{ marginLeft: 'auto' }}>
-                  {g.rate}
+                <span className="tag tag-accent" style={{ marginInlineStart: 'auto' }}>
+                  {tr(g.rate)}
                 </span>
               </div>
-              <p className="card-body">{g.pitch}</p>
+              <p className="card-body">{tr(g.pitch)}</p>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <span className="text-muted" style={{ fontSize: 13 }}>
-                  Fee: {g.fee}
+                <span className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
+                  {tr('Fee: {fee}', { fee: tr(g.fee) })}
                 </span>
                 {booked ? (
-                  <span className="tag tag-accent">✓ Requested ({booked.date})</span>
+                  <span className="tag tag-accent">{tr('✓ Requested ({date})', { date: booked.date })}</span>
                 ) : (
                   <button type="button" className="btn btn-secondary" onClick={() => setActiveGuest(isAsking ? null : g.id)}>
-                    Request booking
+                    {tr('Request booking')}
                   </button>
                 )}
               </div>
@@ -592,7 +584,7 @@ export function GuestsFeature() {
                   <input
                     className="input"
                     style={{ border: 0 }}
-                    placeholder="Your show name & proposed dates…"
+                    placeholder={tr('Your show name & proposed dates…')}
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                   />
@@ -605,7 +597,7 @@ export function GuestsFeature() {
                       setActiveGuest(null);
                     }}
                   >
-                    Send
+                    {tr('Send')}
                   </button>
                 </div>
               )}
@@ -618,15 +610,16 @@ export function GuestsFeature() {
 }
 
 export function JobsFeature() {
-  const { applications, applyJob } = useCastly();
+  const { lang, applications, applyJob } = useCastly();
+  const tr = createPhrase(lang);
   const [activeJob, setActiveJob] = useState(null);
   const [note, setNote] = useState('');
 
   return (
     <div className="pa-page" style={{ maxWidth: 900 }}>
-      <h2 style={{ margin: '0 0 4px' }}>Podcast Jobs Marketplace</h2>
-      <p className="text-muted" style={{ fontSize: 15, marginBottom: 20 }}>
-        Open roles across the podcast industry — production, editing, booking, growth.
+      <h2 style={{ margin: '0 0 4px' }}>{tr('Podcast Jobs Marketplace')}</h2>
+      <p className="text-muted" style={{ fontSize: 'var(--text-base)', marginBottom: 20 }}>
+        {tr('Open roles across the podcast industry — production, editing, booking, growth.')}
       </p>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         {JOBS_LIST.map((j) => {
@@ -636,27 +629,27 @@ export function JobsFeature() {
             <div key={j.id} style={{ padding: '18px 0', borderBottom: '1px solid var(--color-divider)' }}>
               <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
                 <div style={{ flex: 1, minWidth: 220 }}>
-                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 17 }}>{j.title}</div>
-                  <div className="text-muted" style={{ fontSize: 13, marginBottom: 6 }}>
-                    {j.org} · {j.loc} · {j.type}
+                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-md)' }}>{tr(j.title)}</div>
+                  <div className="text-muted" style={{ fontSize: 'var(--text-sm)', marginBottom: 6 }}>
+                    {j.org} · {tr(j.loc)} · {tr(j.type)}
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {j.tags.map((t) => (
                       <span key={t} className="tag tag-neutral">
-                        {t}
+                        {tr(t)}
                       </span>
                     ))}
                   </div>
                 </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15 }}>{j.pay}</div>
+                <div style={{ textAlign: 'end' }}>
+                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'var(--text-base)' }}>{tr(j.pay)}</div>
                   {applied ? (
                     <span className="tag tag-accent" style={{ marginTop: 8 }}>
-                      ✓ Applied ({applied.date})
+                      {tr('✓ Applied ({date})', { date: applied.date })}
                     </span>
                   ) : (
                     <button type="button" className="btn btn-secondary" style={{ marginTop: 8 }} onClick={() => setActiveJob(isApplying ? null : j.id)}>
-                      Apply
+                      {tr('Apply')}
                     </button>
                   )}
                 </div>
@@ -666,7 +659,7 @@ export function JobsFeature() {
                   <input
                     className="input"
                     style={{ border: 0 }}
-                    placeholder="Portfolio / reel link or short note…"
+                    placeholder={tr('Portfolio / reel link or short note…')}
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                   />
@@ -679,7 +672,7 @@ export function JobsFeature() {
                       setActiveJob(null);
                     }}
                   >
-                    Submit
+                    {tr('Submit')}
                   </button>
                 </div>
               )}

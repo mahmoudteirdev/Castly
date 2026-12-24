@@ -44,7 +44,7 @@ function mergeShows(lists) {
 
 async function queryItunes(term, country, limit) {
   const url = `https://itunes.apple.com/search?media=podcast&entity=podcast&country=${encodeURIComponent(country)}&limit=${limit}&term=${encodeURIComponent(term)}`;
-  const r = await fetch(url);
+  const r = await fetch(url, { signal: AbortSignal.timeout(5000) });
   if (!r.ok) return [];
   const data = await r.json();
   return (data?.results || []).map((item) => {
@@ -87,6 +87,7 @@ async function queryPodcastIndex(term, limit) {
   const hash = crypto.createHash('sha1').update(`${apiKey}${apiSecret}${authTime}`).digest('hex');
   const url = `https://api.podcastindex.org/api/1.0/search/byterm?q=${encodeURIComponent(term)}&max=${limit}`;
   const r = await fetch(url, {
+    signal: AbortSignal.timeout(5000),
     headers: {
       'User-Agent': 'Castly/1.0 (+https://github.com/mahmoudteirdev/Castly)',
       'X-Auth-Date': String(authTime),
@@ -131,7 +132,7 @@ async function queryPodcastIndex(term, limit) {
 
 async function queryFyyd(term, limit) {
   const url = `https://api.fyyd.de/0.2/search/podcast?title=${encodeURIComponent(term)}&count=${limit}`;
-  const r = await fetch(url);
+  const r = await fetch(url, { signal: AbortSignal.timeout(5000) });
   if (!r.ok) return [];
   const data = await r.json();
   return (data?.data || []).map((f) => {
@@ -190,6 +191,7 @@ export default async function handler(req, res) {
     podcasts.sort((a, b) => (b.language === 'Arabic' ? 1 : 0) - (a.language === 'Arabic' ? 1 : 0));
   }
   podcasts = podcasts.slice(0, 15);
+  if (podcasts.length) res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
   return res.status(200).json({
     query: term,
     sourcesActive: {
