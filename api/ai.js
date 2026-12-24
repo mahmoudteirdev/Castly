@@ -5,6 +5,10 @@ import { overLimit, sameSite } from './_guard.js';
  * `pick` takes the new text out of one event. Returns false if the provider sent no text.
  */
 async function sendText(upstream, res, pick) {
+  if (!upstream.ok) {
+    console.error('AI provider refused:', upstream.status, (await upstream.text()).slice(0, 300));
+    return false;
+  }
   const decoder = new TextDecoder();
   let started = false;
   let pending = '';
@@ -60,11 +64,11 @@ export default async function handler(req, res) {
   try {
     if (geminiKey) {
       const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse&key=${geminiKey}`,
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse',
         {
           method: 'POST',
           signal: AbortSignal.timeout(20000),
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: system }] },
             contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -72,7 +76,7 @@ export default async function handler(req, res) {
           }),
         }
       );
-      if (r.ok && (await sendText(r, res, (e) => e.candidates?.[0]?.content?.parts?.[0]?.text))) return;
+      if (await sendText(r, res, (e) => e.candidates?.[0]?.content?.parts?.[0]?.text)) return;
     }
 
     if (openaiKey) {
@@ -95,7 +99,7 @@ export default async function handler(req, res) {
           stream: true,
         }),
       });
-      if (r.ok && (await sendText(r, res, (e) => e.choices?.[0]?.delta?.content))) return;
+      if (await sendText(r, res, (e) => e.choices?.[0]?.delta?.content)) return;
     }
 
     if (anthropicKey) {
@@ -116,7 +120,7 @@ export default async function handler(req, res) {
           stream: true,
         }),
       });
-      if (r.ok && (await sendText(r, res, (e) => e.delta?.text))) return;
+      if (await sendText(r, res, (e) => e.delta?.text)) return;
     }
   } catch (err) {
     return res.status(502).json({ error: err.message, fallback: true });
