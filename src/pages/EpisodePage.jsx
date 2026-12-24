@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useRef, useState } from 'react';
 import { ArrowClockwise, ArrowCounterClockwise, ArrowSquareOut, BookmarkSimple, FolderPlus, Pause, Play, Screencast, ShareNetwork, SpeakerHigh, SpeakerSlash, Waveform } from '../components/icons';
 import IconSwap from '../components/IconSwap';
-import { useCastly } from '../context/CastlyContext';
+import { useCastly, usePlay } from '../context/CastlyContext';
 import { createPhrase } from '../i18n/phrases';
 const AudioVisualizer3D = lazy(() => import('../components/AudioVisualizer3D'));
 import VideoPlayer from '../components/VideoPlayer';
@@ -24,7 +24,6 @@ export default function EpisodePage() {
     decoPod,
     epId,
     openPod,
-    play,
     togglePlay,
     setPlaySpeed,
     toggleMute,
@@ -48,6 +47,7 @@ export default function EpisodePage() {
     chatBusy,
     sendChat,
   } = useCastly();
+  const play = usePlay();
   const tr = createPhrase(lang);
 
   const ep = episodes[epId] || episodes.agents;

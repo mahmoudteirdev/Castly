@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect } from 'react';
 import { ChatCircle } from './components/icons';
-import { CastlyProvider, useCastly } from './context/CastlyContext';
+import { CastlyProvider, useCastly, usePlay } from './context/CastlyContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import CollectionModal from './components/CollectionModal';
@@ -32,8 +32,9 @@ const LanguagePage = lazy(() => import('./pages/LanguagePage'));
 const CreatorPage = lazy(() => import('./pages/CreatorPage'));
 
 function CastlyShell() {
-  const { screen, openFeature, storyOpen, play, t } = useCastly();
-  const miniOpen = screen !== 'episode' && (play.playing || play.pos > 0 || play.status === 'error');
+  const { screen, openFeature, storyOpen, t } = useCastly();
+  const playerActive = usePlay((play) => play.playing || play.pos > 0 || play.status === 'error');
+  const miniOpen = screen !== 'episode' && playerActive;
 
   // Fetched ahead so the cover transition has a page to land on
   useEffect(() => {

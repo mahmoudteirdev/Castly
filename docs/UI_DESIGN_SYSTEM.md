@@ -11,7 +11,7 @@ Castly follows the **Modernist** design system tokens defined in `src/styles/mod
   - Ink: `--color-text` (`#1b1a19`), secondary ink `--color-muted` (`#5f5b58`)
   - Accent: `--color-accent` (`#c8280f`) for primary actions, active states and playback only. Covers without artwork use `--color-accent-800`, ink-grey or neutral. Use `--color-accent-400` (`#ff6a4d`) on dark.
   - Control edges: `--color-control`.
-- **Typography**: `Cabinet Grotesk` headings (Fontshare), `Archivo` body, `IBM Plex Sans Arabic` for Arabic. Six sizes only: `--text-sm` 13, `--text-base` 15, `--text-md` 18, `--text-lg` 24, `--text-xl` 28-36, `--text-2xl` 36-56. Arabic headings take no letter-spacing.
+- **Typography**: `Cabinet Grotesk` headings (Fontshare), `Archivo` body, `IBM Plex Sans Arabic` for Arabic. The last two are served from `src/assets/fonts`; the Cabinet Grotesk licence forbids keeping its files in a public repository. Six sizes only: `--text-sm` 13, `--text-base` 15, `--text-md` 18, `--text-lg` 24, `--text-xl` 28-36, `--text-2xl` 36-56. Arabic headings take no letter-spacing.
 - **Imagery**: Podcast covers render in full colour and carry the page.
 - **Icons**: Phosphor, imported through `src/components/icons.js`. Use only where an icon carries meaning.
 

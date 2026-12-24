@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { INITIAL_PODS, INITIAL_REVIEWS } from '../data/podcasts';
 import { INITIAL_EPISODES, POD_EPISODES_MAP } from '../data/episodes';
 import { LANGUAGES_LIST, LESSONS_DATA } from '../data/languages';
@@ -8,6 +8,7 @@ import { motionAllowed } from '../utils/motion';
 import { parseQuery } from '../utils/search';
 import { loadPersistedState, savePersistedState } from '../utils/storage';
 import { buildHash, parseHash } from '../utils/router';
+import { createStore } from '../utils/store';
 import { speakText, stopSpeech } from '../utils/audioEngine';
 import { assistantReply, episodeReply, queryAiOrFallback, synthesizeCrossShow } from '../utils/aiClient';
 import { fetchAllPodcastEpisodes, inspectRssFeed, lookupLiveEpisodes } from '../utils/podcastApi';
@@ -114,16 +115,20 @@ export function CastlyProvider({ children }) {
   // Episode player & transcript state
   const [defaultSpeed, setDefaultSpeed] = useState(() => persisted?.defaultSpeed || 1);
   const [smartSkipEnabled, setSmartSkipEnabled] = useState(() => Boolean(persisted?.smartSkipEnabled));
-  const [play, setPlay] = useState(() => ({
-    pos: 0,
-    dur: null,
-    playing: false,
-    speed: persisted?.defaultSpeed || 1,
-    status: 'idle',
-    error: '',
-    volume: typeof persisted?.volume === 'number' ? persisted.volume : 1,
-    muted: false,
-  }));
+  const [playStore] = useState(() =>
+    createStore({
+      pos: 0,
+      dur: null,
+      playing: false,
+      speed: persisted?.defaultSpeed || 1,
+      status: 'idle',
+      error: '',
+      volume: typeof persisted?.volume === 'number' ? persisted.volume : 1,
+      muted: false,
+    })
+  );
+  const setPlay = playStore.set;
+  const volume = useSyncExternalStore(playStore.subscribe, () => playStore.get().volume);
   const [transcriptExpanded, setTranscriptExpanded] = useState(false);
   const [episodesLoadingFor, setEpisodesLoadingFor] = useState(null);
 
@@ -435,7 +440,7 @@ export function CastlyProvider({ children }) {
       streak,
       lastActiveDate,
       defaultSpeed,
-      volume: play.volume,
+      volume,
       smartSkipEnabled,
       topicAlerts,
       joinedChallenges,
@@ -464,7 +469,7 @@ export function CastlyProvider({ children }) {
     streak,
     lastActiveDate,
     defaultSpeed,
-    play.volume,
+    volume,
     smartSkipEnabled,
     topicAlerts,
     joinedChallenges,
@@ -658,6 +663,7 @@ export function CastlyProvider({ children }) {
   const togglePlay = useCallback(() => {
     const ep = episodes[epId];
     if (!ep) return;
+    const play = playStore.get();
     if (play.playing) {
       pauseEpisodePlayer();
       return;
@@ -849,7 +855,7 @@ export function CastlyProvider({ children }) {
 
         if (nextPos >= maxDur && maxDur > 0 && (!usingHtmlAudio || audio?.ended)) {
           stopEpisodePlayer();
-          return { ...s, pos: maxDur, playing: false, status: 'idle' };
+          return playStore.get();
         }
         return { ...s, pos: nextPos };
       });
@@ -857,12 +863,8 @@ export function CastlyProvider({ children }) {
   }, [
     episodes,
     epId,
-    play.playing,
-    play.pos,
-    play.dur,
-    play.speed,
-    play.volume,
-    play.muted,
+    playStore,
+    setPlay,
     smartSkipEnabled,
     clearSecondaryTimers,
     pauseEpisodePlayer,
@@ -1579,7 +1581,7 @@ export function CastlyProvider({ children }) {
     setTopicL1,
     topicL2,
     setTopicL2,
-    play,
+    playStore,
     togglePlay,
     pauseEpisodePlayer,
     stopEpisodePlayer,
@@ -1753,4 +1755,10 @@ export function useCastly() {
   const ctx = useContext(CastlyContext);
   if (!ctx) throw new Error('useCastly must be used inside CastlyProvider');
   return ctx;
+}
+
+/** The episode player's state, or one part of it. It changes twice a second during playback. */
+export function usePlay(pick = (play) => play) {
+  const { playStore } = useCastly();
+  return useSyncExternalStore(playStore.subscribe, () => pick(playStore.get()));
 }

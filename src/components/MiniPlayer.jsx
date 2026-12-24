@@ -1,13 +1,14 @@
 import React from 'react';
 import { ArrowSquareOut, Pause, Play, X } from './icons';
 import IconSwap from './IconSwap';
-import { useCastly } from '../context/CastlyContext';
+import { useCastly, usePlay } from '../context/CastlyContext';
 import { buildOriginalLinks } from '../utils/podcastApi';
 import { fmt } from '../utils/format';
 import { usePresence } from '../utils/motion';
 
 export default function MiniPlayer() {
-  const { screen, episodes, podById, epId, play, togglePlay, stopEpisodePlayer, openEp, storyOpen, t } = useCastly();
+  const { screen, episodes, podById, epId, togglePlay, stopEpisodePlayer, openEp, storyOpen, t } = useCastly();
+  const play = usePlay();
   const ep = episodes[epId];
   const pod = ep ? podById[ep.podId] : null;
 
